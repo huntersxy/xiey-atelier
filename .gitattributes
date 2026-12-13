@@ -1,2 +1,4 @@
 * text=auto eol=lf
+*.bat text eol=crlf
+*.cmd text eol=crlf
 *.{png,jpg,jpeg,gif,webp,ico,woff,woff2,ttf,eot,pdf} binary
