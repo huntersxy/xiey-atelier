@@ -28,55 +28,64 @@ export function FriendsSection({ friends, profile }: FriendsSectionProps): React
         tone="amber"
       />
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {friends.map((friend, idx) => {
-          const avatarStyle = AVATAR_STYLES[idx % AVATAR_STYLES.length] ?? DEFAULT_AVATAR_STYLE;
-          return (
-            <a
-              key={friend.id}
-              href={friend.url}
-              target="_blank"
-              rel="noreferrer"
-              style={{ animationDelay: `${String(idx * 55)}ms` }}
-              className="geek-card animate-item-pop group flex flex-col justify-between p-5"
-            >
-              <div className="space-y-3">
-                <div className="flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-3">
-                    <span
-                      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full border font-mono text-xs font-bold shadow-[2px_2px_0_0_#e5e9f0] transition-transform duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:-rotate-12 group-hover:scale-110 ${avatarStyle}`}
-                    >
-                      {friend.initials}
-                    </span>
-                    <div>
-                      <h3 className="text-sm font-semibold text-slate-900 transition-colors group-hover:text-[#946218]">
-                        {friend.name}
-                      </h3>
-                      <p className="font-mono text-xs text-slate-400">{friend.handle}</p>
+      {friends.length === 0 ? (
+        <div className="geek-panel p-6">
+          <p className="font-mono text-xs text-slate-400">EMPTY // FRIENDS</p>
+          <p className="mt-1 text-sm text-slate-600">
+            暂无友情链接，可在后台管理面板中添加邻居站点。
+          </p>
+        </div>
+      ) : (
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {friends.map((friend, idx) => {
+            const avatarStyle = AVATAR_STYLES[idx % AVATAR_STYLES.length] ?? DEFAULT_AVATAR_STYLE;
+            return (
+              <a
+                key={friend.id}
+                href={friend.url}
+                target="_blank"
+                rel="noreferrer"
+                style={{ animationDelay: `${String(idx * 55)}ms` }}
+                className="geek-card animate-item-pop group flex flex-col justify-between p-5"
+              >
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-3">
+                      <span
+                        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full border font-mono text-xs font-bold shadow-[2px_2px_0_0_#e5e9f0] transition-transform duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:-rotate-12 group-hover:scale-110 ${avatarStyle}`}
+                      >
+                        {friend.initials}
+                      </span>
+                      <div>
+                        <h3 className="text-sm font-semibold text-slate-900 transition-colors group-hover:text-[#946218]">
+                          {friend.name}
+                        </h3>
+                        <p className="font-mono text-xs text-slate-400">{friend.handle}</p>
+                      </div>
                     </div>
+                    <span className="font-mono text-xs text-slate-400 transition-transform duration-200 group-hover:-translate-y-1 group-hover:translate-x-1 group-hover:text-slate-900">
+                      ↗
+                    </span>
                   </div>
-                  <span className="font-mono text-xs text-slate-400 transition-transform duration-200 group-hover:-translate-y-1 group-hover:translate-x-1 group-hover:text-slate-900">
-                    ↗
-                  </span>
+
+                  <p className="text-xs leading-relaxed text-slate-600">{friend.bio}</p>
                 </div>
 
-                <p className="text-xs leading-relaxed text-slate-600">{friend.bio}</p>
-              </div>
-
-              <div className="mt-4 flex flex-wrap gap-1.5 border-t border-slate-100 pt-3">
-                {friend.tags.map((tag) => (
-                  <span
-                    key={tag}
-                    className="border border-slate-200 bg-slate-50 px-2 py-0.5 font-mono text-[10px] text-slate-500 transition-colors group-hover:border-slate-300 group-hover:bg-white"
-                  >
-                    #{tag}
-                  </span>
-                ))}
-              </div>
-            </a>
-          );
-        })}
-      </div>
+                <div className="mt-4 flex flex-wrap gap-1.5 border-t border-slate-100 pt-3">
+                  {friend.tags.map((tag) => (
+                    <span
+                      key={tag}
+                      className="border border-slate-200 bg-slate-50 px-2 py-0.5 font-mono text-[10px] text-slate-500 transition-colors group-hover:border-slate-300 group-hover:bg-white"
+                    >
+                      #{tag}
+                    </span>
+                  ))}
+                </div>
+              </a>
+            );
+          })}
+        </div>
+      )}
 
       <div className="group flex flex-col items-center gap-5 border border-dashed border-slate-400/80 bg-white/90 p-5 shadow-[4px_4px_0_0_#e5e9f0] transition-colors hover:border-slate-700 sm:flex-row sm:justify-between">
         <div className="flex items-center gap-4">

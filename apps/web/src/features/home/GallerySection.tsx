@@ -97,68 +97,77 @@ export function GallerySection({ items }: GallerySectionProps): ReactElement {
         }
       />
 
-      <div key={category} className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-2">
-        {visibleItems.map((item, idx) => {
-          const tapeTone = TAPE_TONES[idx % TAPE_TONES.length] ?? 'sky';
-          const tiltClass = idx % 2 === 0 ? '-rotate-2' : 'rotate-2';
-          return (
-            <figure
-              key={item.id}
-              style={{ animationDelay: `${String(idx * 65)}ms` }}
-              className="geek-card animate-item-pop group relative pt-2"
-            >
-              <WashiTape
-                tone={tapeTone}
-                className={`absolute -top-2.5 left-1/2 z-10 -translate-x-1/2 ${tiltClass}`}
-              />
-              <button
-                type="button"
-                onClick={() => {
-                  setActiveIndex(idx);
-                }}
-                className="block w-full text-left"
+      {visibleItems.length === 0 ? (
+        <div className="geek-panel p-6">
+          <p className="font-mono text-xs text-slate-400">EMPTY // GALLERY</p>
+          <p className="mt-1 text-sm text-slate-600">
+            画廊暂无作品，前往后台管理面板即可添加图片与拍摄手记。
+          </p>
+        </div>
+      ) : (
+        <div key={category} className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-2">
+          {visibleItems.map((item, idx) => {
+            const tapeTone = TAPE_TONES[idx % TAPE_TONES.length] ?? 'sky';
+            const tiltClass = idx % 2 === 0 ? '-rotate-2' : 'rotate-2';
+            return (
+              <figure
+                key={item.id}
+                style={{ animationDelay: `${String(idx * 65)}ms` }}
+                className="geek-card animate-item-pop group relative pt-2"
               >
-                <div className="mx-3 mt-2 overflow-hidden border border-slate-200 bg-slate-50">
-                  <div className="relative aspect-[4/3] overflow-hidden">
-                    <img
-                      src={item.imageUrl}
-                      alt={item.title}
-                      loading="lazy"
-                      className="h-full w-full object-cover transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.06]"
-                    />
-                    <span className="absolute bottom-2 left-2 border border-slate-300/90 bg-white/92 px-2 py-0.5 font-mono text-[10px] font-medium text-slate-700 shadow-[2px_2px_0_0_rgba(148,163,184,0.35)] transition-transform duration-200 group-hover:-translate-y-0.5">
-                      FIG.{String(idx + 1).padStart(2, '0')} · {CATEGORY_LABELS[item.category]}
-                    </span>
+                <WashiTape
+                  tone={tapeTone}
+                  className={`absolute -top-2.5 left-1/2 z-10 -translate-x-1/2 ${tiltClass}`}
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveIndex(idx);
+                  }}
+                  className="block w-full text-left"
+                >
+                  <div className="mx-3 mt-2 overflow-hidden border border-slate-200 bg-slate-50">
+                    <div className="relative aspect-[4/3] overflow-hidden">
+                      <img
+                        src={item.imageUrl}
+                        alt={item.title}
+                        loading="lazy"
+                        className="h-full w-full object-cover transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.06]"
+                      />
+                      <span className="absolute bottom-2 left-2 border border-slate-300/90 bg-white/92 px-2 py-0.5 font-mono text-[10px] font-medium text-slate-700 shadow-[2px_2px_0_0_rgba(148,163,184,0.35)] transition-transform duration-200 group-hover:-translate-y-0.5">
+                        FIG.{String(idx + 1).padStart(2, '0')} · {CATEGORY_LABELS[item.category]}
+                      </span>
+                    </div>
                   </div>
-                </div>
 
-                <figcaption className="space-y-1.5 p-4">
-                  <div className="flex items-baseline justify-between gap-2">
-                    <h3 className="text-base font-semibold text-slate-900 transition-colors group-hover:text-[#2a7bb3]">
-                      {item.title}
-                    </h3>
-                    <time
-                      dateTime={item.takenAt}
-                      className="font-mono text-[11px] tabular-nums text-slate-400"
-                    >
-                      {item.takenAt}
-                    </time>
-                  </div>
-                  <p className="line-clamp-2 text-xs leading-relaxed text-slate-600">
-                    {item.caption}
-                  </p>
-                  <div className="flex items-center justify-between pt-1.5 font-mono text-[10px] text-slate-400">
-                    <span>{item.location}</span>
-                    <span className="transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-slate-900">
-                      VIEW ↗
-                    </span>
-                  </div>
-                </figcaption>
-              </button>
-            </figure>
-          );
-        })}
-      </div>
+                  <figcaption className="space-y-1.5 p-4">
+                    <div className="flex items-baseline justify-between gap-2">
+                      <h3 className="text-base font-semibold text-slate-900 transition-colors group-hover:text-[#2a7bb3]">
+                        {item.title}
+                      </h3>
+                      <time
+                        dateTime={item.takenAt}
+                        className="font-mono text-[11px] tabular-nums text-slate-400"
+                      >
+                        {item.takenAt}
+                      </time>
+                    </div>
+                    <p className="line-clamp-2 text-xs leading-relaxed text-slate-600">
+                      {item.caption}
+                    </p>
+                    <div className="flex items-center justify-between pt-1.5 font-mono text-[10px] text-slate-400">
+                      <span>{item.location}</span>
+                      <span className="transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-slate-900">
+                        VIEW ↗
+                      </span>
+                    </div>
+                  </figcaption>
+                </button>
+              </figure>
+            );
+          })}
+        </div>
+      )}
 
       {activeItem !== undefined ? (
         <div

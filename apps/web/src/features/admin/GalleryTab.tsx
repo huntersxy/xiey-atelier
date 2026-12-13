@@ -1,0 +1,303 @@
+import {
+  type GalleryAspect,
+  type GalleryCategory,
+  type GalleryItem,
+  type GalleryItemInput,
+} from '@xiey/shared';
+import { type ReactElement, type SyntheticEvent, useState } from 'react';
+import { adminApi } from './adminApi';
+
+interface GalleryTabProps {
+  readonly token: string;
+  readonly items: readonly GalleryItem[];
+  readonly onReload: () => Promise<void>;
+  readonly onNotify: (type: 'success' | 'error', message: string) => void;
+}
+
+function todayDate(): string {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function emptyGalleryForm(): GalleryItemInput {
+  return {
+    title: '',
+    caption: '',
+    location: 'Shanghai, CN',
+    takenAt: todayDate(),
+    category: 'landscape',
+    aspect: 'landscape',
+    imageUrl: '',
+    cameraNote: '',
+  };
+}
+
+export function GalleryTab({ token, items, onReload, onNotify }: GalleryTabProps): ReactElement {
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [form, setForm] = useState<GalleryItemInput>(emptyGalleryForm);
+  const [saving, setSaving] = useState(false);
+
+  function startNew(): void {
+    setEditingId(null);
+    setForm(emptyGalleryForm());
+  }
+
+  function startEdit(item: GalleryItem): void {
+    setEditingId(item.id);
+    setForm({
+      title: item.title,
+      caption: item.caption,
+      location: item.location,
+      takenAt: item.takenAt,
+      category: item.category,
+      aspect: item.aspect,
+      imageUrl: item.imageUrl,
+      cameraNote: item.cameraNote,
+    });
+  }
+
+  async function handleSubmit(event: SyntheticEvent<HTMLFormElement>): Promise<void> {
+    event.preventDefault();
+    setSaving(true);
+    try {
+      if (editingId === null) {
+        await adminApi.createGalleryItem(token, form);
+        onNotify('success', '画廊作品已添加');
+        setForm(emptyGalleryForm());
+      } else {
+        await adminApi.updateGalleryItem(token, editingId, form);
+        onNotify('success', '画廊作品已更新');
+      }
+      await onReload();
+    } catch (err: unknown) {
+      onNotify('error', err instanceof Error ? err.message : '保存画廊失败');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleDelete(id: string, title: string): Promise<void> {
+    if (!window.confirm(`确定删除画廊作品「${title}」吗？`)) {
+      return;
+    }
+    try {
+      await adminApi.deleteGalleryItem(token, id);
+      if (editingId === id) {
+        startNew();
+      }
+      onNotify('success', '画廊作品已删除');
+      await onReload();
+    } catch (err: unknown) {
+      onNotify('error', err instanceof Error ? err.message : '删除失败');
+    }
+  }
+
+  return (
+    <div className="grid gap-6 lg:grid-cols-[0.95fr_1.35fr]">
+      <div className="geek-panel space-y-4 p-5">
+        <div className="flex items-center justify-between">
+          <h2 className="text-base font-bold text-slate-900">画廊列表 ({items.length})</h2>
+          <button
+            type="button"
+            onClick={startNew}
+            className="geek-btn border border-slate-800 bg-white px-2.5 py-1 font-mono text-xs text-slate-900 hover:bg-slate-900 hover:text-white"
+          >
+            + 新增作品
+          </button>
+        </div>
+
+        {items.length === 0 ? (
+          <p className="border border-dashed border-slate-300 bg-slate-50 p-4 text-xs text-slate-500">
+            数据库暂无画廊作品。
+          </p>
+        ) : (
+          <div className="divide-y divide-slate-200 border border-slate-200">
+            {items.map((item) => (
+              <div
+                key={item.id}
+                className={`flex items-start justify-between gap-3 p-3 ${
+                  editingId === item.id ? 'bg-[#eaf6fd]/60' : 'bg-white'
+                }`}
+              >
+                <div className="min-w-0 space-y-1">
+                  <p className="truncate text-sm font-semibold text-slate-900">{item.title}</p>
+                  <p className="font-mono text-[11px] text-slate-500">
+                    {item.category} · {item.takenAt}
+                  </p>
+                </div>
+                <div className="flex shrink-0 items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      startEdit(item);
+                    }}
+                    className="border border-slate-300 bg-white px-2 py-1 font-mono text-[11px] text-slate-700 hover:border-slate-900"
+                  >
+                    编辑
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void handleDelete(item.id, item.title);
+                    }}
+                    className="border border-[#ea7c9c] bg-white px-2 py-1 font-mono text-[11px] text-[#a53b5d] hover:bg-[#fdecf1]"
+                  >
+                    删除
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <form
+        onSubmit={(e) => {
+          void handleSubmit(e);
+        }}
+        className="geek-panel space-y-4 p-6"
+      >
+        <div className="flex items-center justify-between">
+          <h2 className="text-base font-bold text-slate-900">
+            {editingId === null ? '新增画廊作品' : '编辑画廊作品'}
+          </h2>
+          {editingId !== null ? (
+            <button
+              type="button"
+              onClick={startNew}
+              className="font-mono text-xs text-slate-500 underline"
+            >
+              取消编辑
+            </button>
+          ) : null}
+        </div>
+
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label className="space-y-1 text-xs font-medium text-slate-700">
+            <span className="font-mono">TITLE</span>
+            <input
+              type="text"
+              required
+              value={form.title}
+              onChange={(e) => {
+                setForm({ ...form, title: e.target.value });
+              }}
+              className="w-full border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 outline-none focus:border-slate-900"
+            />
+          </label>
+
+          <label className="space-y-1 text-xs font-medium text-slate-700">
+            <span className="font-mono">LOCATION</span>
+            <input
+              type="text"
+              required
+              value={form.location}
+              onChange={(e) => {
+                setForm({ ...form, location: e.target.value });
+              }}
+              className="w-full border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 outline-none focus:border-slate-900"
+            />
+          </label>
+        </div>
+
+        <label className="block space-y-1 text-xs font-medium text-slate-700">
+          <span className="font-mono">CAPTION</span>
+          <textarea
+            rows={2}
+            required
+            value={form.caption}
+            onChange={(e) => {
+              setForm({ ...form, caption: e.target.value });
+            }}
+            className="w-full border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 outline-none focus:border-slate-900"
+          />
+        </label>
+
+        <div className="grid gap-3 sm:grid-cols-3">
+          <label className="space-y-1 text-xs font-medium text-slate-700">
+            <span className="font-mono">CATEGORY</span>
+            <select
+              value={form.category}
+              onChange={(e) => {
+                setForm({ ...form, category: e.target.value as GalleryCategory });
+              }}
+              className="w-full border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-900 outline-none focus:border-slate-900"
+            >
+              <option value="landscape">landscape (风光)</option>
+              <option value="street">street (街拍)</option>
+              <option value="minimal">minimal (极简)</option>
+              <option value="studio">studio (静物)</option>
+            </select>
+          </label>
+
+          <label className="space-y-1 text-xs font-medium text-slate-700">
+            <span className="font-mono">ASPECT</span>
+            <select
+              value={form.aspect}
+              onChange={(e) => {
+                setForm({ ...form, aspect: e.target.value as GalleryAspect });
+              }}
+              className="w-full border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-900 outline-none focus:border-slate-900"
+            >
+              <option value="landscape">landscape</option>
+              <option value="portrait">portrait</option>
+              <option value="square">square</option>
+            </select>
+          </label>
+
+          <label className="space-y-1 text-xs font-medium text-slate-700">
+            <span className="font-mono">TAKEN AT</span>
+            <input
+              type="date"
+              required
+              value={form.takenAt}
+              onChange={(e) => {
+                setForm({ ...form, takenAt: e.target.value });
+              }}
+              className="w-full border border-slate-300 bg-white px-3 py-1.5 font-mono text-xs text-slate-900 outline-none focus:border-slate-900"
+            />
+          </label>
+        </div>
+
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label className="space-y-1 text-xs font-medium text-slate-700">
+            <span className="font-mono">IMAGE URL</span>
+            <input
+              type="text"
+              required
+              value={form.imageUrl}
+              onChange={(e) => {
+                setForm({ ...form, imageUrl: e.target.value });
+              }}
+              placeholder="/art/gallery-01.jpg 或 https://..."
+              className="w-full border border-slate-300 bg-white px-3 py-1.5 font-mono text-xs text-slate-900 outline-none focus:border-slate-900"
+            />
+          </label>
+
+          <label className="space-y-1 text-xs font-medium text-slate-700">
+            <span className="font-mono">CAMERA NOTE</span>
+            <input
+              type="text"
+              required
+              value={form.cameraNote}
+              onChange={(e) => {
+                setForm({ ...form, cameraNote: e.target.value });
+              }}
+              placeholder="Ricoh GR IIIx · 40mm"
+              className="w-full border border-slate-300 bg-white px-3 py-1.5 font-mono text-xs text-slate-900 outline-none focus:border-slate-900"
+            />
+          </label>
+        </div>
+
+        <div className="flex justify-end">
+          <button
+            type="submit"
+            disabled={saving}
+            className="geek-btn border border-slate-900 bg-slate-900 px-5 py-2 font-mono text-xs font-medium text-white shadow-[3px_3px_0_0_#cbd5e1] hover:bg-slate-800 disabled:opacity-60"
+          >
+            {saving ? '保存中...' : editingId === null ? '添加作品' : '保存修改'}
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+}

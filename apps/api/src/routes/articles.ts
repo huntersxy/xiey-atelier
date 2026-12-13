@@ -1,44 +1,22 @@
-import { zValidator } from '@hono/zod-validator';
-import { type ApiError, articlesQuerySchema } from '@xiey/shared';
+import { articlesQuerySchema } from '@xiey/shared';
 import { Hono } from 'hono';
 import type { RequestIdVariables } from 'hono/request-id';
-import { ARTICLES_DATA, findArticleDetail, toArticleSummary } from '../data/content.ts';
+import type { SiteRepository } from '../db/repository.ts';
+import { apiErrorBody, validateRequest } from '../lib/validation.ts';
 
-export const articlesRoute = new Hono<{ Variables: RequestIdVariables }>()
-  .get(
-    '/',
-    zValidator('query', articlesQuerySchema, (result, c) => {
-      if (!result.success) {
-        const body: ApiError = {
-          code: 'VALIDATION_ERROR',
-          message: result.error.issues
-            .map((issue) => `${issue.path.join('.') || 'query'}: ${issue.message}`)
-            .join('; '),
-          requestId: c.get('requestId'),
-        };
-        return c.json(body, 400);
-      }
-      return undefined;
-    }),
-    (c) => {
+// eslint-disable-next-line @typescript-eslint/explicit-module-boundary-types
+export function createArticlesRoute(repository: SiteRepository) {
+  return new Hono<{ Variables: RequestIdVariables }>()
+    .get('/', validateRequest('query', articlesQuerySchema), (c) => {
       const { tag } = c.req.valid('query');
-      const items =
-        tag === undefined
-          ? ARTICLES_DATA
-          : ARTICLES_DATA.filter((article) => article.tags.includes(tag));
-      return c.json({ articles: items.map(toArticleSummary) }, 200);
-    },
-  )
-  .get('/:slug', (c) => {
-    const slug = c.req.param('slug');
-    const found = findArticleDetail(slug);
-    if (found === undefined) {
-      const body: ApiError = {
-        code: 'ARTICLE_NOT_FOUND',
-        message: `Article "${slug}" not found.`,
-        requestId: c.get('requestId'),
-      };
-      return c.json(body, 404);
-    }
-    return c.json(found, 200);
-  });
+      return c.json({ articles: repository.listArticles(tag) }, 200);
+    })
+    .get('/:slug', (c) => {
+      const slug = c.req.param('slug');
+      const found = repository.getArticleBySlug(slug);
+      if (found === undefined) {
+        return c.json(apiErrorBody(c, 'ARTICLE_NOT_FOUND', `Article "${slug}" not found.`), 404);
+      }
+      return c.json(found, 200);
+    });
+}

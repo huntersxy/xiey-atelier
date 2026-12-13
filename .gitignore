@@ -6,6 +6,13 @@ dist/
 build/
 coverage/
 *.tsbuildinfo
+.edgeone/
+
+# Local SQLite database
+data/
+*.db
+*.db-wal
+*.db-shm
 
 # Environment files
 .env

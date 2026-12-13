@@ -1,6 +1,6 @@
-# xiey — Personal Site Monorepo
+# xiey-atelier — Personal Site Monorepo
 
-React + Hono + Bun 强约束个人网站，首页集成 **文章、画廊、项目集、友情链接** 四大核心板块。
+React + Hono + Bun + SQLite 强约束个人创作工坊（`xiey` 捏他命名），首页集成 **文章、画廊、项目集、友情链接** 四大核心板块与后台管理面板。
 
 ## 技术栈与强约束
 
@@ -28,4 +28,13 @@ bun run dev
 
 # 一键运行全量质量门禁（typecheck -> lint -> format:check -> test -> build）
 bun run check
+
+# 部署前端到腾讯云 EdgeOne Makers
+bun run deploy:web
 ```
+
+## 部署架构
+
+- **前端**：腾讯云 EdgeOne Makers（项目 `xiey-atelier`，配置见 `edgeone.json` 与 `apps/web/.env.production`）
+- **后端**：广州 2G 服务器（`atelier-api.xiey.work` -> `127.0.0.1:3011`，systemd 服务 `xiey-atelier-api` + SQLite 持久化）
+- **自动更新**：推送到 `main` 分支后，`.github/workflows/deploy-api.yml` 自动构建并热更新广州后端服务

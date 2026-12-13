@@ -1,30 +1,17 @@
-import { zValidator } from '@hono/zod-validator';
-import { type ApiError, projectsQuerySchema } from '@xiey/shared';
+import { projectsQuerySchema } from '@xiey/shared';
 import { Hono } from 'hono';
 import type { RequestIdVariables } from 'hono/request-id';
-import { PROJECTS_DATA } from '../data/content.ts';
+import type { SiteRepository } from '../db/repository.ts';
+import { validateRequest } from '../lib/validation.ts';
 
-export const projectsRoute = new Hono<{ Variables: RequestIdVariables }>().get(
-  '/',
-  zValidator('query', projectsQuerySchema, (result, c) => {
-    if (!result.success) {
-      const body: ApiError = {
-        code: 'VALIDATION_ERROR',
-        message: result.error.issues
-          .map((issue) => `${issue.path.join('.') || 'query'}: ${issue.message}`)
-          .join('; '),
-        requestId: c.get('requestId'),
-      };
-      return c.json(body, 400);
-    }
-    return undefined;
-  }),
-  (c) => {
-    const { status } = c.req.valid('query');
-    const items =
-      status === undefined
-        ? [...PROJECTS_DATA]
-        : PROJECTS_DATA.filter((item) => item.status === status);
-    return c.json({ projects: items }, 200);
-  },
-);
+// eslint-disable-next-line @typescript-eslint/explicit-module-boundary-types
+export function createProjectsRoute(repository: SiteRepository) {
+  return new Hono<{ Variables: RequestIdVariables }>().get(
+    '/',
+    validateRequest('query', projectsQuerySchema),
+    (c) => {
+      const { status } = c.req.valid('query');
+      return c.json({ projects: repository.listProjects(status) }, 200);
+    },
+  );
+}

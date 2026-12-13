@@ -116,6 +116,12 @@ export function AppShell({ children }: AppShellProps): ReactElement {
                 </Link>
               );
             })}
+            <Link
+              to="/admin"
+              className="geek-btn ml-1 flex items-center gap-1.5 rounded-sm border border-dashed border-slate-400 bg-slate-50 px-2.5 py-1.5 font-mono text-xs text-slate-700 hover:border-slate-900 hover:bg-white hover:text-slate-950"
+            >
+              <span>后台</span>
+            </Link>
           </nav>
         </div>
       </header>

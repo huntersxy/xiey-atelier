@@ -1,0 +1,13 @@
+{
+  "name": "xiey-atelier",
+  "installCommand": "bun install --frozen-lockfile",
+  "buildCommand": "bun run --cwd packages/shared build && bun run --cwd apps/web build",
+  "outputDirectory": "apps/web/dist",
+  "nodeVersion": "22.11.0",
+  "rewrites": [
+    {
+      "source": "/*",
+      "destination": "/index.html"
+    }
+  ]
+}

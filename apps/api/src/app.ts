@@ -4,16 +4,31 @@ import { cors } from 'hono/cors';
 import { logger } from 'hono/logger';
 import { requestId, type RequestIdVariables } from 'hono/request-id';
 import { secureHeaders } from 'hono/secure-headers';
-import { articlesRoute } from './routes/articles.ts';
-import { friendsRoute } from './routes/friends.ts';
-import { galleryRoute } from './routes/gallery.ts';
+import type { SiteRepository } from './db/repository.ts';
+import { createAdminRoute } from './routes/admin.ts';
+import { createArticlesRoute } from './routes/articles.ts';
+import { createFriendsRoute } from './routes/friends.ts';
+import { createGalleryRoute } from './routes/gallery.ts';
 import { healthRoute } from './routes/health.ts';
-import { homeRoute } from './routes/home.ts';
-import { projectsRoute } from './routes/projects.ts';
+import { createHomeRoute } from './routes/home.ts';
+import { createProjectsRoute } from './routes/projects.ts';
 
 export interface AppConfig {
   readonly corsOrigin: string;
   readonly nodeEnv: 'development' | 'test' | 'production';
+  readonly adminPassword: string;
+  readonly repository: SiteRepository;
+}
+
+function parseCorsOrigins(raw: string): string | string[] {
+  const origins = raw
+    .split(',')
+    .map((item) => item.trim())
+    .filter((item) => item.length > 0);
+  if (origins.length <= 1) {
+    return origins[0] ?? '';
+  }
+  return origins;
 }
 
 // eslint-disable-next-line @typescript-eslint/explicit-module-boundary-types
@@ -30,7 +45,7 @@ export function createApp(config: AppConfig) {
   baseApp.use(
     '/api/*',
     cors({
-      origin: config.corsOrigin,
+      origin: parseCorsOrigins(config.corsOrigin),
       allowMethods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
       allowHeaders: ['Content-Type', 'Authorization'],
     }),
@@ -58,11 +73,12 @@ export function createApp(config: AppConfig) {
   return baseApp
     .basePath('/api/v1')
     .route('/health', healthRoute)
-    .route('/home', homeRoute)
-    .route('/articles', articlesRoute)
-    .route('/gallery', galleryRoute)
-    .route('/projects', projectsRoute)
-    .route('/friends', friendsRoute);
+    .route('/home', createHomeRoute(config.repository))
+    .route('/articles', createArticlesRoute(config.repository))
+    .route('/gallery', createGalleryRoute(config.repository))
+    .route('/projects', createProjectsRoute(config.repository))
+    .route('/friends', createFriendsRoute(config.repository))
+    .route('/admin', createAdminRoute(config.repository, config.adminPassword));
 }
 
 export type AppType = ReturnType<typeof createApp>;

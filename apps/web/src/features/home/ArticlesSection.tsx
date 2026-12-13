@@ -74,67 +74,84 @@ export function ArticlesSection({ articles }: ArticlesSectionProps): ReactElemen
       />
 
       <div key={selectedTag} className="geek-panel divide-y divide-slate-200/90 overflow-hidden">
-        {visibleArticles.map((article, idx) => (
-          <article
-            key={article.id}
-            style={{ animationDelay: `${String(idx * 55)}ms` }}
-            className="animate-item-pop group relative transition-colors hover:bg-slate-50/90"
-          >
-            <span
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-y-0 left-0 w-[3px] origin-top scale-y-0 bg-[#ea7c9c] transition-transform duration-200 ease-out group-hover:scale-y-100"
-            />
+        {visibleArticles.length === 0 ? (
+          <div className="flex flex-col items-start justify-between gap-4 p-6 sm:flex-row sm:items-center">
+            <div>
+              <p className="font-mono text-xs text-slate-400">EMPTY // ARTICLES</p>
+              <p className="mt-1 text-sm text-slate-600">
+                当前还没有文章内容，可在后台管理面板中发布第一篇文章。
+              </p>
+            </div>
             <Link
-              to="/articles/$slug"
-              params={{ slug: article.slug }}
-              className="flex w-full flex-col gap-3 px-5 py-5 text-left sm:px-6 md:grid md:grid-cols-[150px_1fr_auto] md:items-baseline md:gap-8 xl:flex xl:flex-col xl:gap-2.5"
+              to="/admin"
+              className="geek-btn shrink-0 border border-slate-800 bg-white px-3 py-1.5 font-mono text-xs font-medium text-slate-900 shadow-[2px_2px_0_0_#cbd5e1] hover:bg-slate-900 hover:text-white"
             >
-              <div className="flex items-center justify-between gap-3 font-mono text-xs text-slate-400 md:flex-col md:items-start md:gap-1 xl:w-full xl:flex-row xl:items-center xl:justify-between">
-                <div className="flex items-center gap-3 md:flex-col md:items-start md:gap-1 xl:flex-row xl:items-center xl:gap-2.5">
-                  <span className="text-[10px] tracking-widest text-slate-400 transition-colors group-hover:text-[#b54569]">
-                    LOG.{String(idx + 1).padStart(2, '0')}
+              前往后台发布 →
+            </Link>
+          </div>
+        ) : (
+          visibleArticles.map((article, idx) => (
+            <article
+              key={article.id}
+              style={{ animationDelay: `${String(idx * 55)}ms` }}
+              className="animate-item-pop group relative transition-colors hover:bg-slate-50/90"
+            >
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-y-0 left-0 w-[3px] origin-top scale-y-0 bg-[#ea7c9c] transition-transform duration-200 ease-out group-hover:scale-y-100"
+              />
+              <Link
+                to="/articles/$slug"
+                params={{ slug: article.slug }}
+                className="flex w-full flex-col gap-3 px-5 py-5 text-left sm:px-6 md:grid md:grid-cols-[150px_1fr_auto] md:items-baseline md:gap-8 xl:flex xl:flex-col xl:gap-2.5"
+              >
+                <div className="flex items-center justify-between gap-3 font-mono text-xs text-slate-400 md:flex-col md:items-start md:gap-1 xl:w-full xl:flex-row xl:items-center xl:justify-between">
+                  <div className="flex items-center gap-3 md:flex-col md:items-start md:gap-1 xl:flex-row xl:items-center xl:gap-2.5">
+                    <span className="text-[10px] tracking-widest text-slate-400 transition-colors group-hover:text-[#b54569]">
+                      LOG.{String(idx + 1).padStart(2, '0')}
+                    </span>
+                    <time dateTime={article.publishedAt} className="tabular-nums text-slate-600">
+                      {article.publishedAt}
+                    </time>
+                    <span>{article.readingMinutes} min read</span>
+                  </div>
+                  <span className="hidden font-mono text-xs text-slate-400 transition-all duration-200 group-hover:translate-x-1 group-hover:text-slate-900 xl:inline">
+                    READ →
                   </span>
-                  <time dateTime={article.publishedAt} className="tabular-nums text-slate-600">
-                    {article.publishedAt}
-                  </time>
-                  <span>{article.readingMinutes} min read</span>
                 </div>
-                <span className="hidden font-mono text-xs text-slate-400 transition-all duration-200 group-hover:translate-x-1 group-hover:text-slate-900 xl:inline">
+
+                <div className="space-y-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    {article.featured ? (
+                      <span className="border border-[#ea7c9c]/60 bg-[#fdecf1] px-1.5 py-0.5 font-mono text-[11px] font-medium text-[#b54569]">
+                        ★ 精选
+                      </span>
+                    ) : null}
+                    <span className="font-mono text-xs text-slate-500">[{article.category}]</span>
+                  </div>
+                  <h3 className="text-base font-semibold text-slate-900 transition-all duration-200 group-hover:translate-x-0.5 group-hover:text-[#b54569] sm:text-lg">
+                    {article.title}
+                  </h3>
+                  <p className="text-sm leading-relaxed text-slate-600">{article.excerpt}</p>
+                  <div className="flex flex-wrap gap-1.5 pt-0.5">
+                    {article.tags.map((tag) => (
+                      <span
+                        key={tag}
+                        className="border border-slate-200 bg-slate-50 px-2 py-0.5 font-mono text-[11px] text-slate-500 transition-colors group-hover:border-slate-300 group-hover:bg-white"
+                      >
+                        #{tag}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+
+                <span className="hidden font-mono text-xs text-slate-400 transition-all duration-200 group-hover:translate-x-1.5 group-hover:text-slate-900 md:inline xl:hidden">
                   READ →
                 </span>
-              </div>
-
-              <div className="space-y-2">
-                <div className="flex flex-wrap items-center gap-2">
-                  {article.featured ? (
-                    <span className="border border-[#ea7c9c]/60 bg-[#fdecf1] px-1.5 py-0.5 font-mono text-[11px] font-medium text-[#b54569]">
-                      ★ 精选
-                    </span>
-                  ) : null}
-                  <span className="font-mono text-xs text-slate-500">[{article.category}]</span>
-                </div>
-                <h3 className="text-base font-semibold text-slate-900 transition-all duration-200 group-hover:translate-x-0.5 group-hover:text-[#b54569] sm:text-lg">
-                  {article.title}
-                </h3>
-                <p className="text-sm leading-relaxed text-slate-600">{article.excerpt}</p>
-                <div className="flex flex-wrap gap-1.5 pt-0.5">
-                  {article.tags.map((tag) => (
-                    <span
-                      key={tag}
-                      className="border border-slate-200 bg-slate-50 px-2 py-0.5 font-mono text-[11px] text-slate-500 transition-colors group-hover:border-slate-300 group-hover:bg-white"
-                    >
-                      #{tag}
-                    </span>
-                  ))}
-                </div>
-              </div>
-
-              <span className="hidden font-mono text-xs text-slate-400 transition-all duration-200 group-hover:translate-x-1.5 group-hover:text-slate-900 md:inline xl:hidden">
-                READ →
-              </span>
-            </Link>
-          </article>
-        ))}
+              </Link>
+            </article>
+          ))
+        )}
       </div>
 
       <NotebookCompensationCard

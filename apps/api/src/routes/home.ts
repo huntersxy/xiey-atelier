@@ -1,23 +1,19 @@
 import { type HomeFeed } from '@xiey/shared';
 import { Hono } from 'hono';
 import type { RequestIdVariables } from 'hono/request-id';
-import {
-  ARTICLES_DATA,
-  FRIENDS_DATA,
-  GALLERY_DATA,
-  PROJECTS_DATA,
-  SITE_PROFILE,
-  toArticleSummary,
-} from '../data/content.ts';
+import type { SiteRepository } from '../db/repository.ts';
 
-export const homeRoute = new Hono<{ Variables: RequestIdVariables }>().get('/', (c) => {
-  const payload: HomeFeed = {
-    profile: SITE_PROFILE,
-    articles: ARTICLES_DATA.map(toArticleSummary),
-    gallery: [...GALLERY_DATA],
-    projects: [...PROJECTS_DATA],
-    friends: [...FRIENDS_DATA],
-    updatedAt: new Date().toISOString(),
-  };
-  return c.json(payload, 200);
-});
+// eslint-disable-next-line @typescript-eslint/explicit-module-boundary-types
+export function createHomeRoute(repository: SiteRepository) {
+  return new Hono<{ Variables: RequestIdVariables }>().get('/', (c) => {
+    const payload: HomeFeed = {
+      profile: repository.getProfile(),
+      articles: repository.listArticles(),
+      gallery: repository.listGallery(),
+      projects: repository.listProjects(),
+      friends: repository.listFriends(),
+      updatedAt: new Date().toISOString(),
+    };
+    return c.json(payload, 200);
+  });
+}

@@ -130,3 +130,37 @@ export const homeFeedSchema = z.object({
   updatedAt: z.iso.datetime(),
 });
 export type HomeFeed = z.infer<typeof homeFeedSchema>;
+
+export const adminLoginRequestSchema = z.object({
+  password: z.string().min(1),
+});
+export type AdminLoginRequest = z.infer<typeof adminLoginRequestSchema>;
+
+export const adminLoginResponseSchema = z.object({
+  token: z.string().min(1),
+  expiresAt: z.iso.datetime(),
+});
+export type AdminLoginResponse = z.infer<typeof adminLoginResponseSchema>;
+
+export const adminSessionSchema = z.object({
+  authenticated: z.boolean(),
+  expiresAt: z.iso.datetime().optional(),
+});
+export type AdminSession = z.infer<typeof adminSessionSchema>;
+
+export const articleRecordSchema = articleSummarySchema.extend({
+  sections: z.array(articleSectionSchema).min(1),
+});
+export type ArticleRecord = z.infer<typeof articleRecordSchema>;
+
+export const articleInputSchema = articleRecordSchema.omit({ id: true });
+export type ArticleInput = z.infer<typeof articleInputSchema>;
+
+export const galleryItemInputSchema = galleryItemSchema.omit({ id: true });
+export type GalleryItemInput = z.infer<typeof galleryItemInputSchema>;
+
+export const projectItemInputSchema = projectItemSchema.omit({ id: true });
+export type ProjectItemInput = z.infer<typeof projectItemInputSchema>;
+
+export const friendLinkInputSchema = friendLinkSchema.omit({ id: true });
+export type FriendLinkInput = z.infer<typeof friendLinkInputSchema>;

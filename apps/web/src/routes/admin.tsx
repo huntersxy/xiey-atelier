@@ -1,0 +1,260 @@
+import { type ArticleRecord, type HomeFeed } from '@xiey/shared';
+import { createFileRoute, Link } from '@tanstack/react-router';
+import { type ReactElement, useCallback, useEffect, useState } from 'react';
+import { CornerMarks, WashiTape } from '@/components/PencilDecor';
+import {
+  adminApi,
+  AdminApiError,
+  clearStoredAdminToken,
+  getStoredAdminToken,
+  setStoredAdminToken,
+} from '@/features/admin/adminApi';
+import { AdminLoginCard } from '@/features/admin/AdminLoginCard';
+import { ArticlesTab } from '@/features/admin/ArticlesTab';
+import { FriendsTab } from '@/features/admin/FriendsTab';
+import { GalleryTab } from '@/features/admin/GalleryTab';
+import { ProfileTab } from '@/features/admin/ProfileTab';
+import { ProjectsTab } from '@/features/admin/ProjectsTab';
+
+type AdminTab = 'profile' | 'articles' | 'gallery' | 'projects' | 'friends';
+
+const TAB_ITEMS: readonly { readonly id: AdminTab; readonly label: string }[] = [
+  { id: 'profile', label: '00 站点设置' },
+  { id: 'articles', label: '01 文章管理' },
+  { id: 'gallery', label: '02 画廊管理' },
+  { id: 'projects', label: '03 项目管理' },
+  { id: 'friends', label: '04 友链管理' },
+];
+
+function AdminPage(): ReactElement {
+  const [token, setToken] = useState<string | null>(() => getStoredAdminToken());
+  const [checkingSession, setCheckingSession] = useState<boolean>(token !== null);
+  const [activeTab, setActiveTab] = useState<AdminTab>('articles');
+  const [feed, setFeed] = useState<HomeFeed | null>(null);
+  const [articleRecords, setArticleRecords] = useState<readonly ArticleRecord[]>([]);
+  const [notice, setNotice] = useState<{
+    readonly type: 'success' | 'error';
+    readonly message: string;
+  } | null>(null);
+
+  const notify = useCallback((type: 'success' | 'error', message: string): void => {
+    setNotice({ type, message });
+  }, []);
+
+  const loadAdminData = useCallback(
+    async (activeToken: string): Promise<void> => {
+      try {
+        const [homeData, articlesData] = await Promise.all([
+          adminApi.getHomeFeed(),
+          adminApi.listArticles(activeToken),
+        ]);
+        setFeed(homeData);
+        setArticleRecords(articlesData.articles);
+      } catch (err: unknown) {
+        if (err instanceof AdminApiError && err.status === 401) {
+          clearStoredAdminToken();
+          setToken(null);
+          return;
+        }
+        notify('error', err instanceof Error ? err.message : '加载后台数据失败');
+      }
+    },
+    [notify],
+  );
+
+  useEffect(() => {
+    if (token === null) {
+      setCheckingSession(false);
+      return;
+    }
+
+    let cancelled = false;
+    async function verify(): Promise<void> {
+      try {
+        const session = await adminApi.checkSession(token ?? '');
+        if (cancelled) {
+          return;
+        }
+        if (!session.authenticated) {
+          clearStoredAdminToken();
+          setToken(null);
+          return;
+        }
+        await loadAdminData(token ?? '');
+      } catch {
+        if (!cancelled) {
+          clearStoredAdminToken();
+          setToken(null);
+        }
+      } finally {
+        if (!cancelled) {
+          setCheckingSession(false);
+        }
+      }
+    }
+
+    void verify();
+    return () => {
+      cancelled = true;
+    };
+  }, [token, loadAdminData]);
+
+  async function handleLogout(): Promise<void> {
+    if (token !== null) {
+      try {
+        await adminApi.logout(token);
+      } catch {
+        // ignore logout failure
+      }
+    }
+    clearStoredAdminToken();
+    setToken(null);
+    setFeed(null);
+    setArticleRecords([]);
+    setNotice(null);
+  }
+
+  if (checkingSession) {
+    return (
+      <div className="mx-auto max-w-md py-12">
+        <div className="geek-panel h-48 animate-pulse p-6" />
+      </div>
+    );
+  }
+
+  if (token === null) {
+    return (
+      <AdminLoginCard
+        onSuccess={(newToken) => {
+          setStoredAdminToken(newToken);
+          setToken(newToken);
+        }}
+      />
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <section className="geek-panel hud-corners relative p-6">
+        <CornerMarks />
+        <WashiTape tone="mint" className="absolute -top-2.5 left-8 -rotate-2" />
+
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <p className="font-mono text-xs tracking-widest text-[#28754f]">
+              ADMIN // SQLITE CONSOLE
+            </p>
+            <h1 className="mt-1 text-2xl font-bold text-slate-900">xiey.site 后台管理面板</h1>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <Link
+              to="/"
+              className="geek-btn border border-slate-300 bg-white px-3 py-1.5 font-mono text-xs text-slate-700 hover:border-slate-900 hover:text-slate-950"
+            >
+              ← 返回前台
+            </Link>
+            <button
+              type="button"
+              onClick={() => {
+                void handleLogout();
+              }}
+              className="geek-btn border border-slate-800 bg-slate-900 px-3 py-1.5 font-mono text-xs text-white hover:bg-slate-800"
+            >
+              退出登录
+            </button>
+          </div>
+        </div>
+
+        <div className="mt-5 flex flex-wrap gap-2 border-t border-slate-200 pt-4">
+          {TAB_ITEMS.map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => {
+                setActiveTab(tab.id);
+                setNotice(null);
+              }}
+              className={
+                activeTab === tab.id
+                  ? 'geek-btn border border-slate-900 bg-slate-900 px-3 py-1.5 font-mono text-xs font-medium text-white shadow-[2px_2px_0_0_#cbd5e1]'
+                  : 'geek-btn border border-slate-300 bg-white px-3 py-1.5 font-mono text-xs text-slate-600 hover:border-slate-900 hover:text-slate-950'
+              }
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+      </section>
+
+      {notice !== null ? (
+        <div
+          className={
+            notice.type === 'success'
+              ? 'border border-[#59b285] bg-[#eaf7f0] px-4 py-2.5 font-mono text-xs text-[#246b48]'
+              : 'border border-[#ea7c9c] bg-[#fdecf1] px-4 py-2.5 font-mono text-xs text-[#a53b5d]'
+          }
+        >
+          {notice.message}
+        </div>
+      ) : null}
+
+      {feed === null ? (
+        <div className="geek-panel h-64 animate-pulse p-6" />
+      ) : (
+        <>
+          {activeTab === 'profile' ? (
+            <ProfileTab
+              token={token}
+              profile={feed.profile}
+              onUpdated={(updatedProfile) => {
+                setFeed({ ...feed, profile: updatedProfile });
+              }}
+              onNotify={notify}
+            />
+          ) : null}
+
+          {activeTab === 'articles' ? (
+            <ArticlesTab
+              token={token}
+              articles={articleRecords}
+              onReload={() => loadAdminData(token)}
+              onNotify={notify}
+            />
+          ) : null}
+
+          {activeTab === 'gallery' ? (
+            <GalleryTab
+              token={token}
+              items={feed.gallery}
+              onReload={() => loadAdminData(token)}
+              onNotify={notify}
+            />
+          ) : null}
+
+          {activeTab === 'projects' ? (
+            <ProjectsTab
+              token={token}
+              projects={feed.projects}
+              onReload={() => loadAdminData(token)}
+              onNotify={notify}
+            />
+          ) : null}
+
+          {activeTab === 'friends' ? (
+            <FriendsTab
+              token={token}
+              friends={feed.friends}
+              onReload={() => loadAdminData(token)}
+              onNotify={notify}
+            />
+          ) : null}
+        </>
+      )}
+    </div>
+  );
+}
+
+export const Route = createFileRoute('/admin')({
+  component: AdminPage,
+});

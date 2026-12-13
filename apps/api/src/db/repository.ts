@@ -1,0 +1,59 @@
+import type {
+  ArticleDetail,
+  ArticleInput,
+  ArticleRecord,
+  ArticleSummary,
+  FriendLink,
+  FriendLinkInput,
+  GalleryCategory,
+  GalleryItem,
+  GalleryItemInput,
+  ProjectItem,
+  ProjectItemInput,
+  ProjectStatus,
+  SiteProfile,
+} from '@xiey/shared';
+
+export interface AdminSessionRecord {
+  readonly token: string;
+  readonly expiresAt: string;
+}
+
+export interface SiteRepository {
+  getProfile(): SiteProfile;
+  updateProfile(input: SiteProfile): SiteProfile;
+
+  listArticles(tag?: string): ArticleSummary[];
+  listArticleRecords(): ArticleRecord[];
+  getArticleBySlug(slug: string): ArticleDetail | undefined;
+  createArticle(input: ArticleInput): ArticleRecord;
+  updateArticle(id: string, input: ArticleInput): ArticleRecord | undefined;
+  deleteArticle(id: string): boolean;
+
+  listGallery(category?: GalleryCategory): GalleryItem[];
+  createGalleryItem(input: GalleryItemInput): GalleryItem;
+  updateGalleryItem(id: string, input: GalleryItemInput): GalleryItem | undefined;
+  deleteGalleryItem(id: string): boolean;
+
+  listProjects(status?: ProjectStatus): ProjectItem[];
+  createProject(input: ProjectItemInput): ProjectItem;
+  updateProject(id: string, input: ProjectItemInput): ProjectItem | undefined;
+  deleteProject(id: string): boolean;
+
+  listFriends(): FriendLink[];
+  createFriend(input: FriendLinkInput): FriendLink;
+  updateFriend(id: string, input: FriendLinkInput): FriendLink | undefined;
+  deleteFriend(id: string): boolean;
+
+  createSession(token: string, expiresAt: string): void;
+  findSession(token: string): AdminSessionRecord | undefined;
+  deleteSession(token: string): void;
+  purgeExpiredSessions(nowIso: string): void;
+}
+
+export class ConflictError extends Error {
+  public constructor(message: string) {
+    super(message);
+    this.name = 'ConflictError';
+  }
+}

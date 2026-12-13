@@ -1,9 +1,14 @@
 import { createApp } from './app.ts';
+import { createSqliteRepository } from './db/sqlite.ts';
 import { env } from './env.ts';
+
+const repository = createSqliteRepository(env.DATABASE_PATH);
 
 const app = createApp({
   corsOrigin: env.CORS_ORIGIN,
   nodeEnv: env.NODE_ENV,
+  adminPassword: env.ADMIN_PASSWORD,
+  repository,
 });
 
 const server = Bun.serve({
@@ -14,3 +19,4 @@ const server = Bun.serve({
 
 const hostname = server.hostname ?? env.API_HOST;
 console.info(`[api] listening on http://${hostname}:${String(server.port)}`);
+console.info(`[api] sqlite database: ${env.DATABASE_PATH}`);
