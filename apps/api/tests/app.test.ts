@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'bun:test';
-import { apiErrorSchema, healthResponseSchema, siteOverviewSchema } from '@xiey/shared';
+import {
+  apiErrorSchema,
+  articleDetailSchema,
+  healthResponseSchema,
+  homeFeedSchema,
+} from '@xiey/shared';
 import { createApp } from '../src/app.ts';
 
 const app = createApp({
@@ -13,43 +18,70 @@ describe('@xiey/api HTTP contract', () => {
     expect(res.status).toBe(200);
 
     const json: unknown = await res.json();
-    const parsed = healthResponseSchema.safeParse(json);
-    expect(parsed.success).toBe(true);
+    expect(healthResponseSchema.safeParse(json).success).toBe(true);
   });
 
-  it('GET /api/v1/site/overview returns a valid overview payload', async () => {
-    const res = await app.request('/api/v1/site/overview');
+  it('GET /api/v1/home returns complete validated feed for all 4 modules', async () => {
+    const res = await app.request('/api/v1/home');
     expect(res.status).toBe(200);
 
     const json: unknown = await res.json();
-    const parsed = siteOverviewSchema.safeParse(json);
+    const parsed = homeFeedSchema.safeParse(json);
     expect(parsed.success).toBe(true);
+    if (parsed.success) {
+      expect(parsed.data.articles.length).toBeGreaterThan(0);
+      expect(parsed.data.gallery.length).toBeGreaterThan(0);
+      expect(parsed.data.projects.length).toBeGreaterThan(0);
+      expect(parsed.data.friends.length).toBeGreaterThan(0);
+    }
   });
 
-  it('GET /api/v1/site/sections filters by valid status', async () => {
-    const res = await app.request('/api/v1/site/sections?status=active');
+  it('GET /api/v1/articles/:slug returns full article detail and 404 when missing', async () => {
+    const okRes = await app.request('/api/v1/articles/strict-react-hono-monorepo');
+    expect(okRes.status).toBe(200);
+    const detailJson: unknown = await okRes.json();
+    expect(articleDetailSchema.safeParse(detailJson).success).toBe(true);
+
+    const missingRes = await app.request('/api/v1/articles/non-existent-slug');
+    expect(missingRes.status).toBe(404);
+    const errJson: unknown = await missingRes.json();
+    expect(apiErrorSchema.safeParse(errJson).success).toBe(true);
+  });
+
+  it('GET /api/v1/gallery filters by category and rejects invalid category', async () => {
+    const okRes = await app.request('/api/v1/gallery?category=landscape');
+    expect(okRes.status).toBe(200);
+    const data = (await okRes.json()) as { gallery: { category: string }[] };
+    expect(data.gallery.length).toBeGreaterThan(0);
+    expect(data.gallery.every((item) => item.category === 'landscape')).toBe(true);
+
+    const badRes = await app.request('/api/v1/gallery?category=invalid');
+    expect(badRes.status).toBe(400);
+    expect(apiErrorSchema.safeParse(await badRes.json()).success).toBe(true);
+  });
+
+  it('GET /api/v1/projects filters by status and rejects invalid status', async () => {
+    const okRes = await app.request('/api/v1/projects?status=shipped');
+    expect(okRes.status).toBe(200);
+    const data = (await okRes.json()) as { projects: { status: string }[] };
+    expect(data.projects.length).toBeGreaterThan(0);
+    expect(data.projects.every((item) => item.status === 'shipped')).toBe(true);
+
+    const badRes = await app.request('/api/v1/projects?status=broken');
+    expect(badRes.status).toBe(400);
+    expect(apiErrorSchema.safeParse(await badRes.json()).success).toBe(true);
+  });
+
+  it('GET /api/v1/friends returns friend links list', async () => {
+    const res = await app.request('/api/v1/friends');
     expect(res.status).toBe(200);
-
-    const data = (await res.json()) as { sections: { status: string }[] };
-    expect(data.sections.length).toBeGreaterThan(0);
-    expect(data.sections.every((section) => section.status === 'active')).toBe(true);
-  });
-
-  it('GET /api/v1/site/sections rejects invalid status with 400 ApiError', async () => {
-    const res = await app.request('/api/v1/site/sections?status=invalid');
-    expect(res.status).toBe(400);
-
-    const json: unknown = await res.json();
-    const parsed = apiErrorSchema.safeParse(json);
-    expect(parsed.success).toBe(true);
+    const data = (await res.json()) as { friends: unknown[] };
+    expect(data.friends.length).toBeGreaterThan(0);
   });
 
   it('returns structured 404 ApiError for unknown routes', async () => {
     const res = await app.request('/api/v1/does-not-exist');
     expect(res.status).toBe(404);
-
-    const json: unknown = await res.json();
-    const parsed = apiErrorSchema.safeParse(json);
-    expect(parsed.success).toBe(true);
+    expect(apiErrorSchema.safeParse(await res.json()).success).toBe(true);
   });
 });

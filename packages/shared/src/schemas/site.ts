@@ -1,36 +1,5 @@
 import { z } from 'zod';
 
-export const siteSectionIdSchema = z.enum(['writing', 'projects', 'notes', 'lab']);
-export type SiteSectionId = z.infer<typeof siteSectionIdSchema>;
-
-export const siteSectionStatusSchema = z.enum(['active', 'planned']);
-export type SiteSectionStatus = z.infer<typeof siteSectionStatusSchema>;
-
-export const siteSectionPathSchema = z.enum(['/writing', '/projects', '/notes', '/lab']);
-export type SiteSectionPath = z.infer<typeof siteSectionPathSchema>;
-
-export const siteSectionSchema = z.object({
-  id: siteSectionIdSchema,
-  title: z.string().min(1).max(64),
-  summary: z.string().min(1).max(240),
-  path: siteSectionPathSchema,
-  status: siteSectionStatusSchema,
-});
-export type SiteSection = z.infer<typeof siteSectionSchema>;
-
-export const siteSectionQuerySchema = z.object({
-  status: siteSectionStatusSchema.optional(),
-});
-export type SiteSectionQuery = z.infer<typeof siteSectionQuerySchema>;
-
-export const siteOverviewSchema = z.object({
-  siteName: z.string().min(1).max(64),
-  tagline: z.string().min(1).max(200),
-  sections: z.array(siteSectionSchema),
-  updatedAt: z.iso.datetime(),
-});
-export type SiteOverview = z.infer<typeof siteOverviewSchema>;
-
 export const healthResponseSchema = z.object({
   status: z.literal('ok'),
   service: z.string().min(1),
@@ -45,3 +14,103 @@ export const apiErrorSchema = z.object({
   requestId: z.string().min(1),
 });
 export type ApiError = z.infer<typeof apiErrorSchema>;
+
+export const siteProfileSchema = z.object({
+  siteName: z.string().min(1).max(64),
+  authorName: z.string().min(1).max(64),
+  role: z.string().min(1).max(100),
+  tagline: z.string().min(1).max(240),
+  location: z.string().min(1).max(64),
+  email: z.email(),
+});
+export type SiteProfile = z.infer<typeof siteProfileSchema>;
+
+export const articleSummarySchema = z.object({
+  id: z.string().min(1),
+  slug: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
+  title: z.string().min(1).max(120),
+  excerpt: z.string().min(1).max(280),
+  category: z.string().min(1).max(32),
+  tags: z.array(z.string().min(1).max(24)).min(1),
+  publishedAt: z.iso.date(),
+  readingMinutes: z.number().int().positive(),
+  featured: z.boolean(),
+});
+export type ArticleSummary = z.infer<typeof articleSummarySchema>;
+
+export const articleDetailSchema = articleSummarySchema.extend({
+  paragraphs: z.array(z.string().min(1)).min(1),
+});
+export type ArticleDetail = z.infer<typeof articleDetailSchema>;
+
+export const articlesQuerySchema = z.object({
+  tag: z.string().trim().min(1).max(24).optional(),
+});
+export type ArticlesQuery = z.infer<typeof articlesQuerySchema>;
+
+export const galleryCategorySchema = z.enum(['landscape', 'street', 'minimal', 'studio']);
+export type GalleryCategory = z.infer<typeof galleryCategorySchema>;
+
+export const galleryAspectSchema = z.enum(['landscape', 'portrait', 'square']);
+export type GalleryAspect = z.infer<typeof galleryAspectSchema>;
+
+export const galleryItemSchema = z.object({
+  id: z.string().min(1),
+  title: z.string().min(1).max(80),
+  caption: z.string().min(1).max(200),
+  location: z.string().min(1).max(80),
+  takenAt: z.iso.date(),
+  category: galleryCategorySchema,
+  aspect: galleryAspectSchema,
+  imageUrl: z.string().min(1),
+  cameraNote: z.string().min(1).max(80),
+});
+export type GalleryItem = z.infer<typeof galleryItemSchema>;
+
+export const galleryQuerySchema = z.object({
+  category: galleryCategorySchema.optional(),
+});
+export type GalleryQuery = z.infer<typeof galleryQuerySchema>;
+
+export const projectStatusSchema = z.enum(['active', 'shipped', 'experiment']);
+export type ProjectStatus = z.infer<typeof projectStatusSchema>;
+
+export const projectItemSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1).max(80),
+  tagline: z.string().min(1).max(140),
+  description: z.string().min(1).max(320),
+  year: z.number().int().min(2000).max(2100),
+  status: projectStatusSchema,
+  techStack: z.array(z.string().min(1).max(32)).min(1),
+  highlights: z.array(z.string().min(1).max(120)).min(1),
+  repoUrl: z.url().optional(),
+  liveUrl: z.url().optional(),
+});
+export type ProjectItem = z.infer<typeof projectItemSchema>;
+
+export const projectsQuerySchema = z.object({
+  status: projectStatusSchema.optional(),
+});
+export type ProjectsQuery = z.infer<typeof projectsQuerySchema>;
+
+export const friendLinkSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1).max(64),
+  handle: z.string().min(1).max(40),
+  bio: z.string().min(1).max(160),
+  url: z.url(),
+  initials: z.string().min(1).max(3),
+  tags: z.array(z.string().min(1).max(24)).min(1),
+});
+export type FriendLink = z.infer<typeof friendLinkSchema>;
+
+export const homeFeedSchema = z.object({
+  profile: siteProfileSchema,
+  articles: z.array(articleSummarySchema),
+  gallery: z.array(galleryItemSchema),
+  projects: z.array(projectItemSchema),
+  friends: z.array(friendLinkSchema),
+  updatedAt: z.iso.datetime(),
+});
+export type HomeFeed = z.infer<typeof homeFeedSchema>;
