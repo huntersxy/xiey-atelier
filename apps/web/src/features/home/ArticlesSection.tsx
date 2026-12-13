@@ -115,9 +115,7 @@ export function ArticlesSection({ articles }: ArticlesSectionProps): ReactElemen
                 <h3 className="text-base font-semibold text-slate-900 transition-all duration-200 group-hover:translate-x-0.5 group-hover:text-[#b54569] sm:text-lg">
                   {article.title}
                 </h3>
-                <p className="max-w-2xl text-sm leading-relaxed text-slate-600">
-                  {article.excerpt}
-                </p>
+                <p className="text-sm leading-relaxed text-slate-600">{article.excerpt}</p>
                 <div className="flex flex-wrap gap-1.5 pt-0.5">
                   {article.tags.map((tag) => (
                     <span

@@ -97,10 +97,7 @@ export function GallerySection({ items }: GallerySectionProps): ReactElement {
         }
       />
 
-      <div
-        key={category}
-        className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-2 2xl:grid-cols-3"
-      >
+      <div key={category} className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-2">
         {visibleItems.map((item, idx) => {
           const tapeTone = TAPE_TONES[idx % TAPE_TONES.length] ?? 'sky';
           const tiltClass = idx % 2 === 0 ? '-rotate-2' : 'rotate-2';

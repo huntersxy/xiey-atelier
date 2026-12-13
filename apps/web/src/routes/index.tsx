@@ -231,7 +231,7 @@ function HomePage(): ReactElement {
         <PencilDivider code="SECTION 01 // ARTICLES" />
       </div>
 
-      <div className="relative space-y-16 xl:grid xl:grid-cols-[minmax(0,1fr)_minmax(0,1.06fr)] xl:items-start xl:gap-12 xl:space-y-0 2xl:grid-cols-[minmax(0,0.92fr)_minmax(0,1.22fr)] 2xl:gap-14">
+      <div className="relative space-y-16 xl:grid xl:grid-cols-[minmax(0,1.25fr)_minmax(0,0.9fr)] xl:items-start xl:gap-12 xl:space-y-0 2xl:grid-cols-[minmax(0,1.38fr)_minmax(0,0.82fr)] 2xl:gap-14">
         <Reveal>
           <ArticlesSection articles={feed.articles} />
         </Reveal>
