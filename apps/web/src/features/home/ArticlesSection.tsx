@@ -36,6 +36,7 @@ export function ArticlesSection({ articles }: ArticlesSectionProps): ReactElemen
         subtitle="技术工程笔记、设计观察与日常随笔。点击条目进入独立文章页专注阅读。"
         count={visibleArticles.length}
         tone="pink"
+        stackOnDesktop
         actions={
           <>
             <button
@@ -85,16 +86,21 @@ export function ArticlesSection({ articles }: ArticlesSectionProps): ReactElemen
             <Link
               to="/articles/$slug"
               params={{ slug: article.slug }}
-              className="flex w-full flex-col gap-3 px-5 py-5 text-left sm:px-6 md:grid md:grid-cols-[150px_1fr_auto] md:items-baseline md:gap-8"
+              className="flex w-full flex-col gap-3 px-5 py-5 text-left sm:px-6 md:grid md:grid-cols-[150px_1fr_auto] md:items-baseline md:gap-8 xl:flex xl:flex-col xl:gap-2.5"
             >
-              <div className="flex items-center gap-3 font-mono text-xs text-slate-400 md:flex-col md:items-start md:gap-1">
-                <span className="text-[10px] tracking-widest text-slate-400 transition-colors group-hover:text-[#b54569]">
-                  LOG.{String(idx + 1).padStart(2, '0')}
+              <div className="flex items-center justify-between gap-3 font-mono text-xs text-slate-400 md:flex-col md:items-start md:gap-1 xl:w-full xl:flex-row xl:items-center xl:justify-between">
+                <div className="flex items-center gap-3 md:flex-col md:items-start md:gap-1 xl:flex-row xl:items-center xl:gap-2.5">
+                  <span className="text-[10px] tracking-widest text-slate-400 transition-colors group-hover:text-[#b54569]">
+                    LOG.{String(idx + 1).padStart(2, '0')}
+                  </span>
+                  <time dateTime={article.publishedAt} className="tabular-nums text-slate-600">
+                    {article.publishedAt}
+                  </time>
+                  <span>{article.readingMinutes} min read</span>
+                </div>
+                <span className="hidden font-mono text-xs text-slate-400 transition-all duration-200 group-hover:translate-x-1 group-hover:text-slate-900 xl:inline">
+                  READ →
                 </span>
-                <time dateTime={article.publishedAt} className="tabular-nums text-slate-600">
-                  {article.publishedAt}
-                </time>
-                <span>{article.readingMinutes} min read</span>
               </div>
 
               <div className="space-y-2">
@@ -124,7 +130,7 @@ export function ArticlesSection({ articles }: ArticlesSectionProps): ReactElemen
                 </div>
               </div>
 
-              <span className="hidden font-mono text-xs text-slate-400 transition-all duration-200 group-hover:translate-x-1.5 group-hover:text-slate-900 md:inline">
+              <span className="hidden font-mono text-xs text-slate-400 transition-all duration-200 group-hover:translate-x-1.5 group-hover:text-slate-900 md:inline xl:hidden">
                 READ →
               </span>
             </Link>

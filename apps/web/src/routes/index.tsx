@@ -224,15 +224,26 @@ function HomePage(): ReactElement {
         </div>
       </section>
 
-      <PencilDivider code="SECTION 01 // ARTICLES" />
-      <Reveal>
-        <ArticlesSection articles={feed.articles} />
-      </Reveal>
+      <div className="hidden xl:block">
+        <PencilDivider code="SECTION 01 & 02 // ARTICLES + GALLERY" />
+      </div>
+      <div className="xl:hidden">
+        <PencilDivider code="SECTION 01 // ARTICLES" />
+      </div>
 
-      <PencilDivider code="SECTION 02 // GALLERY" />
-      <Reveal>
-        <GallerySection items={feed.gallery} />
-      </Reveal>
+      <div className="relative space-y-16 xl:grid xl:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] xl:items-start xl:gap-10 xl:space-y-0">
+        <Reveal>
+          <ArticlesSection articles={feed.articles} />
+        </Reveal>
+
+        <div className="xl:hidden">
+          <PencilDivider code="SECTION 02 // GALLERY" />
+        </div>
+
+        <Reveal delayMs={90}>
+          <GallerySection items={feed.gallery} />
+        </Reveal>
+      </div>
 
       <PencilDivider code="SECTION 03 // PROJECTS" />
       <Reveal>

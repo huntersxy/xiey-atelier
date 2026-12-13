@@ -8,6 +8,7 @@ interface SectionHeaderProps {
   readonly subtitle: string;
   readonly count: number;
   readonly tone: PencilTone;
+  readonly stackOnDesktop?: boolean;
   readonly actions?: ReactNode;
 }
 
@@ -18,10 +19,15 @@ export function SectionHeader({
   subtitle,
   count,
   tone,
+  stackOnDesktop = false,
   actions,
 }: SectionHeaderProps): ReactElement {
   return (
-    <div className="flex flex-col gap-5 border-b border-slate-300/80 pb-5 md:flex-row md:items-end md:justify-between">
+    <div
+      className={`flex flex-col gap-5 border-b border-slate-300/80 pb-5 md:flex-row md:items-end md:justify-between ${
+        stackOnDesktop ? 'xl:flex-col xl:items-start' : ''
+      }`}
+    >
       <div className="space-y-2">
         <div className="flex items-center gap-2.5 font-mono text-[11px] tracking-[0.16em] text-slate-400">
           <span className="border border-slate-300 bg-white px-1.5 py-0.5 font-semibold text-slate-700 shadow-[2px_2px_0_0_#e5e9f0]">

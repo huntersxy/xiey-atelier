@@ -24,13 +24,13 @@ interface AppShellProps {
 
 export function AppShell({ children }: AppShellProps): ReactElement {
   const pathname = useLocation({ select: (location) => location.pathname });
-  const [activeSection, setActiveSection] = useState<SectionId | null>(null);
+  const [activeSections, setActiveSections] = useState<readonly SectionId[]>([]);
 
   const isArticlePage = pathname.startsWith('/articles/');
 
   useEffect(() => {
     if (pathname !== '/') {
-      setActiveSection(isArticlePage ? 'articles' : null);
+      setActiveSections(isArticlePage ? ['articles'] : []);
       return;
     }
 
@@ -38,14 +38,25 @@ export function AppShell({ children }: AppShellProps): ReactElement {
 
     const updateActive = (): void => {
       const offset = 180;
-      let current: SectionId | null = null;
+      const passed: { readonly id: SectionId; readonly top: number }[] = [];
       for (const id of sectionIds) {
         const el = document.getElementById(id);
-        if (el !== null && el.getBoundingClientRect().top <= offset) {
-          current = id;
+        if (el !== null) {
+          const top = el.getBoundingClientRect().top;
+          if (top <= offset) {
+            passed.push({ id, top });
+          }
         }
       }
-      setActiveSection(current);
+      const latest = passed[passed.length - 1];
+      if (latest === undefined) {
+        setActiveSections([]);
+        return;
+      }
+      const activeBand = passed
+        .filter((item) => Math.abs(item.top - latest.top) < 40)
+        .map((item) => item.id);
+      setActiveSections(activeBand);
     };
 
     updateActive();
@@ -64,7 +75,7 @@ export function AppShell({ children }: AppShellProps): ReactElement {
           className="animate-route-bar pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-[#ea7c9c] via-[#55a9dc] to-[#59b285]"
         />
 
-        <div className="mx-auto flex w-full max-w-5xl items-center justify-between gap-4 px-5 py-3.5 sm:px-6">
+        <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-4 px-5 py-3.5 sm:px-6">
           <Link to="/" className="group flex items-center gap-2.5 text-slate-900 transition-colors">
             <span className="flex h-7 w-7 items-center justify-center border border-slate-800 bg-white font-mono text-xs font-bold text-slate-900 shadow-[2px_2px_0_0_#cbd5e1] transition-transform duration-200 group-hover:-translate-x-0.5 group-hover:-translate-y-0.5 group-hover:-rotate-3">
               X
@@ -81,7 +92,7 @@ export function AppShell({ children }: AppShellProps): ReactElement {
 
           <nav aria-label="首页板块导航" className="flex flex-wrap items-center gap-1 sm:gap-2">
             {SECTION_ANCHORS.map((item) => {
-              const isActive = activeSection === item.hash;
+              const isActive = activeSections.includes(item.hash);
               return (
                 <Link
                   key={item.hash}
@@ -109,12 +120,12 @@ export function AppShell({ children }: AppShellProps): ReactElement {
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-5xl flex-1 px-5 py-10 sm:px-6 sm:py-14">
+      <main className="mx-auto w-full max-w-7xl flex-1 px-5 py-10 sm:px-6 sm:py-14">
         {children}
       </main>
 
       <footer className="border-t border-slate-300/80 bg-white/80 py-7">
-        <div className="mx-auto flex w-full max-w-5xl flex-col items-start justify-between gap-2 px-5 font-mono text-xs text-slate-500 sm:flex-row sm:items-center sm:px-6">
+        <div className="mx-auto flex w-full max-w-7xl flex-col items-start justify-between gap-2 px-5 font-mono text-xs text-slate-500 sm:flex-row sm:items-center sm:px-6">
           <span>xiey.site // 细线白纸 · 彩铅手绘 · 极客笔记</span>
           <span>REACT 19 · HONO RPC · BUN</span>
         </div>
