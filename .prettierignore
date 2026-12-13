@@ -1,0 +1,5 @@
+dist
+build
+coverage
+bun.lock
+**/routeTree.gen.ts

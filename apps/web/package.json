@@ -1,0 +1,32 @@
+{
+  "name": "@xiey/web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "routes:gen": "tsr generate",
+    "typecheck": "tsr generate && tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.node.json"
+  },
+  "dependencies": {
+    "@tanstack/react-router": "^1.158.1",
+    "@xiey/shared": "workspace:*",
+    "hono": "^4.12.7",
+    "react": "^19.2.4",
+    "react-dom": "^19.2.4",
+    "zod": "^4.3.6"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.1.18",
+    "@tanstack/router-cli": "^1.158.1",
+    "@tanstack/router-plugin": "^1.158.1",
+    "@types/react": "^19.2.10",
+    "@types/react-dom": "^19.2.3",
+    "@vitejs/plugin-react": "^4.7.0",
+    "@xiey/api": "workspace:*",
+    "tailwindcss": "^4.1.18",
+    "vite": "^6.4.1"
+  }
+}
