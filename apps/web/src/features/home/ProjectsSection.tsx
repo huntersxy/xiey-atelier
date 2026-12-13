@@ -80,7 +80,7 @@ export function ProjectsSection({ projects }: ProjectsSectionProps): ReactElemen
         }
       />
 
-      <div key={statusFilter} className="grid gap-5 md:grid-cols-2">
+      <div key={statusFilter} className="grid gap-6 md:grid-cols-2 2xl:grid-cols-4">
         {visibleProjects.map((project, idx) => {
           const statusMeta = STATUS_META[project.status];
           return (

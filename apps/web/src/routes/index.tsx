@@ -142,12 +142,12 @@ function HomePage(): ReactElement {
 
   return (
     <div className="space-y-16 sm:space-y-20">
-      <section className="geek-panel hud-corners group relative p-6 sm:p-9">
+      <section className="geek-panel hud-corners group relative p-6 sm:p-9 xl:p-11">
         <CornerMarks />
         <WashiTape tone="sky" className="absolute -top-2.5 left-8 -rotate-2" />
         <PencilSparkle tone="pink" className="absolute right-5 top-5 hidden sm:block" />
 
-        <div className="grid items-center gap-8 lg:grid-cols-[1.2fr_0.95fr]">
+        <div className="grid items-center gap-8 lg:grid-cols-[1.15fr_0.9fr] xl:gap-14">
           <div className="space-y-6">
             <div className="flex flex-wrap items-center gap-2.5 font-mono text-[11px]">
               <span className="inline-flex items-center gap-2 border border-slate-300 bg-white px-2.5 py-1 text-slate-700 shadow-[2px_2px_0_0_#e5e9f0]">
@@ -231,7 +231,7 @@ function HomePage(): ReactElement {
         <PencilDivider code="SECTION 01 // ARTICLES" />
       </div>
 
-      <div className="relative space-y-16 xl:grid xl:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] xl:items-start xl:gap-10 xl:space-y-0">
+      <div className="relative space-y-16 xl:grid xl:grid-cols-[minmax(0,1fr)_minmax(0,1.06fr)] xl:items-start xl:gap-12 xl:space-y-0 2xl:grid-cols-[minmax(0,0.92fr)_minmax(0,1.22fr)] 2xl:gap-14">
         <Reveal>
           <ArticlesSection articles={feed.articles} />
         </Reveal>

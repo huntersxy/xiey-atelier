@@ -25,7 +25,7 @@ export function SectionHeader({
   return (
     <div
       className={`flex flex-col gap-5 border-b border-slate-300/80 pb-5 md:flex-row md:items-end md:justify-between ${
-        stackOnDesktop ? 'xl:flex-col xl:items-start' : ''
+        stackOnDesktop ? 'xl:min-h-[188px] xl:flex-col xl:items-start xl:justify-between' : ''
       }`}
     >
       <div className="space-y-2">

@@ -75,7 +75,7 @@ export function AppShell({ children }: AppShellProps): ReactElement {
           className="animate-route-bar pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-[#ea7c9c] via-[#55a9dc] to-[#59b285]"
         />
 
-        <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-4 px-5 py-3.5 sm:px-6">
+        <div className="mx-auto flex w-full max-w-[1720px] items-center justify-between gap-4 px-5 py-3.5 sm:px-8 lg:px-10 2xl:px-14">
           <Link to="/" className="group flex items-center gap-2.5 text-slate-900 transition-colors">
             <span className="flex h-7 w-7 items-center justify-center border border-slate-800 bg-white font-mono text-xs font-bold text-slate-900 shadow-[2px_2px_0_0_#cbd5e1] transition-transform duration-200 group-hover:-translate-x-0.5 group-hover:-translate-y-0.5 group-hover:-rotate-3">
               X
@@ -120,12 +120,12 @@ export function AppShell({ children }: AppShellProps): ReactElement {
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-7xl flex-1 px-5 py-10 sm:px-6 sm:py-14">
+      <main className="mx-auto w-full max-w-[1720px] flex-1 px-5 py-10 sm:px-8 sm:py-14 lg:px-10 2xl:px-14">
         {children}
       </main>
 
       <footer className="border-t border-slate-300/80 bg-white/80 py-7">
-        <div className="mx-auto flex w-full max-w-7xl flex-col items-start justify-between gap-2 px-5 font-mono text-xs text-slate-500 sm:flex-row sm:items-center sm:px-6">
+        <div className="mx-auto flex w-full max-w-[1720px] flex-col items-start justify-between gap-2 px-5 font-mono text-xs text-slate-500 sm:flex-row sm:items-center sm:px-8 lg:px-10 2xl:px-14">
           <span>xiey.site // 细线白纸 · 彩铅手绘 · 极客笔记</span>
           <span>REACT 19 · HONO RPC · BUN</span>
         </div>

@@ -98,7 +98,7 @@ function ArticleDetailPage(): ReactElement {
   }, [state]);
 
   return (
-    <div className="space-y-8">
+    <div className="mx-auto max-w-5xl space-y-8">
       <div
         aria-hidden="true"
         className="pointer-events-none fixed inset-x-0 top-0 z-40 h-[3px] bg-transparent"
