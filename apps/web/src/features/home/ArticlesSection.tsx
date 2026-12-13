@@ -1,6 +1,7 @@
 import { type ArticleSummary } from '@xiey/shared';
 import { Link } from '@tanstack/react-router';
 import { type ReactElement, useMemo, useState } from 'react';
+import { NotebookCompensationCard } from '@/features/home/NotebookCompensationCard';
 import { SectionHeader } from '@/features/home/SectionHeader';
 
 interface ArticlesSectionProps {
@@ -28,7 +29,7 @@ export function ArticlesSection({ articles }: ArticlesSectionProps): ReactElemen
   }, [articles, selectedTag]);
 
   return (
-    <section id="articles" className="scroll-mt-24 space-y-7">
+    <section id="articles" className="flex h-full scroll-mt-24 flex-col gap-7">
       <SectionHeader
         index="01"
         jpTag="記事 // ARTICLES"
@@ -135,6 +136,11 @@ export function ArticlesSection({ articles }: ArticlesSectionProps): ReactElemen
           </article>
         ))}
       </div>
+
+      <NotebookCompensationCard
+        totalArticles={articles.length}
+        visibleArticles={visibleArticles.length}
+      />
     </section>
   );
 }

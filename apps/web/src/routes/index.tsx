@@ -231,8 +231,8 @@ function HomePage(): ReactElement {
         <PencilDivider code="SECTION 01 // ARTICLES" />
       </div>
 
-      <div className="relative space-y-16 xl:grid xl:grid-cols-[minmax(0,1.25fr)_minmax(0,0.9fr)] xl:items-start xl:gap-12 xl:space-y-0 2xl:grid-cols-[minmax(0,1.38fr)_minmax(0,0.82fr)] 2xl:gap-14">
-        <Reveal>
+      <div className="relative space-y-16 xl:grid xl:grid-cols-[minmax(0,1.25fr)_minmax(0,0.9fr)] xl:items-stretch xl:gap-12 xl:space-y-0 2xl:grid-cols-[minmax(0,1.38fr)_minmax(0,0.82fr)] 2xl:gap-14">
+        <Reveal className="h-full">
           <ArticlesSection articles={feed.articles} />
         </Reveal>
 
@@ -240,7 +240,7 @@ function HomePage(): ReactElement {
           <PencilDivider code="SECTION 02 // GALLERY" />
         </div>
 
-        <Reveal delayMs={90}>
+        <Reveal delayMs={90} className="h-full">
           <GallerySection items={feed.gallery} />
         </Reveal>
       </div>
