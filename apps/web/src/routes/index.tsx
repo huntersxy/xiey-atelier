@@ -6,6 +6,7 @@ import {
 } from '@xiey/shared';
 import { createFileRoute } from '@tanstack/react-router';
 import { type ReactElement, useEffect, useState } from 'react';
+import { Reveal } from '@/components/MotionPrimitives';
 import { CornerMarks, PencilDivider, PencilSparkle, WashiTape } from '@/components/PencilDecor';
 import { ArticlesSection } from '@/features/home/ArticlesSection';
 import { FriendsSection } from '@/features/home/FriendsSection';
@@ -80,7 +81,7 @@ function HomePage(): ReactElement {
 
   if (state.status === 'error') {
     return (
-      <section className="geek-panel relative p-8">
+      <section className="geek-panel hud-corners relative p-8">
         <CornerMarks />
         <p className="font-mono text-xs uppercase tracking-widest text-[#b54569]">API OFFLINE</p>
         <h1 className="mt-2 text-2xl font-bold text-slate-900">暂未连接到 Hono 后端</h1>
@@ -141,7 +142,7 @@ function HomePage(): ReactElement {
 
   return (
     <div className="space-y-16 sm:space-y-20">
-      <section className="geek-panel relative p-6 sm:p-9">
+      <section className="geek-panel hud-corners group relative p-6 sm:p-9">
         <CornerMarks />
         <WashiTape tone="sky" className="absolute -top-2.5 left-8 -rotate-2" />
         <PencilSparkle tone="pink" className="absolute right-5 top-5 hidden sm:block" />
@@ -150,9 +151,13 @@ function HomePage(): ReactElement {
           <div className="space-y-6">
             <div className="flex flex-wrap items-center gap-2.5 font-mono text-[11px]">
               <span className="inline-flex items-center gap-2 border border-slate-300 bg-white px-2.5 py-1 text-slate-700 shadow-[2px_2px_0_0_#e5e9f0]">
-                <span className="h-2 w-2 rounded-full bg-[#59b285]" />
+                <span className="relative flex h-2 w-2">
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#59b285] opacity-75" />
+                  <span className="relative inline-flex h-2 w-2 rounded-full bg-[#59b285]" />
+                </span>
                 <span>
                   SYS::ONLINE · {health.service} · {health.uptimeSeconds}s
+                  <span className="animate-cursor-blink ml-0.5 inline-block text-slate-900">_</span>
                 </span>
               </span>
               <span className="border border-slate-200 bg-slate-50 px-2.5 py-1 text-slate-500">
@@ -176,16 +181,23 @@ function HomePage(): ReactElement {
             </div>
 
             <div className="grid grid-cols-2 gap-3 pt-1 sm:grid-cols-4">
-              {quickStats.map((stat) => (
-                <a key={stat.href} href={stat.href} className="geek-card group block p-3">
+              {quickStats.map((stat, idx) => (
+                <a
+                  key={stat.href}
+                  href={stat.href}
+                  style={{ animationDelay: `${String(idx * 65)}ms` }}
+                  className="geek-card animate-item-pop group/stat block p-3"
+                >
                   <div className="flex items-center justify-between">
                     <span className="font-mono text-[10px] text-slate-400">CH.{stat.code}</span>
-                    <span className={`h-1.5 w-4 rounded-full ${stat.barClass}`} />
+                    <span
+                      className={`h-1.5 w-4 rounded-full transition-all duration-300 group-hover/stat:w-7 ${stat.barClass}`}
+                    />
                   </div>
-                  <p className="mt-2 font-mono text-2xl font-bold tabular-nums text-slate-900">
+                  <p className="mt-2 font-mono text-2xl font-bold tabular-nums text-slate-900 transition-transform duration-200 group-hover/stat:translate-x-0.5">
                     {String(stat.count).padStart(2, '0')}
                   </p>
-                  <p className="mt-0.5 text-xs text-slate-500 group-hover:text-slate-900">
+                  <p className="mt-0.5 text-xs text-slate-500 group-hover/stat:text-slate-900">
                     {stat.label}
                   </p>
                 </a>
@@ -193,14 +205,14 @@ function HomePage(): ReactElement {
             </div>
           </div>
 
-          <div className="relative mx-auto w-full max-w-md lg:max-w-none">
+          <div className="animate-sketch-float relative mx-auto w-full max-w-md lg:max-w-none">
             <WashiTape tone="amber" className="absolute -top-2.5 right-6 z-10 rotate-3" />
-            <div className="border border-slate-300 bg-white p-3 shadow-[6px_6px_0_0_#e2e8f0]">
+            <div className="border border-slate-300 bg-white p-3 shadow-[6px_6px_0_0_#e2e8f0] transition-transform duration-300 hover:-rotate-1 hover:shadow-[8px_8px_0_0_#d5dce7]">
               <div className="overflow-hidden border border-slate-200 bg-white">
                 <img
                   src="/art/hero-desk.jpg"
                   alt="二次元铅笔彩绘极客书桌主视觉"
-                  className="sketch-blend aspect-[4/3] w-full object-cover"
+                  className="sketch-blend aspect-[4/3] w-full object-cover transition-transform duration-500 hover:scale-[1.03]"
                 />
               </div>
               <div className="mt-2.5 flex items-center justify-between font-mono text-[10px] tracking-wider text-slate-400">
@@ -213,16 +225,24 @@ function HomePage(): ReactElement {
       </section>
 
       <PencilDivider code="SECTION 01 // ARTICLES" />
-      <ArticlesSection articles={feed.articles} />
+      <Reveal>
+        <ArticlesSection articles={feed.articles} />
+      </Reveal>
 
       <PencilDivider code="SECTION 02 // GALLERY" />
-      <GallerySection items={feed.gallery} />
+      <Reveal>
+        <GallerySection items={feed.gallery} />
+      </Reveal>
 
       <PencilDivider code="SECTION 03 // PROJECTS" />
-      <ProjectsSection projects={feed.projects} />
+      <Reveal>
+        <ProjectsSection projects={feed.projects} />
+      </Reveal>
 
       <PencilDivider code="SECTION 04 // FRIENDS" />
-      <FriendsSection friends={feed.friends} profile={feed.profile} />
+      <Reveal>
+        <FriendsSection friends={feed.friends} profile={feed.profile} />
+      </Reveal>
     </div>
   );
 }

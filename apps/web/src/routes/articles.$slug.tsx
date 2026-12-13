@@ -19,10 +19,14 @@ type ArticlePageState =
 function ArticleDetailPage(): ReactElement {
   const { slug } = Route.useParams();
   const [state, setState] = useState<ArticlePageState>({ status: 'loading' });
+  const [readProgress, setReadProgress] = useState(0);
+  const [activeSectionId, setActiveSectionId] = useState<string | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
     setState({ status: 'loading' });
+    setReadProgress(0);
+    setActiveSectionId(null);
     window.scrollTo({ top: 0, behavior: 'instant' });
 
     async function load(): Promise<void> {
@@ -44,6 +48,7 @@ function ArticleDetailPage(): ReactElement {
         const raw: unknown = await res.json();
         const article = articleDetailSchema.parse(raw);
         setState({ status: 'ready', article });
+        setActiveSectionId(article.sections[0]?.id ?? null);
       } catch (error: unknown) {
         if (controller.signal.aborted) {
           return;
@@ -61,23 +66,56 @@ function ArticleDetailPage(): ReactElement {
   }, [slug]);
 
   useEffect(() => {
-    if (state.status === 'ready') {
-      document.title = `${state.article.title} — xiey.site`;
+    if (state.status !== 'ready') {
+      return;
     }
+
+    document.title = `${state.article.title} — xiey.site`;
+    const sections = state.article.sections;
+
+    const handleScroll = (): void => {
+      const scrollable = document.documentElement.scrollHeight - window.innerHeight;
+      const ratio = scrollable > 0 ? Math.min(1, Math.max(0, window.scrollY / scrollable)) : 1;
+      setReadProgress(ratio);
+
+      let currentId = sections[0]?.id ?? null;
+      for (const section of sections) {
+        const el = document.getElementById(section.id);
+        if (el !== null && el.getBoundingClientRect().top <= 160) {
+          currentId = section.id;
+        }
+      }
+      setActiveSectionId(currentId);
+    };
+
+    handleScroll();
+    window.addEventListener('scroll', handleScroll, { passive: true });
+
     return () => {
       document.title = 'xiey.site — 二次元极客手绘主页';
+      window.removeEventListener('scroll', handleScroll);
     };
   }, [state]);
 
   return (
     <div className="space-y-8">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-x-0 top-0 z-40 h-[3px] bg-transparent"
+      >
+        <div
+          style={{ transform: `scaleX(${String(readProgress)})` }}
+          className="h-full origin-left bg-gradient-to-r from-[#ea7c9c] via-[#55a9dc] to-[#59b285] transition-transform duration-100 ease-out"
+        />
+      </div>
+
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-300/80 pb-4">
         <Link
           to="/"
           hash="articles"
-          className="inline-flex items-center gap-2 border border-slate-300 bg-white px-3 py-1.5 font-mono text-xs font-medium text-slate-700 shadow-[2px_2px_0_0_#e5e9f0] transition-all hover:-translate-x-0.5 hover:-translate-y-0.5 hover:border-slate-900 hover:text-slate-950"
+          className="geek-btn group inline-flex items-center gap-2 border border-slate-300 bg-white px-3 py-1.5 font-mono text-xs font-medium text-slate-700 shadow-[2px_2px_0_0_#e5e9f0] hover:border-slate-900 hover:text-slate-950"
         >
-          <span>←</span>
+          <span className="transition-transform duration-200 group-hover:-translate-x-1">←</span>
           <span>返回首页文章区</span>
         </Link>
 
@@ -94,7 +132,7 @@ function ArticleDetailPage(): ReactElement {
       ) : null}
 
       {state.status === 'not_found' ? (
-        <section className="geek-panel relative max-w-xl space-y-4 p-8">
+        <section className="geek-panel hud-corners relative max-w-xl space-y-4 p-8">
           <CornerMarks />
           <p className="font-mono text-xs tracking-widest text-[#b54569]">
             ERR // ARTICLE_NOT_FOUND
@@ -107,7 +145,7 @@ function ArticleDetailPage(): ReactElement {
           <Link
             to="/"
             hash="articles"
-            className="inline-flex border border-slate-800 bg-white px-4 py-2 font-mono text-xs font-medium text-slate-900 shadow-[3px_3px_0_0_#cbd5e1] hover:bg-slate-900 hover:text-white"
+            className="geek-btn inline-flex border border-slate-800 bg-white px-4 py-2 font-mono text-xs font-medium text-slate-900 shadow-[3px_3px_0_0_#cbd5e1] hover:bg-slate-900 hover:text-white"
           >
             回到文章列表
           </Link>
@@ -115,7 +153,7 @@ function ArticleDetailPage(): ReactElement {
       ) : null}
 
       {state.status === 'error' ? (
-        <section className="geek-panel relative max-w-xl space-y-3 p-8">
+        <section className="geek-panel hud-corners relative max-w-xl space-y-3 p-8">
           <CornerMarks />
           <p className="font-mono text-xs tracking-widest text-[#b54569]">ERR // FETCH_FAILED</p>
           <h1 className="text-2xl font-bold text-slate-900">文章加载失败</h1>
@@ -124,8 +162,8 @@ function ArticleDetailPage(): ReactElement {
       ) : null}
 
       {state.status === 'ready' ? (
-        <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_236px]">
-          <article className="geek-panel relative p-6 sm:p-10">
+        <div className="animate-item-pop grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_236px]">
+          <article className="geek-panel hud-corners group relative p-6 sm:p-10">
             <CornerMarks />
             <WashiTape tone="pink" className="absolute -top-2.5 left-8 -rotate-2" />
             <PencilSparkle tone="sky" className="absolute right-5 top-5 hidden sm:block" />
@@ -170,7 +208,12 @@ function ArticleDetailPage(): ReactElement {
 
             <div className="space-y-10 pt-8">
               {state.article.sections.map((section, idx) => (
-                <section key={section.id} id={section.id} className="scroll-mt-24 space-y-4">
+                <section
+                  key={section.id}
+                  id={section.id}
+                  style={{ animationDelay: `${String(idx * 80)}ms` }}
+                  className="animate-item-pop scroll-mt-24 space-y-4"
+                >
                   <h2 className="flex items-baseline gap-2.5 text-lg font-bold tracking-tight text-slate-900 sm:text-xl">
                     <span className="font-mono text-xs font-semibold text-[#ea7c9c]">
                       {String(idx + 1).padStart(2, '0')}.
@@ -194,12 +237,12 @@ function ArticleDetailPage(): ReactElement {
                   <Link
                     to="/articles/$slug"
                     params={{ slug: state.article.prev.slug }}
-                    className="geek-card group block p-4"
+                    className="geek-card group/nav block p-4"
                   >
-                    <span className="font-mono text-[10px] tracking-widest text-slate-400">
+                    <span className="inline-block font-mono text-[10px] tracking-widest text-slate-400 transition-transform duration-200 group-hover/nav:-translate-x-1">
                       ← PREV ARTICLE
                     </span>
-                    <p className="mt-1.5 text-sm font-semibold text-slate-900 group-hover:text-[#b54569]">
+                    <p className="mt-1.5 text-sm font-semibold text-slate-900 group-hover/nav:text-[#b54569]">
                       {state.article.prev.title}
                     </p>
                     <p className="mt-1 font-mono text-[11px] tabular-nums text-slate-400">
@@ -216,12 +259,12 @@ function ArticleDetailPage(): ReactElement {
                   <Link
                     to="/articles/$slug"
                     params={{ slug: state.article.next.slug }}
-                    className="geek-card group block p-4 sm:text-right"
+                    className="geek-card group/nav block p-4 sm:text-right"
                   >
-                    <span className="font-mono text-[10px] tracking-widest text-slate-400">
+                    <span className="inline-block font-mono text-[10px] tracking-widest text-slate-400 transition-transform duration-200 group-hover/nav:translate-x-1">
                       NEXT ARTICLE →
                     </span>
-                    <p className="mt-1.5 text-sm font-semibold text-slate-900 group-hover:text-[#b54569]">
+                    <p className="mt-1.5 text-sm font-semibold text-slate-900 group-hover/nav:text-[#b54569]">
                       {state.article.next.title}
                     </p>
                     <p className="mt-1 font-mono text-[11px] tabular-nums text-slate-400">
@@ -239,23 +282,41 @@ function ArticleDetailPage(): ReactElement {
 
           <aside className="hidden space-y-5 lg:sticky lg:top-24 lg:block">
             <div className="geek-panel p-4">
-              <p className="border-b border-slate-200 pb-2 font-mono text-[11px] font-semibold tracking-widest text-slate-500">
-                OUTLINE // 目录
-              </p>
-              <ol className="mt-3 space-y-2.5 text-xs">
-                {state.article.sections.map((section, idx) => (
-                  <li key={section.id}>
-                    <a
-                      href={`#${section.id}`}
-                      className="group flex items-baseline gap-2 text-slate-600 transition-colors hover:text-[#b54569]"
-                    >
-                      <span className="font-mono text-[10px] text-slate-400 group-hover:text-[#ea7c9c]">
-                        {String(idx + 1).padStart(2, '0')}
-                      </span>
-                      <span className="leading-snug">{section.heading}</span>
-                    </a>
-                  </li>
-                ))}
+              <div className="flex items-center justify-between border-b border-slate-200 pb-2 font-mono text-[11px]">
+                <span className="font-semibold tracking-widest text-slate-500">
+                  OUTLINE // 目录
+                </span>
+                <span className="tabular-nums text-slate-400">
+                  {String(Math.round(readProgress * 100))}%
+                </span>
+              </div>
+              <ol className="mt-3 space-y-2 text-xs">
+                {state.article.sections.map((section, idx) => {
+                  const isCurrent = activeSectionId === section.id;
+                  return (
+                    <li key={section.id}>
+                      <a
+                        href={`#${section.id}`}
+                        className={`group flex items-baseline gap-2 border-l-2 py-0.5 pl-2.5 transition-all duration-200 ${
+                          isCurrent
+                            ? 'border-[#ea7c9c] font-semibold text-slate-950'
+                            : 'border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-900'
+                        }`}
+                      >
+                        <span
+                          className={`font-mono text-[10px] ${
+                            isCurrent
+                              ? 'text-[#ea7c9c]'
+                              : 'text-slate-400 group-hover:text-slate-600'
+                          }`}
+                        >
+                          {String(idx + 1).padStart(2, '0')}
+                        </span>
+                        <span className="leading-snug">{section.heading}</span>
+                      </a>
+                    </li>
+                  );
+                })}
               </ol>
             </div>
 
@@ -284,7 +345,7 @@ function ArticleDetailPage(): ReactElement {
                 onClick={() => {
                   window.scrollTo({ top: 0, behavior: 'smooth' });
                 }}
-                className="w-full border border-slate-300 bg-white py-1.5 font-mono text-[11px] text-slate-600 shadow-[2px_2px_0_0_#e5e9f0] transition-colors hover:border-slate-900 hover:text-slate-950"
+                className="geek-btn w-full border border-slate-300 bg-white py-1.5 font-mono text-[11px] text-slate-600 shadow-[2px_2px_0_0_#e5e9f0] hover:border-slate-900 hover:text-slate-950"
               >
                 ↑ 回到顶部
               </button>

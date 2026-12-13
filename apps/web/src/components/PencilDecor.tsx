@@ -23,12 +23,15 @@ export function PencilUnderline({ tone, className = '' }: PencilUnderlineProps):
         stroke={palette.soft}
         strokeWidth="6"
         strokeLinecap="round"
+        className="animate-pencil-draw"
       />
       <path
         d="M2 8.8 C 36 5.2, 74 11.4, 115 7.2 C 144 4.2, 163 8.0, 178 6.4"
         stroke={palette.stroke}
         strokeWidth="1.6"
         strokeLinecap="round"
+        className="animate-pencil-draw"
+        style={{ animationDelay: '120ms' }}
       />
       <path
         d="M12 11.6 C 55 9.8, 110 12.1, 168 9.2"
@@ -54,7 +57,7 @@ export function WashiTape({ tone, className = '' }: WashiTapeProps): ReactElemen
       viewBox="0 0 92 22"
       fill="none"
       aria-hidden="true"
-      className={`pointer-events-none h-5 w-20 drop-shadow-[1px_2px_0_rgba(148,163,184,0.35)] ${className}`}
+      className={`washi-tape-anim pointer-events-none h-5 w-20 drop-shadow-[1px_2px_0_rgba(148,163,184,0.35)] ${className}`}
     >
       <path
         d="M4 2 L88 1 L91 7 L87 13 L90 20 L3 21 L1 14 L5 8 Z"
@@ -84,7 +87,12 @@ interface PencilSparkleProps {
 export function PencilSparkle({ tone, className = '' }: PencilSparkleProps): ReactElement {
   const palette = TONE_HEX[tone];
   return (
-    <svg viewBox="0 0 36 36" fill="none" aria-hidden="true" className={`h-7 w-7 ${className}`}>
+    <svg
+      viewBox="0 0 36 36"
+      fill="none"
+      aria-hidden="true"
+      className={`animate-sparkle-float h-7 w-7 ${className}`}
+    >
       <path
         d="M18 3 C18.5 12 20 15.5 31 18 C20 20.5 18.5 24 18 33 C17.5 24 16 20.5 5 18 C16 15.5 17.5 12 18 3 Z"
         fill={palette.soft}
@@ -108,19 +116,19 @@ export function CornerMarks(): ReactElement {
     <>
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute -left-px -top-px h-2.5 w-2.5 border-l-2 border-t-2 border-slate-700"
+        className="hud-tl pointer-events-none absolute -left-px -top-px h-2.5 w-2.5 border-l-2 border-t-2 border-slate-700"
       />
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute -right-px -top-px h-2.5 w-2.5 border-r-2 border-t-2 border-slate-700"
+        className="hud-tr pointer-events-none absolute -right-px -top-px h-2.5 w-2.5 border-r-2 border-t-2 border-slate-700"
       />
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute -bottom-px -left-px h-2.5 w-2.5 border-b-2 border-l-2 border-slate-700"
+        className="hud-bl pointer-events-none absolute -bottom-px -left-px h-2.5 w-2.5 border-b-2 border-l-2 border-slate-700"
       />
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute -bottom-px -right-px h-2.5 w-2.5 border-b-2 border-r-2 border-slate-700"
+        className="hud-br pointer-events-none absolute -bottom-px -right-px h-2.5 w-2.5 border-b-2 border-r-2 border-slate-700"
       />
     </>
   );
@@ -140,6 +148,7 @@ export function PencilDivider({ code }: PencilDividerProps): ReactElement {
           stroke="#94a3b8"
           strokeWidth="1.1"
           strokeLinecap="round"
+          className="animate-pencil-draw"
         />
       </svg>
       <span className="font-mono text-[10px] tracking-[0.2em] text-slate-400">{code}</span>

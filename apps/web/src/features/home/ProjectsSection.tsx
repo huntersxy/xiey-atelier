@@ -10,19 +10,25 @@ interface ProjectsSectionProps {
 type FilterStatus = 'all' | ProjectStatus;
 
 const STATUS_META: Readonly<
-  Record<ProjectStatus, { readonly label: string; readonly badgeClass: string }>
+  Record<
+    ProjectStatus,
+    { readonly label: string; readonly badgeClass: string; readonly pulse: boolean }
+  >
 > = {
   active: {
     label: '进行中',
     badgeClass: 'border-[#59b285]/60 bg-[#eaf7f0] text-[#28754f]',
+    pulse: true,
   },
   shipped: {
     label: '已发布',
     badgeClass: 'border-[#55a9dc]/60 bg-[#eaf6fd] text-[#236996]',
+    pulse: false,
   },
   experiment: {
     label: '实验',
     badgeClass: 'border-[#df9f3d]/60 bg-[#fdf5e6] text-[#946218]',
+    pulse: false,
   },
 };
 
@@ -63,8 +69,8 @@ export function ProjectsSection({ projects }: ProjectsSectionProps): ReactElemen
                 }}
                 className={
                   statusFilter === option.value
-                    ? 'border border-slate-900 bg-slate-900 px-3 py-1 font-mono text-xs font-medium text-white shadow-[2px_2px_0_0_#cbd5e1] transition-colors'
-                    : 'border border-slate-300 bg-white px-3 py-1 font-mono text-xs text-slate-600 shadow-[2px_2px_0_0_#e5e9f0] transition-colors hover:border-slate-800 hover:text-slate-950'
+                    ? 'geek-btn border border-slate-900 bg-slate-900 px-3 py-1 font-mono text-xs font-medium text-white shadow-[2px_2px_0_0_#cbd5e1]'
+                    : 'geek-btn border border-slate-300 bg-white px-3 py-1 font-mono text-xs text-slate-600 shadow-[2px_2px_0_0_#e5e9f0] hover:border-slate-800 hover:text-slate-950'
                 }
               >
                 {option.label}
@@ -74,13 +80,14 @@ export function ProjectsSection({ projects }: ProjectsSectionProps): ReactElemen
         }
       />
 
-      <div className="grid gap-5 md:grid-cols-2">
+      <div key={statusFilter} className="grid gap-5 md:grid-cols-2">
         {visibleProjects.map((project, idx) => {
           const statusMeta = STATUS_META[project.status];
           return (
             <article
               key={project.id}
-              className="geek-card relative flex flex-col justify-between p-6"
+              style={{ animationDelay: `${String(idx * 70)}ms` }}
+              className="geek-card hud-corners animate-item-pop group relative flex flex-col justify-between p-6"
             >
               <CornerMarks />
 
@@ -92,19 +99,27 @@ export function ProjectsSection({ projects }: ProjectsSectionProps): ReactElemen
                       <span>//</span>
                       <span className="tabular-nums">REV.{project.year}</span>
                     </div>
-                    <h3 className="mt-1 text-lg font-bold text-slate-900">{project.name}</h3>
+                    <h3 className="mt-1 text-lg font-bold text-slate-900 transition-colors group-hover:text-[#28754f]">
+                      {project.name}
+                    </h3>
                     <p className="mt-0.5 text-sm font-medium text-slate-700">{project.tagline}</p>
                   </div>
                   <span
-                    className={`shrink-0 border px-2.5 py-0.5 font-mono text-[11px] font-medium ${statusMeta.badgeClass}`}
+                    className={`inline-flex shrink-0 items-center gap-1.5 border px-2.5 py-0.5 font-mono text-[11px] font-medium ${statusMeta.badgeClass}`}
                   >
-                    {statusMeta.label}
+                    {statusMeta.pulse ? (
+                      <span className="relative flex h-1.5 w-1.5">
+                        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#59b285] opacity-75" />
+                        <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-[#28754f]" />
+                      </span>
+                    ) : null}
+                    <span>{statusMeta.label}</span>
                   </span>
                 </div>
 
                 <p className="text-sm leading-relaxed text-slate-600">{project.description}</p>
 
-                <ul className="space-y-1.5 border-l-2 border-slate-200 pl-3 text-xs text-slate-600">
+                <ul className="space-y-1.5 border-l-2 border-slate-200 pl-3 text-xs text-slate-600 transition-colors group-hover:border-[#59b285]">
                   {project.highlights.map((highlight) => (
                     <li key={highlight}>{highlight}</li>
                   ))}
@@ -116,7 +131,7 @@ export function ProjectsSection({ projects }: ProjectsSectionProps): ReactElemen
                   {project.techStack.map((tech) => (
                     <span
                       key={tech}
-                      className="border border-slate-200 bg-slate-50 px-2 py-0.5 font-mono text-[11px] text-slate-600"
+                      className="border border-slate-200 bg-slate-50 px-2 py-0.5 font-mono text-[11px] text-slate-600 transition-transform duration-200 hover:-translate-y-0.5 hover:border-slate-400"
                     >
                       {tech}
                     </span>

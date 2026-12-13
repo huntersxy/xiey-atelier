@@ -1,10 +1,12 @@
-import { Link } from '@tanstack/react-router';
-import type { ReactElement, ReactNode } from 'react';
+import { Link, useLocation } from '@tanstack/react-router';
+import { type ReactElement, type ReactNode, useEffect, useState } from 'react';
+
+type SectionId = 'articles' | 'gallery' | 'projects' | 'friends';
 
 interface SectionAnchor {
   readonly label: string;
   readonly jp: string;
-  readonly hash: 'articles' | 'gallery' | 'projects' | 'friends';
+  readonly hash: SectionId;
   readonly index: string;
   readonly dotClass: string;
 }
@@ -21,12 +23,50 @@ interface AppShellProps {
 }
 
 export function AppShell({ children }: AppShellProps): ReactElement {
+  const pathname = useLocation({ select: (location) => location.pathname });
+  const [activeSection, setActiveSection] = useState<SectionId | null>(null);
+
+  const isArticlePage = pathname.startsWith('/articles/');
+
+  useEffect(() => {
+    if (pathname !== '/') {
+      setActiveSection(isArticlePage ? 'articles' : null);
+      return;
+    }
+
+    const sectionIds: readonly SectionId[] = ['articles', 'gallery', 'projects', 'friends'];
+
+    const updateActive = (): void => {
+      const offset = 180;
+      let current: SectionId | null = null;
+      for (const id of sectionIds) {
+        const el = document.getElementById(id);
+        if (el !== null && el.getBoundingClientRect().top <= offset) {
+          current = id;
+        }
+      }
+      setActiveSection(current);
+    };
+
+    updateActive();
+    window.addEventListener('scroll', updateActive, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', updateActive);
+    };
+  }, [pathname, isArticlePage]);
+
   return (
     <div className="flex min-h-screen flex-col">
       <header className="sticky top-0 z-30 border-b border-slate-300/80 bg-white/90 shadow-[0_3px_0_0_rgba(226,232,240,0.85)] backdrop-blur-md">
+        <div
+          key={pathname}
+          aria-hidden="true"
+          className="animate-route-bar pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-[#ea7c9c] via-[#55a9dc] to-[#59b285]"
+        />
+
         <div className="mx-auto flex w-full max-w-5xl items-center justify-between gap-4 px-5 py-3.5 sm:px-6">
           <Link to="/" className="group flex items-center gap-2.5 text-slate-900 transition-colors">
-            <span className="flex h-7 w-7 items-center justify-center border border-slate-800 bg-white font-mono text-xs font-bold text-slate-900 shadow-[2px_2px_0_0_#cbd5e1] transition-transform group-hover:-translate-x-0.5 group-hover:-translate-y-0.5">
+            <span className="flex h-7 w-7 items-center justify-center border border-slate-800 bg-white font-mono text-xs font-bold text-slate-900 shadow-[2px_2px_0_0_#cbd5e1] transition-transform duration-200 group-hover:-translate-x-0.5 group-hover:-translate-y-0.5 group-hover:-rotate-3">
               X
             </span>
             <span className="flex flex-col leading-none">
@@ -40,20 +80,31 @@ export function AppShell({ children }: AppShellProps): ReactElement {
           </Link>
 
           <nav aria-label="首页板块导航" className="flex flex-wrap items-center gap-1 sm:gap-2">
-            {SECTION_ANCHORS.map((item) => (
-              <Link
-                key={item.hash}
-                to="/"
-                hash={item.hash}
-                className="group flex items-center gap-1.5 rounded-sm border border-transparent px-2.5 py-1.5 text-xs font-medium text-slate-600 transition-all hover:border-slate-300 hover:bg-white hover:text-slate-950 hover:shadow-[2px_2px_0_0_#e2e8f0] sm:text-sm"
-              >
-                <span className={`h-1.5 w-1.5 rounded-full ${item.dotClass}`} />
-                <span className="hidden font-mono text-[10px] text-slate-400 md:inline">
-                  {item.index}
-                </span>
-                <span>{item.label}</span>
-              </Link>
-            ))}
+            {SECTION_ANCHORS.map((item) => {
+              const isActive = activeSection === item.hash;
+              return (
+                <Link
+                  key={item.hash}
+                  to="/"
+                  hash={item.hash}
+                  className={
+                    isActive
+                      ? 'geek-btn flex items-center gap-1.5 rounded-sm border border-slate-800 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-950 shadow-[2px_2px_0_0_#cbd5e1] sm:text-sm'
+                      : 'geek-btn flex items-center gap-1.5 rounded-sm border border-transparent px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:border-slate-300 hover:bg-white hover:text-slate-950 hover:shadow-[2px_2px_0_0_#e2e8f0] sm:text-sm'
+                  }
+                >
+                  <span
+                    className={`h-1.5 w-1.5 rounded-full transition-transform duration-200 ${item.dotClass} ${
+                      isActive ? 'scale-125' : ''
+                    }`}
+                  />
+                  <span className="hidden font-mono text-[10px] text-slate-400 md:inline">
+                    {item.index}
+                  </span>
+                  <span>{item.label}</span>
+                </Link>
+              );
+            })}
           </nav>
         </div>
       </header>

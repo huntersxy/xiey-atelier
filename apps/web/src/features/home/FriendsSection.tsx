@@ -37,24 +37,25 @@ export function FriendsSection({ friends, profile }: FriendsSectionProps): React
               href={friend.url}
               target="_blank"
               rel="noreferrer"
-              className="geek-card group flex flex-col justify-between p-5"
+              style={{ animationDelay: `${String(idx * 55)}ms` }}
+              className="geek-card animate-item-pop group flex flex-col justify-between p-5"
             >
               <div className="space-y-3">
                 <div className="flex items-center justify-between gap-3">
                   <div className="flex items-center gap-3">
                     <span
-                      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full border font-mono text-xs font-bold shadow-[2px_2px_0_0_#e5e9f0] ${avatarStyle}`}
+                      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full border font-mono text-xs font-bold shadow-[2px_2px_0_0_#e5e9f0] transition-transform duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:-rotate-12 group-hover:scale-110 ${avatarStyle}`}
                     >
                       {friend.initials}
                     </span>
                     <div>
-                      <h3 className="text-sm font-semibold text-slate-900 group-hover:text-[#946218]">
+                      <h3 className="text-sm font-semibold text-slate-900 transition-colors group-hover:text-[#946218]">
                         {friend.name}
                       </h3>
                       <p className="font-mono text-xs text-slate-400">{friend.handle}</p>
                     </div>
                   </div>
-                  <span className="font-mono text-xs text-slate-400 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-slate-900">
+                  <span className="font-mono text-xs text-slate-400 transition-transform duration-200 group-hover:-translate-y-1 group-hover:translate-x-1 group-hover:text-slate-900">
                     ↗
                   </span>
                 </div>
@@ -66,7 +67,7 @@ export function FriendsSection({ friends, profile }: FriendsSectionProps): React
                 {friend.tags.map((tag) => (
                   <span
                     key={tag}
-                    className="border border-slate-200 bg-slate-50 px-2 py-0.5 font-mono text-[10px] text-slate-500"
+                    className="border border-slate-200 bg-slate-50 px-2 py-0.5 font-mono text-[10px] text-slate-500 transition-colors group-hover:border-slate-300 group-hover:bg-white"
                   >
                     #{tag}
                   </span>
@@ -77,13 +78,25 @@ export function FriendsSection({ friends, profile }: FriendsSectionProps): React
         })}
       </div>
 
-      <div className="flex flex-col items-center gap-5 border border-dashed border-slate-400/80 bg-white/90 p-5 shadow-[4px_4px_0_0_#e5e9f0] sm:flex-row sm:justify-between">
+      <div className="group flex flex-col items-center gap-5 border border-dashed border-slate-400/80 bg-white/90 p-5 shadow-[4px_4px_0_0_#e5e9f0] transition-colors hover:border-slate-700 sm:flex-row sm:justify-between">
         <div className="flex items-center gap-4">
-          <div className="h-24 w-24 shrink-0 overflow-hidden">
+          <div className="relative h-24 w-24 shrink-0 overflow-hidden">
+            <span
+              aria-hidden="true"
+              className="animate-zzz-1 pointer-events-none absolute right-2 top-1 z-10 font-mono text-[11px] font-bold text-[#55a9dc]"
+            >
+              z
+            </span>
+            <span
+              aria-hidden="true"
+              className="animate-zzz-2 pointer-events-none absolute right-0 top-0 z-10 font-mono text-xs font-bold text-[#ea7c9c]"
+            >
+              Z
+            </span>
             <img
               src="/art/cat-terminal.jpg"
               alt="二次元彩铅极客猫"
-              className="sketch-blend h-full w-full scale-150 object-contain"
+              className="sketch-blend animate-cat-breathe h-full w-full object-contain"
             />
           </div>
           <div className="space-y-1">
@@ -98,7 +111,7 @@ export function FriendsSection({ friends, profile }: FriendsSectionProps): React
         </div>
         <a
           href={`mailto:${profile.email}?subject=${encodeURIComponent('友链交换申请')}`}
-          className="inline-flex shrink-0 items-center justify-center border border-slate-800 bg-white px-4 py-2 font-mono text-xs font-medium text-slate-900 shadow-[3px_3px_0_0_#cbd5e1] transition-all hover:-translate-x-0.5 hover:-translate-y-0.5 hover:bg-slate-900 hover:text-white"
+          className="geek-btn inline-flex shrink-0 items-center justify-center border border-slate-800 bg-white px-4 py-2 font-mono text-xs font-medium text-slate-900 shadow-[3px_3px_0_0_#cbd5e1] hover:bg-slate-900 hover:text-white"
         >
           {profile.email}
         </a>

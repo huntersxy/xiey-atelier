@@ -45,8 +45,8 @@ export function ArticlesSection({ articles }: ArticlesSectionProps): ReactElemen
               }}
               className={
                 selectedTag === 'ALL'
-                  ? 'border border-slate-900 bg-slate-900 px-3 py-1 font-mono text-xs font-medium text-white shadow-[2px_2px_0_0_#cbd5e1] transition-colors'
-                  : 'border border-slate-300 bg-white px-3 py-1 font-mono text-xs text-slate-600 shadow-[2px_2px_0_0_#e5e9f0] transition-colors hover:border-slate-800 hover:text-slate-950'
+                  ? 'geek-btn border border-slate-900 bg-slate-900 px-3 py-1 font-mono text-xs font-medium text-white shadow-[2px_2px_0_0_#cbd5e1]'
+                  : 'geek-btn border border-slate-300 bg-white px-3 py-1 font-mono text-xs text-slate-600 shadow-[2px_2px_0_0_#e5e9f0] hover:border-slate-800 hover:text-slate-950'
               }
             >
               全部
@@ -60,8 +60,8 @@ export function ArticlesSection({ articles }: ArticlesSectionProps): ReactElemen
                 }}
                 className={
                   selectedTag === tag
-                    ? 'border border-slate-900 bg-slate-900 px-3 py-1 font-mono text-xs font-medium text-white shadow-[2px_2px_0_0_#cbd5e1] transition-colors'
-                    : 'border border-slate-300 bg-white px-3 py-1 font-mono text-xs text-slate-600 shadow-[2px_2px_0_0_#e5e9f0] transition-colors hover:border-slate-800 hover:text-slate-950'
+                    ? 'geek-btn border border-slate-900 bg-slate-900 px-3 py-1 font-mono text-xs font-medium text-white shadow-[2px_2px_0_0_#cbd5e1]'
+                    : 'geek-btn border border-slate-300 bg-white px-3 py-1 font-mono text-xs text-slate-600 shadow-[2px_2px_0_0_#e5e9f0] hover:border-slate-800 hover:text-slate-950'
                 }
               >
                 #{tag}
@@ -71,16 +71,24 @@ export function ArticlesSection({ articles }: ArticlesSectionProps): ReactElemen
         }
       />
 
-      <div className="geek-panel divide-y divide-slate-200/90">
+      <div key={selectedTag} className="geek-panel divide-y divide-slate-200/90 overflow-hidden">
         {visibleArticles.map((article, idx) => (
-          <article key={article.id} className="group transition-colors hover:bg-slate-50/90">
+          <article
+            key={article.id}
+            style={{ animationDelay: `${String(idx * 55)}ms` }}
+            className="animate-item-pop group relative transition-colors hover:bg-slate-50/90"
+          >
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-y-0 left-0 w-[3px] origin-top scale-y-0 bg-[#ea7c9c] transition-transform duration-200 ease-out group-hover:scale-y-100"
+            />
             <Link
               to="/articles/$slug"
               params={{ slug: article.slug }}
               className="flex w-full flex-col gap-3 px-5 py-5 text-left sm:px-6 md:grid md:grid-cols-[150px_1fr_auto] md:items-baseline md:gap-8"
             >
               <div className="flex items-center gap-3 font-mono text-xs text-slate-400 md:flex-col md:items-start md:gap-1">
-                <span className="text-[10px] tracking-widest text-slate-400">
+                <span className="text-[10px] tracking-widest text-slate-400 transition-colors group-hover:text-[#b54569]">
                   LOG.{String(idx + 1).padStart(2, '0')}
                 </span>
                 <time dateTime={article.publishedAt} className="tabular-nums text-slate-600">
@@ -98,7 +106,7 @@ export function ArticlesSection({ articles }: ArticlesSectionProps): ReactElemen
                   ) : null}
                   <span className="font-mono text-xs text-slate-500">[{article.category}]</span>
                 </div>
-                <h3 className="text-base font-semibold text-slate-900 transition-colors group-hover:text-[#b54569] sm:text-lg">
+                <h3 className="text-base font-semibold text-slate-900 transition-all duration-200 group-hover:translate-x-0.5 group-hover:text-[#b54569] sm:text-lg">
                   {article.title}
                 </h3>
                 <p className="max-w-2xl text-sm leading-relaxed text-slate-600">
@@ -108,7 +116,7 @@ export function ArticlesSection({ articles }: ArticlesSectionProps): ReactElemen
                   {article.tags.map((tag) => (
                     <span
                       key={tag}
-                      className="border border-slate-200 bg-slate-50 px-2 py-0.5 font-mono text-[11px] text-slate-500"
+                      className="border border-slate-200 bg-slate-50 px-2 py-0.5 font-mono text-[11px] text-slate-500 transition-colors group-hover:border-slate-300 group-hover:bg-white"
                     >
                       #{tag}
                     </span>
@@ -116,7 +124,7 @@ export function ArticlesSection({ articles }: ArticlesSectionProps): ReactElemen
                 </div>
               </div>
 
-              <span className="hidden font-mono text-xs text-slate-400 transition-transform group-hover:translate-x-1 group-hover:text-slate-900 md:inline">
+              <span className="hidden font-mono text-xs text-slate-400 transition-all duration-200 group-hover:translate-x-1.5 group-hover:text-slate-900 md:inline">
                 READ →
               </span>
             </Link>
