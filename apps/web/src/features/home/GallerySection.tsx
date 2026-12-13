@@ -1,5 +1,6 @@
 import { type GalleryCategory, type GalleryItem } from '@xiey/shared';
 import { type ReactElement, useEffect, useMemo, useState } from 'react';
+import { type PencilTone, WashiTape } from '@/components/PencilDecor';
 import { SectionHeader } from '@/features/home/SectionHeader';
 
 interface GallerySectionProps {
@@ -23,6 +24,7 @@ const CATEGORY_ORDER: readonly FilterCategory[] = [
   'minimal',
   'studio',
 ];
+const TAPE_TONES: readonly PencilTone[] = ['sky', 'pink', 'mint', 'amber'];
 
 export function GallerySection({ items }: GallerySectionProps): ReactElement {
   const [category, setCategory] = useState<FilterCategory>('all');
@@ -66,9 +68,11 @@ export function GallerySection({ items }: GallerySectionProps): ReactElement {
     <section id="gallery" className="scroll-mt-24 space-y-8">
       <SectionHeader
         index="02"
+        jpTag="画廊 // GALLERY"
         title="画廊"
-        subtitle="城市光影、旅途切片与桌面静物。点击作品可开启灯箱浏览与 EXIF 参数查看。"
+        subtitle="二次元铅笔彩绘切片与光影手账。点击任意画框进入白纸灯箱浏览，支持键盘方向键翻页。"
         count={visibleItems.length}
+        tone="sky"
         actions={
           <>
             {CATEGORY_ORDER.map((key) => (
@@ -81,8 +85,8 @@ export function GallerySection({ items }: GallerySectionProps): ReactElement {
                 }}
                 className={
                   category === key
-                    ? 'rounded-full border border-zinc-200 bg-zinc-100 px-3 py-1 text-xs font-medium text-zinc-950 transition-colors'
-                    : 'rounded-full border border-zinc-800 bg-zinc-900/60 px-3 py-1 text-xs text-zinc-400 transition-colors hover:border-zinc-700 hover:text-zinc-100'
+                    ? 'border border-slate-900 bg-slate-900 px-3 py-1 font-mono text-xs font-medium text-white shadow-[2px_2px_0_0_#cbd5e1] transition-colors'
+                    : 'border border-slate-300 bg-white px-3 py-1 font-mono text-xs text-slate-600 shadow-[2px_2px_0_0_#e5e9f0] transition-colors hover:border-slate-800 hover:text-slate-950'
                 }
               >
                 {CATEGORY_LABELS[key]}
@@ -92,49 +96,61 @@ export function GallerySection({ items }: GallerySectionProps): ReactElement {
         }
       />
 
-      <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-        {visibleItems.map((item, idx) => (
-          <figure
-            key={item.id}
-            className="group overflow-hidden rounded-xl border border-zinc-800/90 bg-zinc-900/40 transition-colors hover:border-zinc-700"
-          >
-            <button
-              type="button"
-              onClick={() => {
-                setActiveIndex(idx);
-              }}
-              className="block w-full text-left"
-            >
-              <div className="relative aspect-[4/3] overflow-hidden bg-zinc-900">
-                <img
-                  src={item.imageUrl}
-                  alt={item.title}
-                  loading="lazy"
-                  className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
-                />
-                <span className="absolute right-3 top-3 rounded-full border border-zinc-700/80 bg-zinc-950/75 px-2.5 py-0.5 font-mono text-[11px] text-zinc-300 backdrop-blur-xs">
-                  {CATEGORY_LABELS[item.category]}
-                </span>
-              </div>
-
-              <figcaption className="space-y-1.5 p-4">
-                <div className="flex items-baseline justify-between gap-2">
-                  <h3 className="text-base font-medium text-zinc-100 group-hover:text-amber-200">
-                    {item.title}
-                  </h3>
-                  <time
-                    dateTime={item.takenAt}
-                    className="font-mono text-[11px] tabular-nums text-zinc-500"
-                  >
-                    {item.takenAt}
-                  </time>
+      <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        {visibleItems.map((item, idx) => {
+          const tapeTone = TAPE_TONES[idx % TAPE_TONES.length] ?? 'sky';
+          const tiltClass = idx % 2 === 0 ? '-rotate-2' : 'rotate-2';
+          return (
+            <figure key={item.id} className="geek-card group relative pt-2">
+              <WashiTape
+                tone={tapeTone}
+                className={`absolute -top-2.5 left-1/2 z-10 -translate-x-1/2 ${tiltClass}`}
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveIndex(idx);
+                }}
+                className="block w-full text-left"
+              >
+                <div className="mx-3 mt-2 overflow-hidden border border-slate-200 bg-slate-50">
+                  <div className="relative aspect-[4/3] overflow-hidden">
+                    <img
+                      src={item.imageUrl}
+                      alt={item.title}
+                      loading="lazy"
+                      className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
+                    />
+                    <span className="absolute bottom-2 left-2 border border-slate-300/90 bg-white/92 px-2 py-0.5 font-mono text-[10px] font-medium text-slate-700 shadow-[2px_2px_0_0_rgba(148,163,184,0.35)]">
+                      FIG.{String(idx + 1).padStart(2, '0')} · {CATEGORY_LABELS[item.category]}
+                    </span>
+                  </div>
                 </div>
-                <p className="line-clamp-2 text-xs leading-relaxed text-zinc-400">{item.caption}</p>
-                <p className="pt-1 font-mono text-[11px] text-zinc-500">{item.location}</p>
-              </figcaption>
-            </button>
-          </figure>
-        ))}
+
+                <figcaption className="space-y-1.5 p-4">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <h3 className="text-base font-semibold text-slate-900 group-hover:text-[#2a7bb3]">
+                      {item.title}
+                    </h3>
+                    <time
+                      dateTime={item.takenAt}
+                      className="font-mono text-[11px] tabular-nums text-slate-400"
+                    >
+                      {item.takenAt}
+                    </time>
+                  </div>
+                  <p className="line-clamp-2 text-xs leading-relaxed text-slate-600">
+                    {item.caption}
+                  </p>
+                  <div className="flex items-center justify-between pt-1.5 font-mono text-[10px] text-slate-400">
+                    <span>{item.location}</span>
+                    <span>VIEW ↗</span>
+                  </div>
+                </figcaption>
+              </button>
+            </figure>
+          );
+        })}
       </div>
 
       {activeItem !== undefined ? (
@@ -142,21 +158,23 @@ export function GallerySection({ items }: GallerySectionProps): ReactElement {
           role="dialog"
           aria-modal="true"
           aria-label={activeItem.title}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4 backdrop-blur-xs sm:p-8"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 p-4 backdrop-blur-xs sm:p-8"
           onClick={() => {
             setActiveIndex(null);
           }}
         >
           <div
-            className="w-full max-w-4xl overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-950 shadow-2xl"
+            className="w-full max-w-4xl overflow-hidden border border-slate-400 bg-white shadow-[8px_8px_0_0_rgba(148,163,184,0.65)]"
             onClick={(event) => {
               event.stopPropagation();
             }}
           >
-            <div className="flex items-center justify-between border-b border-zinc-800/80 px-5 py-3.5">
-              <div className="flex items-center gap-3 font-mono text-xs text-zinc-400">
-                <span>{CATEGORY_LABELS[activeItem.category]}</span>
-                <span>·</span>
+            <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-5 py-3">
+              <div className="flex items-center gap-3 font-mono text-xs text-slate-500">
+                <span className="font-semibold text-slate-800">
+                  {CATEGORY_LABELS[activeItem.category]}
+                </span>
+                <span>//</span>
                 <span>{activeItem.location}</span>
                 <span>·</span>
                 <time dateTime={activeItem.takenAt} className="tabular-nums">
@@ -168,25 +186,25 @@ export function GallerySection({ items }: GallerySectionProps): ReactElement {
                 onClick={() => {
                   setActiveIndex(null);
                 }}
-                className="rounded-md border border-zinc-800 px-2.5 py-1 font-mono text-xs text-zinc-400 hover:border-zinc-700 hover:text-zinc-100"
+                className="border border-slate-300 bg-white px-2.5 py-1 font-mono text-xs text-slate-600 shadow-[2px_2px_0_0_#e2e8f0] hover:border-slate-900 hover:text-slate-950"
               >
                 ESC 关闭
               </button>
             </div>
 
-            <div className="flex max-h-[65vh] items-center justify-center bg-zinc-900/60 p-4">
+            <div className="drafting-grid flex max-h-[65vh] items-center justify-center p-5">
               <img
                 src={activeItem.imageUrl}
                 alt={activeItem.title}
-                className="max-h-[58vh] w-auto rounded-lg object-contain"
+                className="max-h-[56vh] w-auto border border-slate-300 bg-white p-1.5 shadow-[5px_5px_0_0_#dce2ec]"
               />
             </div>
 
-            <div className="flex flex-col gap-4 border-t border-zinc-800/80 p-5 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-col gap-4 border-t border-slate-200 bg-white p-5 sm:flex-row sm:items-center sm:justify-between">
               <div className="space-y-1">
-                <h3 className="text-lg font-medium text-zinc-100">{activeItem.title}</h3>
-                <p className="text-sm text-zinc-400">{activeItem.caption}</p>
-                <p className="font-mono text-xs text-zinc-500">{activeItem.cameraNote}</p>
+                <h3 className="text-lg font-semibold text-slate-900">{activeItem.title}</h3>
+                <p className="text-sm text-slate-600">{activeItem.caption}</p>
+                <p className="font-mono text-xs text-slate-400">{activeItem.cameraNote}</p>
               </div>
 
               <div className="flex shrink-0 items-center gap-2">
@@ -199,7 +217,7 @@ export function GallerySection({ items }: GallerySectionProps): ReactElement {
                         : (prev - 1 + visibleItems.length) % visibleItems.length,
                     );
                   }}
-                  className="rounded-md border border-zinc-800 px-3 py-1.5 font-mono text-xs text-zinc-300 hover:border-zinc-700 hover:bg-zinc-900"
+                  className="border border-slate-300 bg-white px-3 py-1.5 font-mono text-xs text-slate-700 shadow-[2px_2px_0_0_#e2e8f0] hover:border-slate-900 hover:text-slate-950"
                 >
                   ← 上一张
                 </button>
@@ -212,7 +230,7 @@ export function GallerySection({ items }: GallerySectionProps): ReactElement {
                         : (prev + 1) % visibleItems.length,
                     );
                   }}
-                  className="rounded-md border border-zinc-800 px-3 py-1.5 font-mono text-xs text-zinc-300 hover:border-zinc-700 hover:bg-zinc-900"
+                  className="border border-slate-300 bg-white px-3 py-1.5 font-mono text-xs text-slate-700 shadow-[2px_2px_0_0_#e2e8f0] hover:border-slate-900 hover:text-slate-950"
                 >
                   下一张 →
                 </button>

@@ -6,6 +6,7 @@ import {
 } from '@xiey/shared';
 import { createFileRoute } from '@tanstack/react-router';
 import { type ReactElement, useEffect, useState } from 'react';
+import { CornerMarks, PencilDivider, PencilSparkle, WashiTape } from '@/components/PencilDecor';
 import { ArticlesSection } from '@/features/home/ArticlesSection';
 import { FriendsSection } from '@/features/home/FriendsSection';
 import { GallerySection } from '@/features/home/GallerySection';
@@ -66,18 +67,11 @@ function HomePage(): ReactElement {
 
   if (state.status === 'loading') {
     return (
-      <div className="space-y-12 py-6">
-        <div className="space-y-4">
-          <div className="h-6 w-44 animate-pulse rounded-full bg-zinc-900" />
-          <div className="h-12 w-72 animate-pulse rounded-lg bg-zinc-900" />
-          <div className="h-5 w-full max-w-xl animate-pulse rounded bg-zinc-900" />
-        </div>
+      <div className="space-y-10 py-6">
+        <div className="geek-panel h-64 animate-pulse p-8" />
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {['a', 'b', 'c', 'd'].map((key) => (
-            <div
-              key={key}
-              className="h-24 animate-pulse rounded-xl border border-zinc-900 bg-zinc-900/40"
-            />
+            <div key={key} className="geek-card h-24 animate-pulse" />
           ))}
         </div>
       </div>
@@ -86,13 +80,21 @@ function HomePage(): ReactElement {
 
   if (state.status === 'error') {
     return (
-      <section className="rounded-2xl border border-amber-500/30 bg-amber-500/5 p-8">
-        <p className="font-mono text-xs uppercase tracking-widest text-amber-300">API Offline</p>
-        <h1 className="mt-2 text-2xl font-semibold text-zinc-100">暂未连接到 Hono 后端</h1>
-        <p className="mt-2 text-sm text-zinc-400">{state.message}</p>
-        <p className="mt-4 font-mono text-xs text-zinc-500">
-          请在项目根目录执行 <code className="text-zinc-200">bun run dev</code> 同时启动 API
-          与前端。
+      <section className="geek-panel relative p-8">
+        <CornerMarks />
+        <p className="font-mono text-xs uppercase tracking-widest text-[#b54569]">API OFFLINE</p>
+        <h1 className="mt-2 text-2xl font-bold text-slate-900">暂未连接到 Hono 后端</h1>
+        <p className="mt-2 text-sm text-slate-600">{state.message}</p>
+        <p className="mt-4 font-mono text-xs text-slate-500">
+          请在项目根目录执行{' '}
+          <code className="border border-slate-300 bg-slate-50 px-1.5 py-0.5 text-slate-900">
+            bun run dev
+          </code>{' '}
+          或双击{' '}
+          <code className="border border-slate-300 bg-slate-50 px-1.5 py-0.5 text-slate-900">
+            start.bat
+          </code>
+          。
         </p>
       </section>
     );
@@ -101,61 +103,125 @@ function HomePage(): ReactElement {
   const { feed, health } = state;
 
   const quickStats: readonly {
+    readonly code: string;
     readonly label: string;
     readonly count: number;
     readonly href: '#articles' | '#gallery' | '#projects' | '#friends';
+    readonly barClass: string;
   }[] = [
-    { label: '文章', count: feed.articles.length, href: '#articles' },
-    { label: '画廊作品', count: feed.gallery.length, href: '#gallery' },
-    { label: '项目集', count: feed.projects.length, href: '#projects' },
-    { label: '友情链接', count: feed.friends.length, href: '#friends' },
+    {
+      code: '01',
+      label: '文章',
+      count: feed.articles.length,
+      href: '#articles',
+      barClass: 'bg-[#ea7c9c]',
+    },
+    {
+      code: '02',
+      label: '画廊作品',
+      count: feed.gallery.length,
+      href: '#gallery',
+      barClass: 'bg-[#55a9dc]',
+    },
+    {
+      code: '03',
+      label: '项目集',
+      count: feed.projects.length,
+      href: '#projects',
+      barClass: 'bg-[#59b285]',
+    },
+    {
+      code: '04',
+      label: '友情链接',
+      count: feed.friends.length,
+      href: '#friends',
+      barClass: 'bg-[#df9f3d]',
+    },
   ];
 
   return (
-    <div className="space-y-24">
-      <section className="space-y-8">
-        <div className="flex flex-wrap items-center gap-3">
-          <span className="inline-flex items-center gap-2 rounded-full border border-zinc-800 bg-zinc-900/70 px-3 py-1 font-mono text-xs text-zinc-400">
-            <span className="h-2 w-2 rounded-full bg-emerald-400" />
-            <span>
-              {health.service} · online · {health.uptimeSeconds}s
-            </span>
-          </span>
-          <span className="font-mono text-xs text-zinc-500">{feed.profile.location}</span>
-        </div>
+    <div className="space-y-16 sm:space-y-20">
+      <section className="geek-panel relative p-6 sm:p-9">
+        <CornerMarks />
+        <WashiTape tone="sky" className="absolute -top-2.5 left-8 -rotate-2" />
+        <PencilSparkle tone="pink" className="absolute right-5 top-5 hidden sm:block" />
 
-        <div className="space-y-4">
-          <h1 className="text-4xl font-semibold tracking-tight text-zinc-50 sm:text-5xl">
-            {feed.profile.authorName}
-            <span className="ml-3 font-mono text-lg font-normal text-zinc-500 sm:text-xl">
-              / {feed.profile.siteName}
-            </span>
-          </h1>
-          <p className="text-sm font-medium text-amber-200/90">{feed.profile.role}</p>
-          <p className="max-w-2xl text-base leading-relaxed text-zinc-400">
-            {feed.profile.tagline}
-          </p>
-        </div>
+        <div className="grid items-center gap-8 lg:grid-cols-[1.2fr_0.95fr]">
+          <div className="space-y-6">
+            <div className="flex flex-wrap items-center gap-2.5 font-mono text-[11px]">
+              <span className="inline-flex items-center gap-2 border border-slate-300 bg-white px-2.5 py-1 text-slate-700 shadow-[2px_2px_0_0_#e5e9f0]">
+                <span className="h-2 w-2 rounded-full bg-[#59b285]" />
+                <span>
+                  SYS::ONLINE · {health.service} · {health.uptimeSeconds}s
+                </span>
+              </span>
+              <span className="border border-slate-200 bg-slate-50 px-2.5 py-1 text-slate-500">
+                LOC // {feed.profile.location}
+              </span>
+            </div>
 
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {quickStats.map((stat) => (
-            <a
-              key={stat.href}
-              href={stat.href}
-              className="group rounded-xl border border-zinc-800/80 bg-zinc-900/35 px-4 py-3.5 transition-colors hover:border-zinc-700 hover:bg-zinc-900/70"
-            >
-              <p className="font-mono text-2xl font-semibold tabular-nums text-zinc-100 group-hover:text-amber-200">
-                {String(stat.count).padStart(2, '0')}
+            <div className="space-y-3">
+              <h1 className="text-4xl font-bold tracking-tight text-slate-900 sm:text-5xl">
+                <span className="pencil-mark-pink px-1">{feed.profile.authorName}</span>
+                <span className="ml-3 font-mono text-base font-normal text-slate-400 sm:text-lg">
+                  / {feed.profile.siteName}
+                </span>
+              </h1>
+              <p className="font-mono text-xs font-medium tracking-wide text-slate-600 sm:text-sm">
+                {feed.profile.role}
               </p>
-              <p className="mt-1 text-xs text-zinc-400">{stat.label}</p>
-            </a>
-          ))}
+              <p className="max-w-xl text-sm leading-7 text-slate-600 sm:text-base">
+                {feed.profile.tagline}
+              </p>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3 pt-1 sm:grid-cols-4">
+              {quickStats.map((stat) => (
+                <a key={stat.href} href={stat.href} className="geek-card group block p-3">
+                  <div className="flex items-center justify-between">
+                    <span className="font-mono text-[10px] text-slate-400">CH.{stat.code}</span>
+                    <span className={`h-1.5 w-4 rounded-full ${stat.barClass}`} />
+                  </div>
+                  <p className="mt-2 font-mono text-2xl font-bold tabular-nums text-slate-900">
+                    {String(stat.count).padStart(2, '0')}
+                  </p>
+                  <p className="mt-0.5 text-xs text-slate-500 group-hover:text-slate-900">
+                    {stat.label}
+                  </p>
+                </a>
+              ))}
+            </div>
+          </div>
+
+          <div className="relative mx-auto w-full max-w-md lg:max-w-none">
+            <WashiTape tone="amber" className="absolute -top-2.5 right-6 z-10 rotate-3" />
+            <div className="border border-slate-300 bg-white p-3 shadow-[6px_6px_0_0_#e2e8f0]">
+              <div className="overflow-hidden border border-slate-200 bg-white">
+                <img
+                  src="/art/hero-desk.jpg"
+                  alt="二次元铅笔彩绘极客书桌主视觉"
+                  className="sketch-blend aspect-[4/3] w-full object-cover"
+                />
+              </div>
+              <div className="mt-2.5 flex items-center justify-between font-mono text-[10px] tracking-wider text-slate-400">
+                <span>FIG.00 // DESK SKETCH</span>
+                <span>GRAPHITE + COLORED PENCIL</span>
+              </div>
+            </div>
+          </div>
         </div>
       </section>
 
+      <PencilDivider code="SECTION 01 // ARTICLES" />
       <ArticlesSection articles={feed.articles} />
+
+      <PencilDivider code="SECTION 02 // GALLERY" />
       <GallerySection items={feed.gallery} />
+
+      <PencilDivider code="SECTION 03 // PROJECTS" />
       <ProjectsSection projects={feed.projects} />
+
+      <PencilDivider code="SECTION 04 // FRIENDS" />
       <FriendsSection friends={feed.friends} profile={feed.profile} />
     </div>
   );

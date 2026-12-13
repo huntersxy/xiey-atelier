@@ -1,6 +1,7 @@
 import { createRootRoute, Link, Outlet } from '@tanstack/react-router';
 import type { ReactElement } from 'react';
 import { AppShell } from '@/components/AppShell';
+import { CornerMarks } from '@/components/PencilDecor';
 
 function RootLayout(): ReactElement {
   return (
@@ -12,15 +13,16 @@ function RootLayout(): ReactElement {
 
 function NotFoundPage(): ReactElement {
   return (
-    <section className="space-y-4 py-12">
-      <p className="font-mono text-xs uppercase tracking-widest text-zinc-500">404</p>
-      <h1 className="text-2xl font-semibold text-zinc-100">Page not found</h1>
-      <p className="text-sm text-zinc-400">The requested route does not exist yet.</p>
+    <section className="geek-panel relative max-w-lg space-y-4 p-8">
+      <CornerMarks />
+      <p className="font-mono text-xs uppercase tracking-widest text-slate-400">ERR // 404</p>
+      <h1 className="text-2xl font-bold text-slate-900">页面未找到</h1>
+      <p className="text-sm text-slate-600">当前请求的路由尚未绘制，请返回首页继续浏览。</p>
       <Link
         to="/"
-        className="inline-flex rounded-md border border-zinc-700 px-4 py-2 text-sm font-medium text-zinc-100 transition-colors hover:bg-zinc-900"
+        className="inline-flex border border-slate-800 bg-white px-4 py-2 font-mono text-xs font-medium text-slate-900 shadow-[3px_3px_0_0_#cbd5e1] transition-colors hover:bg-slate-900 hover:text-white"
       >
-        Back to Home
+        返回首页
       </Link>
     </section>
   );

@@ -1,5 +1,6 @@
 import { type ProjectItem, type ProjectStatus } from '@xiey/shared';
 import { type ReactElement, useMemo, useState } from 'react';
+import { CornerMarks } from '@/components/PencilDecor';
 import { SectionHeader } from '@/features/home/SectionHeader';
 
 interface ProjectsSectionProps {
@@ -13,15 +14,15 @@ const STATUS_META: Readonly<
 > = {
   active: {
     label: '进行中',
-    badgeClass: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300',
+    badgeClass: 'border-[#59b285]/60 bg-[#eaf7f0] text-[#28754f]',
   },
   shipped: {
     label: '已发布',
-    badgeClass: 'border-sky-500/30 bg-sky-500/10 text-sky-300',
+    badgeClass: 'border-[#55a9dc]/60 bg-[#eaf6fd] text-[#236996]',
   },
   experiment: {
     label: '实验',
-    badgeClass: 'border-amber-500/30 bg-amber-500/10 text-amber-300',
+    badgeClass: 'border-[#df9f3d]/60 bg-[#fdf5e6] text-[#946218]',
   },
 };
 
@@ -43,12 +44,14 @@ export function ProjectsSection({ projects }: ProjectsSectionProps): ReactElemen
   }, [projects, statusFilter]);
 
   return (
-    <section id="projects" className="scroll-mt-24 space-y-8">
+    <section id="projects" className="scroll-mt-24 space-y-7">
       <SectionHeader
         index="03"
+        jpTag="計画 // PROJECTS"
         title="项目集"
-        subtitle="独立开发的 Web 应用、命令行效率工具与视觉实验原型。"
+        subtitle="独立开发的 Web 应用、命令行效率工具与着色器实验原型。"
         count={visibleProjects.length}
+        tone="mint"
         actions={
           <>
             {FILTER_OPTIONS.map((option) => (
@@ -60,8 +63,8 @@ export function ProjectsSection({ projects }: ProjectsSectionProps): ReactElemen
                 }}
                 className={
                   statusFilter === option.value
-                    ? 'rounded-full border border-zinc-200 bg-zinc-100 px-3 py-1 text-xs font-medium text-zinc-950 transition-colors'
-                    : 'rounded-full border border-zinc-800 bg-zinc-900/60 px-3 py-1 text-xs text-zinc-400 transition-colors hover:border-zinc-700 hover:text-zinc-100'
+                    ? 'border border-slate-900 bg-slate-900 px-3 py-1 font-mono text-xs font-medium text-white shadow-[2px_2px_0_0_#cbd5e1] transition-colors'
+                    : 'border border-slate-300 bg-white px-3 py-1 font-mono text-xs text-slate-600 shadow-[2px_2px_0_0_#e5e9f0] transition-colors hover:border-slate-800 hover:text-slate-950'
                 }
               >
                 {option.label}
@@ -72,49 +75,48 @@ export function ProjectsSection({ projects }: ProjectsSectionProps): ReactElemen
       />
 
       <div className="grid gap-5 md:grid-cols-2">
-        {visibleProjects.map((project) => {
+        {visibleProjects.map((project, idx) => {
           const statusMeta = STATUS_META[project.status];
           return (
             <article
               key={project.id}
-              className="flex flex-col justify-between rounded-xl border border-zinc-800/90 bg-zinc-900/35 p-6 transition-colors hover:border-zinc-700 hover:bg-zinc-900/60"
+              className="geek-card relative flex flex-col justify-between p-6"
             >
+              <CornerMarks />
+
               <div className="space-y-4">
                 <div className="flex items-start justify-between gap-4">
                   <div>
-                    <div className="flex items-center gap-2.5">
-                      <h3 className="text-lg font-semibold text-zinc-100">{project.name}</h3>
-                      <span className="font-mono text-xs tabular-nums text-zinc-500">
-                        {project.year}
-                      </span>
+                    <div className="flex items-center gap-2 font-mono text-[10px] tracking-widest text-slate-400">
+                      <span>PRJ.{String(idx + 1).padStart(2, '0')}</span>
+                      <span>//</span>
+                      <span className="tabular-nums">REV.{project.year}</span>
                     </div>
-                    <p className="mt-1 text-sm text-zinc-300">{project.tagline}</p>
+                    <h3 className="mt-1 text-lg font-bold text-slate-900">{project.name}</h3>
+                    <p className="mt-0.5 text-sm font-medium text-slate-700">{project.tagline}</p>
                   </div>
                   <span
-                    className={`shrink-0 rounded-full border px-2.5 py-0.5 font-mono text-[11px] ${statusMeta.badgeClass}`}
+                    className={`shrink-0 border px-2.5 py-0.5 font-mono text-[11px] font-medium ${statusMeta.badgeClass}`}
                   >
                     {statusMeta.label}
                   </span>
                 </div>
 
-                <p className="text-sm leading-relaxed text-zinc-400">{project.description}</p>
+                <p className="text-sm leading-relaxed text-slate-600">{project.description}</p>
 
-                <ul className="space-y-1.5 text-xs text-zinc-400">
+                <ul className="space-y-1.5 border-l-2 border-slate-200 pl-3 text-xs text-slate-600">
                   {project.highlights.map((highlight) => (
-                    <li key={highlight} className="flex items-start gap-2">
-                      <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-zinc-500" />
-                      <span>{highlight}</span>
-                    </li>
+                    <li key={highlight}>{highlight}</li>
                   ))}
                 </ul>
               </div>
 
-              <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-zinc-800/70 pt-4">
+              <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-4">
                 <div className="flex flex-wrap gap-1.5">
                   {project.techStack.map((tech) => (
                     <span
                       key={tech}
-                      className="rounded bg-zinc-950 px-2 py-0.5 font-mono text-[11px] text-zinc-400 ring-1 ring-zinc-800"
+                      className="border border-slate-200 bg-slate-50 px-2 py-0.5 font-mono text-[11px] text-slate-600"
                     >
                       {tech}
                     </span>
@@ -127,7 +129,7 @@ export function ProjectsSection({ projects }: ProjectsSectionProps): ReactElemen
                       href={project.repoUrl}
                       target="_blank"
                       rel="noreferrer"
-                      className="text-zinc-400 transition-colors hover:text-zinc-100"
+                      className="text-slate-500 underline decoration-slate-300 underline-offset-4 transition-colors hover:text-slate-950 hover:decoration-slate-900"
                     >
                       源码 ↗
                     </a>
@@ -137,7 +139,7 @@ export function ProjectsSection({ projects }: ProjectsSectionProps): ReactElemen
                       href={project.liveUrl}
                       target="_blank"
                       rel="noreferrer"
-                      className="text-amber-300/90 transition-colors hover:text-amber-200"
+                      className="font-medium text-[#28754f] underline decoration-[#59b285]/60 underline-offset-4 transition-colors hover:text-slate-950"
                     >
                       预览 ↗
                     </a>

@@ -3,15 +3,17 @@ import type { ReactElement, ReactNode } from 'react';
 
 interface SectionAnchor {
   readonly label: string;
+  readonly jp: string;
   readonly href: '#articles' | '#gallery' | '#projects' | '#friends';
   readonly index: string;
+  readonly dotClass: string;
 }
 
 const SECTION_ANCHORS: readonly SectionAnchor[] = [
-  { index: '01', label: '文章', href: '#articles' },
-  { index: '02', label: '画廊', href: '#gallery' },
-  { index: '03', label: '项目集', href: '#projects' },
-  { index: '04', label: '友情链接', href: '#friends' },
+  { index: '01', jp: '記事', label: '文章', href: '#articles', dotClass: 'bg-[#ea7c9c]' },
+  { index: '02', jp: '画廊', label: '画廊', href: '#gallery', dotClass: 'bg-[#55a9dc]' },
+  { index: '03', jp: '計画', label: '项目集', href: '#projects', dotClass: 'bg-[#59b285]' },
+  { index: '04', jp: '隣人', label: '友链', href: '#friends', dotClass: 'bg-[#df9f3d]' },
 ];
 
 interface AppShellProps {
@@ -21,14 +23,20 @@ interface AppShellProps {
 export function AppShell({ children }: AppShellProps): ReactElement {
   return (
     <div className="flex min-h-screen flex-col">
-      <header className="sticky top-0 z-30 border-b border-zinc-800/80 bg-zinc-950/85 backdrop-blur-md">
-        <div className="mx-auto flex w-full max-w-5xl items-center justify-between gap-4 px-6 py-4">
-          <Link
-            to="/"
-            className="flex items-center gap-2 font-mono text-sm font-semibold tracking-tight text-zinc-100 transition-colors hover:text-white"
-          >
-            <span className="inline-block h-2 w-2 rounded-full bg-amber-400" />
-            <span>xiey.site</span>
+      <header className="sticky top-0 z-30 border-b border-slate-300/80 bg-white/90 shadow-[0_3px_0_0_rgba(226,232,240,0.85)] backdrop-blur-md">
+        <div className="mx-auto flex w-full max-w-5xl items-center justify-between gap-4 px-5 py-3.5 sm:px-6">
+          <Link to="/" className="group flex items-center gap-2.5 text-slate-900 transition-colors">
+            <span className="flex h-7 w-7 items-center justify-center border border-slate-800 bg-white font-mono text-xs font-bold text-slate-900 shadow-[2px_2px_0_0_#cbd5e1] transition-transform group-hover:-translate-x-0.5 group-hover:-translate-y-0.5">
+              X
+            </span>
+            <span className="flex flex-col leading-none">
+              <span className="font-mono text-sm font-semibold tracking-tight text-slate-900">
+                xiey.site
+              </span>
+              <span className="mt-0.5 font-mono text-[10px] tracking-widest text-slate-400">
+                SKETCH // GEEK
+              </span>
+            </span>
           </Link>
 
           <nav aria-label="首页板块导航" className="flex flex-wrap items-center gap-1 sm:gap-2">
@@ -36,9 +44,10 @@ export function AppShell({ children }: AppShellProps): ReactElement {
               <a
                 key={item.href}
                 href={item.href}
-                className="flex items-baseline gap-1.5 rounded-md px-2.5 py-1.5 text-sm text-zinc-400 transition-colors hover:bg-zinc-900 hover:text-zinc-100"
+                className="group flex items-center gap-1.5 rounded-sm border border-transparent px-2.5 py-1.5 text-xs font-medium text-slate-600 transition-all hover:border-slate-300 hover:bg-white hover:text-slate-950 hover:shadow-[2px_2px_0_0_#e2e8f0] sm:text-sm"
               >
-                <span className="hidden font-mono text-[11px] text-zinc-600 sm:inline">
+                <span className={`h-1.5 w-1.5 rounded-full ${item.dotClass}`} />
+                <span className="hidden font-mono text-[10px] text-slate-400 md:inline">
                   {item.index}
                 </span>
                 <span>{item.label}</span>
@@ -48,12 +57,14 @@ export function AppShell({ children }: AppShellProps): ReactElement {
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-5xl flex-1 px-6 py-12 sm:py-16">{children}</main>
+      <main className="mx-auto w-full max-w-5xl flex-1 px-5 py-10 sm:px-6 sm:py-14">
+        {children}
+      </main>
 
-      <footer className="border-t border-zinc-900 py-8">
-        <div className="mx-auto flex w-full max-w-5xl flex-col items-start justify-between gap-2 px-6 text-xs text-zinc-500 sm:flex-row sm:items-center">
-          <span>xiey.site · 文章 · 画廊 · 项目集 · 友情链接</span>
-          <span className="font-mono">React 19 · Hono RPC · Bun</span>
+      <footer className="border-t border-slate-300/80 bg-white/80 py-7">
+        <div className="mx-auto flex w-full max-w-5xl flex-col items-start justify-between gap-2 px-5 font-mono text-xs text-slate-500 sm:flex-row sm:items-center sm:px-6">
+          <span>xiey.site // 细线白纸 · 彩铅手绘 · 极客笔记</span>
+          <span>REACT 19 · HONO RPC · BUN</span>
         </div>
       </footer>
     </div>

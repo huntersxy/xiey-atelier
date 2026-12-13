@@ -106,7 +106,7 @@ export const GALLERY_DATA: readonly GalleryItem[] = [
     takenAt: '2026-11-18',
     category: 'landscape',
     aspect: 'landscape',
-    imageUrl: '/gallery/mist-ridge.svg',
+    imageUrl: '/gallery/mist-ridge.jpg',
     cameraNote: '35mm · f/4 · 1/250s · ISO 200',
   },
   {
@@ -117,7 +117,7 @@ export const GALLERY_DATA: readonly GalleryItem[] = [
     takenAt: '2026-10-29',
     category: 'street',
     aspect: 'portrait',
-    imageUrl: '/gallery/night-tram.svg',
+    imageUrl: '/gallery/night-tram.jpg',
     cameraNote: '50mm · f/1.8 · 1/80s · ISO 1600',
   },
   {
@@ -128,7 +128,7 @@ export const GALLERY_DATA: readonly GalleryItem[] = [
     takenAt: '2026-09-14',
     category: 'minimal',
     aspect: 'square',
-    imageUrl: '/gallery/concrete-shadow.svg',
+    imageUrl: '/gallery/concrete-shadow.jpg',
     cameraNote: '28mm · f/5.6 · 1/1000s · ISO 100',
   },
   {
@@ -139,7 +139,7 @@ export const GALLERY_DATA: readonly GalleryItem[] = [
     takenAt: '2026-08-22',
     category: 'studio',
     aspect: 'square',
-    imageUrl: '/gallery/ceramic-tea.svg',
+    imageUrl: '/gallery/ceramic-tea.jpg',
     cameraNote: '50mm · f/2.8 · 1/160s · ISO 400',
   },
   {
@@ -150,7 +150,7 @@ export const GALLERY_DATA: readonly GalleryItem[] = [
     takenAt: '2026-07-09',
     category: 'landscape',
     aspect: 'landscape',
-    imageUrl: '/gallery/coastal-dusk.svg',
+    imageUrl: '/gallery/coastal-dusk.jpg',
     cameraNote: '40mm · f/4 · 1/125s · ISO 200',
   },
   {
@@ -161,7 +161,7 @@ export const GALLERY_DATA: readonly GalleryItem[] = [
     takenAt: '2026-06-03',
     category: 'street',
     aspect: 'portrait',
-    imageUrl: '/gallery/rainy-arcade.svg',
+    imageUrl: '/gallery/rainy-arcade.jpg',
     cameraNote: '35mm · f/2 · 1/125s · ISO 800',
   },
 ];
