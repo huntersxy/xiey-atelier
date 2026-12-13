@@ -36,11 +36,17 @@ describe('@xiey/api HTTP contract', () => {
     }
   });
 
-  it('GET /api/v1/articles/:slug returns full article detail and 404 when missing', async () => {
+  it('GET /api/v1/articles/:slug returns full article detail with sections and prev/next', async () => {
     const okRes = await app.request('/api/v1/articles/strict-react-hono-monorepo');
     expect(okRes.status).toBe(200);
     const detailJson: unknown = await okRes.json();
-    expect(articleDetailSchema.safeParse(detailJson).success).toBe(true);
+    const parsed = articleDetailSchema.safeParse(detailJson);
+    expect(parsed.success).toBe(true);
+    if (parsed.success) {
+      expect(parsed.data.sections.length).toBeGreaterThan(0);
+      expect(parsed.data.prev).toBeNull();
+      expect(parsed.data.next).not.toBeNull();
+    }
 
     const missingRes = await app.request('/api/v1/articles/non-existent-slug');
     expect(missingRes.status).toBe(404);

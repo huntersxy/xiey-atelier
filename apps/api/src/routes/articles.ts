@@ -2,7 +2,7 @@ import { zValidator } from '@hono/zod-validator';
 import { type ApiError, articlesQuerySchema } from '@xiey/shared';
 import { Hono } from 'hono';
 import type { RequestIdVariables } from 'hono/request-id';
-import { ARTICLES_DATA, toArticleSummary } from '../data/content.ts';
+import { ARTICLES_DATA, findArticleDetail, toArticleSummary } from '../data/content.ts';
 
 export const articlesRoute = new Hono<{ Variables: RequestIdVariables }>()
   .get(
@@ -31,7 +31,7 @@ export const articlesRoute = new Hono<{ Variables: RequestIdVariables }>()
   )
   .get('/:slug', (c) => {
     const slug = c.req.param('slug');
-    const found = ARTICLES_DATA.find((article) => article.slug === slug);
+    const found = findArticleDetail(slug);
     if (found === undefined) {
       const body: ApiError = {
         code: 'ARTICLE_NOT_FOUND',

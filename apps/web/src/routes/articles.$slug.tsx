@@ -1,0 +1,301 @@
+import { articleDetailSchema, type ArticleDetail } from '@xiey/shared';
+import { createFileRoute, Link } from '@tanstack/react-router';
+import { type ReactElement, useEffect, useState } from 'react';
+import {
+  CornerMarks,
+  PencilDivider,
+  PencilSparkle,
+  PencilUnderline,
+  WashiTape,
+} from '@/components/PencilDecor';
+import { apiClient } from '@/lib/api';
+
+type ArticlePageState =
+  | { readonly status: 'loading' }
+  | { readonly status: 'ready'; readonly article: ArticleDetail }
+  | { readonly status: 'not_found' }
+  | { readonly status: 'error'; readonly message: string };
+
+function ArticleDetailPage(): ReactElement {
+  const { slug } = Route.useParams();
+  const [state, setState] = useState<ArticlePageState>({ status: 'loading' });
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setState({ status: 'loading' });
+    window.scrollTo({ top: 0, behavior: 'instant' });
+
+    async function load(): Promise<void> {
+      try {
+        const res = await apiClient.api.v1.articles[':slug'].$get(
+          { param: { slug } },
+          { init: { signal: controller.signal } },
+        );
+
+        const httpStatus: number = res.status;
+        if (httpStatus === 404) {
+          setState({ status: 'not_found' });
+          return;
+        }
+        if (httpStatus < 200 || httpStatus >= 300) {
+          throw new Error(`API returned HTTP ${String(httpStatus)}`);
+        }
+
+        const raw: unknown = await res.json();
+        const article = articleDetailSchema.parse(raw);
+        setState({ status: 'ready', article });
+      } catch (error: unknown) {
+        if (controller.signal.aborted) {
+          return;
+        }
+        const message = error instanceof Error ? error.message : '加载文章失败';
+        setState({ status: 'error', message });
+      }
+    }
+
+    void load();
+
+    return () => {
+      controller.abort();
+    };
+  }, [slug]);
+
+  useEffect(() => {
+    if (state.status === 'ready') {
+      document.title = `${state.article.title} — xiey.site`;
+    }
+    return () => {
+      document.title = 'xiey.site — 二次元极客手绘主页';
+    };
+  }, [state]);
+
+  return (
+    <div className="space-y-8">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-300/80 pb-4">
+        <Link
+          to="/"
+          hash="articles"
+          className="inline-flex items-center gap-2 border border-slate-300 bg-white px-3 py-1.5 font-mono text-xs font-medium text-slate-700 shadow-[2px_2px_0_0_#e5e9f0] transition-all hover:-translate-x-0.5 hover:-translate-y-0.5 hover:border-slate-900 hover:text-slate-950"
+        >
+          <span>←</span>
+          <span>返回首页文章区</span>
+        </Link>
+
+        <span className="font-mono text-[11px] text-slate-400">PATH // /articles/{slug}</span>
+      </div>
+
+      {state.status === 'loading' ? (
+        <div className="geek-panel space-y-5 p-8">
+          <div className="h-5 w-40 animate-pulse bg-slate-100" />
+          <div className="h-9 w-3/4 animate-pulse bg-slate-100" />
+          <div className="h-4 w-full animate-pulse bg-slate-100" />
+          <div className="h-4 w-5/6 animate-pulse bg-slate-100" />
+        </div>
+      ) : null}
+
+      {state.status === 'not_found' ? (
+        <section className="geek-panel relative max-w-xl space-y-4 p-8">
+          <CornerMarks />
+          <p className="font-mono text-xs tracking-widest text-[#b54569]">
+            ERR // ARTICLE_NOT_FOUND
+          </p>
+          <h1 className="text-2xl font-bold text-slate-900">未找到这篇文章</h1>
+          <p className="text-sm text-slate-600">
+            链接 <code className="border border-slate-200 bg-slate-50 px-1.5 py-0.5">{slug}</code>{' '}
+            对应的文章不存在或已迁移。
+          </p>
+          <Link
+            to="/"
+            hash="articles"
+            className="inline-flex border border-slate-800 bg-white px-4 py-2 font-mono text-xs font-medium text-slate-900 shadow-[3px_3px_0_0_#cbd5e1] hover:bg-slate-900 hover:text-white"
+          >
+            回到文章列表
+          </Link>
+        </section>
+      ) : null}
+
+      {state.status === 'error' ? (
+        <section className="geek-panel relative max-w-xl space-y-3 p-8">
+          <CornerMarks />
+          <p className="font-mono text-xs tracking-widest text-[#b54569]">ERR // FETCH_FAILED</p>
+          <h1 className="text-2xl font-bold text-slate-900">文章加载失败</h1>
+          <p className="text-sm text-slate-600">{state.message}</p>
+        </section>
+      ) : null}
+
+      {state.status === 'ready' ? (
+        <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_236px]">
+          <article className="geek-panel relative p-6 sm:p-10">
+            <CornerMarks />
+            <WashiTape tone="pink" className="absolute -top-2.5 left-8 -rotate-2" />
+            <PencilSparkle tone="sky" className="absolute right-5 top-5 hidden sm:block" />
+
+            <header className="space-y-4 border-b border-slate-200 pb-7">
+              <div className="flex flex-wrap items-center gap-2.5 font-mono text-xs text-slate-500">
+                <span className="border border-slate-300 bg-white px-2 py-0.5 font-semibold text-slate-800 shadow-[2px_2px_0_0_#e5e9f0]">
+                  {state.article.category}
+                </span>
+                {state.article.featured ? (
+                  <span className="border border-[#ea7c9c]/60 bg-[#fdecf1] px-2 py-0.5 text-[#b54569]">
+                    ★ 精选
+                  </span>
+                ) : null}
+                <time dateTime={state.article.publishedAt} className="tabular-nums">
+                  {state.article.publishedAt}
+                </time>
+                <span>·</span>
+                <span>约 {state.article.readingMinutes} 分钟阅读</span>
+              </div>
+
+              <h1 className="text-2xl font-bold leading-snug tracking-tight text-slate-900 sm:text-4xl sm:leading-tight">
+                {state.article.title}
+              </h1>
+              <PencilUnderline tone="pink" className="w-44" />
+
+              <p className="border-l-2 border-[#ea7c9c] bg-slate-50/90 px-4 py-3 text-sm leading-relaxed text-slate-600">
+                {state.article.excerpt}
+              </p>
+
+              <div className="flex flex-wrap gap-1.5 pt-1">
+                {state.article.tags.map((tag) => (
+                  <span
+                    key={tag}
+                    className="border border-slate-200 bg-white px-2 py-0.5 font-mono text-xs text-slate-600"
+                  >
+                    #{tag}
+                  </span>
+                ))}
+              </div>
+            </header>
+
+            <div className="space-y-10 pt-8">
+              {state.article.sections.map((section, idx) => (
+                <section key={section.id} id={section.id} className="scroll-mt-24 space-y-4">
+                  <h2 className="flex items-baseline gap-2.5 text-lg font-bold tracking-tight text-slate-900 sm:text-xl">
+                    <span className="font-mono text-xs font-semibold text-[#ea7c9c]">
+                      {String(idx + 1).padStart(2, '0')}.
+                    </span>
+                    <span>{section.heading}</span>
+                  </h2>
+                  <div className="space-y-4 text-[15px] leading-8 text-slate-700 sm:text-base sm:leading-8">
+                    {section.paragraphs.map((paragraph) => (
+                      <p key={paragraph}>{paragraph}</p>
+                    ))}
+                  </div>
+                </section>
+              ))}
+            </div>
+
+            <div className="mt-12 space-y-6">
+              <PencilDivider code="END OF LOG" />
+
+              <nav aria-label="上下篇文章导航" className="grid gap-4 sm:grid-cols-2">
+                {state.article.prev !== null ? (
+                  <Link
+                    to="/articles/$slug"
+                    params={{ slug: state.article.prev.slug }}
+                    className="geek-card group block p-4"
+                  >
+                    <span className="font-mono text-[10px] tracking-widest text-slate-400">
+                      ← PREV ARTICLE
+                    </span>
+                    <p className="mt-1.5 text-sm font-semibold text-slate-900 group-hover:text-[#b54569]">
+                      {state.article.prev.title}
+                    </p>
+                    <p className="mt-1 font-mono text-[11px] tabular-nums text-slate-400">
+                      {state.article.prev.publishedAt}
+                    </p>
+                  </Link>
+                ) : (
+                  <div className="border border-dashed border-slate-200 bg-slate-50/50 p-4 font-mono text-xs text-slate-400">
+                    已是最新一篇
+                  </div>
+                )}
+
+                {state.article.next !== null ? (
+                  <Link
+                    to="/articles/$slug"
+                    params={{ slug: state.article.next.slug }}
+                    className="geek-card group block p-4 sm:text-right"
+                  >
+                    <span className="font-mono text-[10px] tracking-widest text-slate-400">
+                      NEXT ARTICLE →
+                    </span>
+                    <p className="mt-1.5 text-sm font-semibold text-slate-900 group-hover:text-[#b54569]">
+                      {state.article.next.title}
+                    </p>
+                    <p className="mt-1 font-mono text-[11px] tabular-nums text-slate-400">
+                      {state.article.next.publishedAt}
+                    </p>
+                  </Link>
+                ) : (
+                  <div className="border border-dashed border-slate-200 bg-slate-50/50 p-4 font-mono text-xs text-slate-400 sm:text-right">
+                    已是最后一篇
+                  </div>
+                )}
+              </nav>
+            </div>
+          </article>
+
+          <aside className="hidden space-y-5 lg:sticky lg:top-24 lg:block">
+            <div className="geek-panel p-4">
+              <p className="border-b border-slate-200 pb-2 font-mono text-[11px] font-semibold tracking-widest text-slate-500">
+                OUTLINE // 目录
+              </p>
+              <ol className="mt-3 space-y-2.5 text-xs">
+                {state.article.sections.map((section, idx) => (
+                  <li key={section.id}>
+                    <a
+                      href={`#${section.id}`}
+                      className="group flex items-baseline gap-2 text-slate-600 transition-colors hover:text-[#b54569]"
+                    >
+                      <span className="font-mono text-[10px] text-slate-400 group-hover:text-[#ea7c9c]">
+                        {String(idx + 1).padStart(2, '0')}
+                      </span>
+                      <span className="leading-snug">{section.heading}</span>
+                    </a>
+                  </li>
+                ))}
+              </ol>
+            </div>
+
+            <div className="geek-panel space-y-3 p-4">
+              <p className="border-b border-slate-200 pb-2 font-mono text-[11px] font-semibold tracking-widest text-slate-500">
+                META // 档案
+              </p>
+              <dl className="space-y-2 font-mono text-[11px]">
+                <div className="flex justify-between gap-2">
+                  <dt className="text-slate-400">DATE</dt>
+                  <dd className="tabular-nums text-slate-700">{state.article.publishedAt}</dd>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <dt className="text-slate-400">READ</dt>
+                  <dd className="text-slate-700">{state.article.readingMinutes} MIN</dd>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <dt className="text-slate-400">SECTIONS</dt>
+                  <dd className="tabular-nums text-slate-700">
+                    {String(state.article.sections.length).padStart(2, '0')}
+                  </dd>
+                </div>
+              </dl>
+              <button
+                type="button"
+                onClick={() => {
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+                className="w-full border border-slate-300 bg-white py-1.5 font-mono text-[11px] text-slate-600 shadow-[2px_2px_0_0_#e5e9f0] transition-colors hover:border-slate-900 hover:text-slate-950"
+              >
+                ↑ 回到顶部
+              </button>
+            </div>
+          </aside>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+export const Route = createFileRoute('/articles/$slug')({
+  component: ArticleDetailPage,
+});

@@ -38,8 +38,24 @@ export const articleSummarySchema = z.object({
 });
 export type ArticleSummary = z.infer<typeof articleSummarySchema>;
 
-export const articleDetailSchema = articleSummarySchema.extend({
+export const articleSectionSchema = z.object({
+  id: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
+  heading: z.string().min(1).max(120),
   paragraphs: z.array(z.string().min(1)).min(1),
+});
+export type ArticleSection = z.infer<typeof articleSectionSchema>;
+
+export const articleNavItemSchema = z.object({
+  slug: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
+  title: z.string().min(1).max(120),
+  publishedAt: z.iso.date(),
+});
+export type ArticleNavItem = z.infer<typeof articleNavItemSchema>;
+
+export const articleDetailSchema = articleSummarySchema.extend({
+  sections: z.array(articleSectionSchema).min(1),
+  prev: articleNavItemSchema.nullable(),
+  next: articleNavItemSchema.nullable(),
 });
 export type ArticleDetail = z.infer<typeof articleDetailSchema>;
 

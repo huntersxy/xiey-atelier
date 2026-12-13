@@ -1,6 +1,8 @@
 export {
   apiErrorSchema,
   articleDetailSchema,
+  articleNavItemSchema,
+  articleSectionSchema,
   articlesQuerySchema,
   articleSummarySchema,
   friendLinkSchema,
@@ -16,6 +18,8 @@ export {
   siteProfileSchema,
   type ApiError,
   type ArticleDetail,
+  type ArticleNavItem,
+  type ArticleSection,
   type ArticlesQuery,
   type ArticleSummary,
   type FriendLink,

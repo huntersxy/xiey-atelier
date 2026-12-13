@@ -85,7 +85,9 @@ describe('@xiey/shared schemas', () => {
       publishedAt: '2026-12-10',
       readingMinutes: 3,
       featured: false,
-      paragraphs: ['Hello'],
+      sections: [{ id: 'intro', heading: 'Intro', paragraphs: ['Hello'] }],
+      prev: null,
+      next: null,
     });
     expect(parsed.success).toBe(false);
   });

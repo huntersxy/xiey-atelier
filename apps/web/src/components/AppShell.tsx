@@ -4,16 +4,16 @@ import type { ReactElement, ReactNode } from 'react';
 interface SectionAnchor {
   readonly label: string;
   readonly jp: string;
-  readonly href: '#articles' | '#gallery' | '#projects' | '#friends';
+  readonly hash: 'articles' | 'gallery' | 'projects' | 'friends';
   readonly index: string;
   readonly dotClass: string;
 }
 
 const SECTION_ANCHORS: readonly SectionAnchor[] = [
-  { index: '01', jp: '記事', label: '文章', href: '#articles', dotClass: 'bg-[#ea7c9c]' },
-  { index: '02', jp: '画廊', label: '画廊', href: '#gallery', dotClass: 'bg-[#55a9dc]' },
-  { index: '03', jp: '計画', label: '项目集', href: '#projects', dotClass: 'bg-[#59b285]' },
-  { index: '04', jp: '隣人', label: '友链', href: '#friends', dotClass: 'bg-[#df9f3d]' },
+  { index: '01', jp: '記事', label: '文章', hash: 'articles', dotClass: 'bg-[#ea7c9c]' },
+  { index: '02', jp: '画廊', label: '画廊', hash: 'gallery', dotClass: 'bg-[#55a9dc]' },
+  { index: '03', jp: '計画', label: '项目集', hash: 'projects', dotClass: 'bg-[#59b285]' },
+  { index: '04', jp: '隣人', label: '友链', hash: 'friends', dotClass: 'bg-[#df9f3d]' },
 ];
 
 interface AppShellProps {
@@ -41,9 +41,10 @@ export function AppShell({ children }: AppShellProps): ReactElement {
 
           <nav aria-label="首页板块导航" className="flex flex-wrap items-center gap-1 sm:gap-2">
             {SECTION_ANCHORS.map((item) => (
-              <a
-                key={item.href}
-                href={item.href}
+              <Link
+                key={item.hash}
+                to="/"
+                hash={item.hash}
                 className="group flex items-center gap-1.5 rounded-sm border border-transparent px-2.5 py-1.5 text-xs font-medium text-slate-600 transition-all hover:border-slate-300 hover:bg-white hover:text-slate-950 hover:shadow-[2px_2px_0_0_#e2e8f0] sm:text-sm"
               >
                 <span className={`h-1.5 w-1.5 rounded-full ${item.dotClass}`} />
@@ -51,7 +52,7 @@ export function AppShell({ children }: AppShellProps): ReactElement {
                   {item.index}
                 </span>
                 <span>{item.label}</span>
-              </a>
+              </Link>
             ))}
           </nav>
         </div>

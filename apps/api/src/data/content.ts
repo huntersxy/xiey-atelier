@@ -1,11 +1,17 @@
 import {
   type ArticleDetail,
+  type ArticleNavItem,
+  type ArticleSection,
   type ArticleSummary,
   type FriendLink,
   type GalleryItem,
   type ProjectItem,
   type SiteProfile,
 } from '@xiey/shared';
+
+export interface ArticleRecord extends ArticleSummary {
+  readonly sections: readonly ArticleSection[];
+}
 
 export const SITE_PROFILE: SiteProfile = {
   siteName: 'xiey.site',
@@ -16,7 +22,7 @@ export const SITE_PROFILE: SiteProfile = {
   email: 'hello@xiey.site',
 };
 
-export const ARTICLES_DATA: readonly ArticleDetail[] = [
+export const ARTICLES_DATA: readonly ArticleRecord[] = [
   {
     id: 'art-strict-monorepo',
     slug: 'strict-react-hono-monorepo',
@@ -28,10 +34,30 @@ export const ARTICLES_DATA: readonly ArticleDetail[] = [
     publishedAt: '2026-12-10',
     readingMinutes: 6,
     featured: true,
-    paragraphs: [
-      '个人网站最容易陷入的困境不是「第一版写不出来」，而是半年后想加一个新板块时，发现前后端字段早已悄悄漂移、随手写的工具函数不敢重构。',
-      '通过把共享 Zod Schema 沉淀到 packages/shared，再让 Hono 后端把 AppType 暴露给前端的 hc<AppType>() 客户端，接口字段的每一次改名或类型收紧都会在编译期立刻暴露。',
-      '配合 ESLint 9 的 strictTypeChecked 与 pre-commit 门禁，很多原本要等到上线后才发现的空值访问、悬空 Promise 或错误分支，在提交前就被拦截下来。初期多花半小时搭好护栏，后面每次扩展内容都会非常轻快。',
+    sections: [
+      {
+        id: 'why-strict',
+        heading: '为什么个人站点也要把强约束拉满',
+        paragraphs: [
+          '个人网站最容易陷入的困境不是「第一版写不出来」，而是半年后想加一个新板块时，发现前后端字段早已悄悄漂移、随手写的工具函数不敢重构。',
+          '把 TypeScript 的 noUncheckedIndexedAccess、exactOptionalPropertyTypes 与 erasableSyntaxOnly 一次性打开，等于在第一天就为后续几年的迭代立下清晰边界。',
+        ],
+      },
+      {
+        id: 'shared-ssot',
+        heading: '用共享 Zod Schema 与 Hono RPC 打通端到端契约',
+        paragraphs: [
+          '通过把共享 Zod Schema 沉淀到 packages/shared，再让 Hono 后端把 AppType 暴露给前端的 hc<AppType>() 客户端，接口字段的每一次改名或类型收紧都会在编译期立刻暴露。',
+          '后端同时以纯工厂函数 createApp 装配路由，避免前端仅做类型引用时把服务端环境变量或 Node/Bun 全局类型带进浏览器上下文。',
+        ],
+      },
+      {
+        id: 'quality-gate',
+        heading: '自动化门禁带来的长期复利',
+        paragraphs: [
+          '配合 ESLint 9 的 strictTypeChecked 与 pre-commit 门禁，很多原本要等到上线后才发现的空值访问、悬空 Promise 或错误分支，在提交前就被拦截下来。初期多花半小时搭好护栏，后面每次扩展内容都会非常轻快。',
+        ],
+      },
     ],
   },
   {
@@ -44,10 +70,23 @@ export const ARTICLES_DATA: readonly ArticleDetail[] = [
     publishedAt: '2026-11-24',
     readingMinutes: 4,
     featured: false,
-    paragraphs: [
-      '带一台轻便定焦相机出门，最大的好处是逼迫自己用脚步去调整视角，而不是站在原地拧变焦环。',
-      '在建筑立面与街角之间，光线方向往往比主体本身更有叙事感。稍微降低高光与饱和度，把注意力留给明暗交界线，画面会自然沉淀下来。',
-      '画廊板块不只是成品陈列柜，更像是给自己留下的视觉日记——记录不同季节里让我停下脚步的瞬间。',
+    sections: [
+      {
+        id: 'prime-lens',
+        heading: '轻便定焦与步行的节奏',
+        paragraphs: [
+          '带一台轻便定焦相机出门，最大的好处是逼迫自己用脚步去调整视角，而不是站在原地拧变焦环。',
+          '走得慢一点，眼睛才会注意到转角栏杆的影子、刚停雨的石板反光，以及玻璃窗里叠印出的行人轮廓。',
+        ],
+      },
+      {
+        id: 'low-saturation',
+        heading: '把叙事留给明暗交界线',
+        paragraphs: [
+          '在建筑立面与街角之间，光线方向往往比主体本身更有叙事感。稍微降低高光与饱和度，把注意力留给明暗交界线，画面会自然沉淀下来。',
+          '画廊板块不只是成品陈列柜，更像是给自己留下的视觉日记——记录不同季节里让我停下脚步的瞬间。',
+        ],
+      },
     ],
   },
   {
@@ -60,30 +99,55 @@ export const ARTICLES_DATA: readonly ArticleDetail[] = [
     publishedAt: '2026-11-02',
     readingMinutes: 5,
     featured: false,
-    paragraphs: [
-      '以前总想一上来就做一个大而全的平台，结果需求越膨胀越难收尾。后来改变策略：只解决自己手头最具体的一个问题，把核心交互做到顺手、零废话。',
-      '当一个工具自己连续用满三个月依然觉得顺滑，它往往已经具备了分享给别人的价值。项目集里的作品大多遵循这个节奏，从实验原型一步步演化而来。',
+    sections: [
+      {
+        id: 'start-small',
+        heading: '只切一个具体痛点',
+        paragraphs: [
+          '以前总想一上来就做一个大而全的平台，结果需求越膨胀越难收尾。后来改变策略：只解决自己手头最具体的一个问题，把核心交互做到顺手、零废话。',
+        ],
+      },
+      {
+        id: 'dogfooding',
+        heading: '连续自用三个月的检验标准',
+        paragraphs: [
+          '当一个工具自己连续用满三个月依然觉得顺滑，它往往已经具备了分享给别人的价值。项目集里的作品大多遵循这个节奏，从实验原型一步步演化而来。',
+          '在打磨阶段，我会刻意减少配置项、优化默认行为，并补上清晰的错误提示与快捷键，让工具像一支趁手的自动铅笔一样拿起来就能用。',
+        ],
+      },
     ],
   },
   {
     id: 'art-typography-on-web',
     slug: 'editorial-rhythm-for-personal-sites',
     title: '中英文混排与网页阅读节奏的几个小习惯',
-    excerpt:
-      '行长控制、等宽数字对齐、留白比例与低干扰暗色表面，让长文和图集在同一个页面里和谐共处。',
+    excerpt: '行长控制、等宽数字对齐、留白比例与细线纸感表面，让长文和图集在同一个页面里和谐共处。',
     category: '界面与排版',
     tags: ['排版', 'CSS', '设计'],
     publishedAt: '2026-10-15',
     readingMinutes: 4,
     featured: false,
-    paragraphs: [
-      '当一个首页同时承载文章、画廊、项目与友链时，最怕各板块各自为政、视觉噪音互相打架。',
-      '统一网格基准线、收敛色板层级，再用细微的 1px 边框与等宽元信息标签建立秩序，不同密度的内容就能在同一套呼吸感里自然切换。',
+    sections: [
+      {
+        id: 'grid-unity',
+        heading: '用统一的网格与细线收拢多板块内容',
+        paragraphs: [
+          '当一个首页同时承载文章、画廊、项目与友链时，最怕各板块各自为政、视觉噪音互相打架。',
+          '统一网格基准线、收敛色板层级，再用细微的 1px 石墨边框与等宽元信息标签建立秩序，不同密度的内容就能在同一套呼吸感里自然切换。',
+        ],
+      },
+      {
+        id: 'reading-comfort',
+        heading: '独立文章页的专注阅读体验',
+        paragraphs: [
+          '列表页强调信息扫描效率，而进入独立文章页后，核心目标会切换为「沉浸式阅读」。合适的正文行宽、舒适的行距，以及右侧安静跟随的目录大纲，能显著降低长文阅读的疲劳感。',
+        ],
+      },
     ],
   },
 ];
 
-export function toArticleSummary(article: ArticleDetail): ArticleSummary {
+export function toArticleSummary(article: ArticleRecord): ArticleSummary {
   return {
     id: article.id,
     slug: article.slug,
@@ -94,6 +158,38 @@ export function toArticleSummary(article: ArticleDetail): ArticleSummary {
     publishedAt: article.publishedAt,
     readingMinutes: article.readingMinutes,
     featured: article.featured,
+  };
+}
+
+function toArticleNavItem(article: ArticleRecord | undefined): ArticleNavItem | null {
+  if (article === undefined) {
+    return null;
+  }
+  return {
+    slug: article.slug,
+    title: article.title,
+    publishedAt: article.publishedAt,
+  };
+}
+
+export function findArticleDetail(slug: string): ArticleDetail | undefined {
+  const index = ARTICLES_DATA.findIndex((article) => article.slug === slug);
+  if (index === -1) {
+    return undefined;
+  }
+  const current = ARTICLES_DATA[index];
+  if (current === undefined) {
+    return undefined;
+  }
+  return {
+    ...toArticleSummary(current),
+    sections: current.sections.map((section) => ({
+      id: section.id,
+      heading: section.heading,
+      paragraphs: [...section.paragraphs],
+    })),
+    prev: toArticleNavItem(ARTICLES_DATA[index - 1]),
+    next: toArticleNavItem(ARTICLES_DATA[index + 1]),
   };
 }
 
