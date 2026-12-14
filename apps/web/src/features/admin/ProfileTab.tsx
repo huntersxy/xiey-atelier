@@ -2,6 +2,42 @@ import { type SiteProfile } from '@xiey/shared';
 import { type ReactElement, type SyntheticEvent, useEffect, useState } from 'react';
 import { adminApi } from './adminApi';
 
+const groups = [
+  {
+    title: '站点与浏览器',
+    fields: [
+      { key: 'siteName', label: '站点名称', limit: 64, display: false },
+      { key: 'tabTitle', label: '首页标签页标题', limit: 100, display: true },
+      { key: 'headerNote', label: '页眉小字', limit: 40, display: true },
+    ],
+  },
+  {
+    title: '首页与作者',
+    fields: [
+      { key: 'tagline', label: '站点简介', limit: 240, display: false },
+      { key: 'authorName', label: '作者名称', limit: 64, display: false },
+      { key: 'role', label: '作者身份', limit: 100, display: false },
+      { key: 'location', label: '所在地', limit: 64, display: false },
+      { key: 'email', label: '友链联系邮箱', limit: 254, display: false },
+    ],
+  },
+  {
+    title: '首页板块',
+    fields: [
+      { key: 'articlesIntro', label: '文章介绍', limit: 160, display: true },
+      { key: 'galleryIntro', label: '画廊介绍', limit: 160, display: true },
+      { key: 'projectsIntro', label: '项目集介绍', limit: 160, display: true },
+      { key: 'friendsIntro', label: '友情链接介绍', limit: 160, display: true },
+    ],
+  },
+  {
+    title: '页脚',
+    fields: [
+      { key: 'footerNote', label: '页脚说明', limit: 120, display: true },
+      { key: 'footerCredit', label: '页脚右侧文字', limit: 80, display: true },
+    ],
+  },
+] as const;
 interface ProfileTabProps {
   readonly token: string;
   readonly profile: SiteProfile;
@@ -23,7 +59,7 @@ export function ProfileTab({ token, profile, onUpdated, onNotify }: ProfileTabPr
     try {
       const res = await adminApi.updateProfile(token, form);
       onUpdated(res.profile);
-      onNotify('success', '站点信息已更新并持久化到 SQLite');
+      onNotify('success', '站点设置已保存');
     } catch (err: unknown) {
       onNotify('error', err instanceof Error ? err.message : '保存失败');
     } finally {
@@ -39,90 +75,43 @@ export function ProfileTab({ token, profile, onUpdated, onNotify }: ProfileTabPr
       className="geek-panel space-y-5 p-6"
     >
       <div>
-        <h2 className="text-lg font-bold text-slate-900">站点基础信息</h2>
-        <p className="text-xs text-slate-500">展示在首页 Hero 与友链交换卡片中的个人信息。</p>
+        <h2 className="text-xl font-bold">站点设置</h2>
+        <p className="mt-1 text-sm text-slate-600">
+          标签页标题留空时使用站点名称。页眉小字、板块介绍和页脚文字可留空隐藏。
+        </p>
       </div>
-
-      <div className="grid gap-4 sm:grid-cols-2">
-        <label className="space-y-1 text-xs font-medium text-slate-700">
-          <span className="font-mono">SITE NAME</span>
-          <input
-            type="text"
-            required
-            value={form.siteName}
-            onChange={(e) => {
-              setForm({ ...form, siteName: e.target.value });
-            }}
-            className="w-full border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-900"
-          />
-        </label>
-
-        <label className="space-y-1 text-xs font-medium text-slate-700">
-          <span className="font-mono">AUTHOR NAME</span>
-          <input
-            type="text"
-            required
-            value={form.authorName}
-            onChange={(e) => {
-              setForm({ ...form, authorName: e.target.value });
-            }}
-            className="w-full border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-900"
-          />
-        </label>
-
-        <label className="space-y-1 text-xs font-medium text-slate-700">
-          <span className="font-mono">LOCATION</span>
-          <input
-            type="text"
-            required
-            value={form.location}
-            onChange={(e) => {
-              setForm({ ...form, location: e.target.value });
-            }}
-            className="w-full border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-900"
-          />
-        </label>
-
-        <label className="space-y-1 text-xs font-medium text-slate-700">
-          <span className="font-mono">EMAIL</span>
-          <input
-            type="email"
-            required
-            value={form.email}
-            onChange={(e) => {
-              setForm({ ...form, email: e.target.value });
-            }}
-            className="w-full border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-900"
-          />
-        </label>
-      </div>
-
-      <label className="block space-y-1 text-xs font-medium text-slate-700">
-        <span className="font-mono">ROLE</span>
-        <input
-          type="text"
-          required
-          value={form.role}
-          onChange={(e) => {
-            setForm({ ...form, role: e.target.value });
-          }}
-          className="w-full border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-900"
-        />
-      </label>
-
-      <label className="block space-y-1 text-xs font-medium text-slate-700">
-        <span className="font-mono">TAGLINE</span>
-        <textarea
-          rows={3}
-          required
-          value={form.tagline}
-          onChange={(e) => {
-            setForm({ ...form, tagline: e.target.value });
-          }}
-          className="w-full border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-900"
-        />
-      </label>
-
+      {groups.map((group) => (
+        <fieldset
+          key={group.title}
+          className="grid gap-4 border-t border-slate-200 pt-4 sm:grid-cols-2"
+        >
+          <legend className="pr-3 text-base font-semibold">{group.title}</legend>
+          {group.fields.map((field) => {
+            const Input = field.limit >= 120 ? 'textarea' : 'input';
+            return (
+              <label key={field.key} className="space-y-1 text-sm text-slate-700">
+                <span>{field.label}</span>
+                <Input
+                  type={field.key === 'email' ? 'email' : 'text'}
+                  required={!field.display}
+                  maxLength={field.limit}
+                  placeholder={field.key === 'tabTitle' ? form.siteName : undefined}
+                  value={field.display ? form.display[field.key] : form[field.key]}
+                  onChange={(e) => {
+                    const value = e.target.value;
+                    setForm(
+                      field.display
+                        ? { ...form, display: { ...form.display, [field.key]: value } }
+                        : { ...form, [field.key]: value },
+                    );
+                  }}
+                  className="block w-full border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-900"
+                />
+              </label>
+            );
+          })}
+        </fieldset>
+      ))}
       <div className="flex justify-end">
         <button
           type="submit"

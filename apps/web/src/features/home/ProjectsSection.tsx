@@ -4,6 +4,7 @@ import { CornerMarks } from '@/components/PencilDecor';
 import { SectionHeader } from '@/features/home/SectionHeader';
 
 interface ProjectsSectionProps {
+  readonly subtitle: string;
   readonly projects: readonly ProjectItem[];
 }
 
@@ -39,7 +40,7 @@ const FILTER_OPTIONS: readonly { readonly value: FilterStatus; readonly label: s
   { value: 'experiment', label: '实验' },
 ];
 
-export function ProjectsSection({ projects }: ProjectsSectionProps): ReactElement {
+export function ProjectsSection({ subtitle, projects }: ProjectsSectionProps): ReactElement {
   const [statusFilter, setStatusFilter] = useState<FilterStatus>('all');
 
   const visibleProjects = useMemo(() => {
@@ -55,7 +56,7 @@ export function ProjectsSection({ projects }: ProjectsSectionProps): ReactElemen
         index="03"
         jpTag="計画 // PROJECTS"
         title="项目集"
-        subtitle="独立开发的 Web 应用、命令行效率工具与着色器实验原型。"
+        subtitle={subtitle}
         count={visibleProjects.length}
         tone="mint"
         actions={

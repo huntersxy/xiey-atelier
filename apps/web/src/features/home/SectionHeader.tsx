@@ -43,7 +43,11 @@ export function SectionHeader({
           <h2 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">{title}</h2>
           <PencilUnderline tone={tone} className="mt-1" />
         </div>
-        <p className="max-w-xl text-sm leading-relaxed text-slate-600">{subtitle}</p>
+        {subtitle && (
+          <p className="wrap-anywhere max-w-xl text-sm leading-relaxed text-slate-600">
+            {subtitle}
+          </p>
+        )}
       </div>
       {actions !== undefined ? <div className="flex flex-wrap gap-1.5">{actions}</div> : null}
     </div>

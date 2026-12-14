@@ -3,6 +3,7 @@ import type { ReactElement } from 'react';
 import { SectionHeader } from '@/features/home/SectionHeader';
 
 interface FriendsSectionProps {
+  readonly subtitle: string;
   readonly friends: readonly FriendLink[];
   readonly profile: SiteProfile;
 }
@@ -16,14 +17,14 @@ const AVATAR_STYLES: readonly string[] = [
   'border-[#df9f3d] bg-[#fdf5e6] text-[#8a5b15]',
 ];
 
-export function FriendsSection({ friends, profile }: FriendsSectionProps): ReactElement {
+export function FriendsSection({ subtitle, friends, profile }: FriendsSectionProps): ReactElement {
   return (
     <section id="friends" className="scroll-mt-24 space-y-7">
       <SectionHeader
         index="04"
         jpTag="隣人 // FRIENDS"
         title="友情链接"
-        subtitle="互联网角落里的邻居们：写代码、做设计、拍胶片与认真记录生活的朋友站点。"
+        subtitle={subtitle}
         count={friends.length}
         tone="amber"
       />

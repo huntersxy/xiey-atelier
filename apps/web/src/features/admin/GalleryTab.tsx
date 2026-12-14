@@ -22,7 +22,7 @@ function emptyGalleryForm(): GalleryItemInput {
   return {
     title: '',
     caption: '',
-    location: 'Shanghai, CN',
+    location: '',
     takenAt: todayDate(),
     category: 'landscape',
     aspect: 'landscape',
@@ -190,6 +190,7 @@ export function GalleryTab({ token, items, onReload, onNotify }: GalleryTabProps
             <input
               type="text"
               required
+              placeholder="拍摄地点"
               value={form.location}
               onChange={(e) => {
                 setForm({ ...form, location: e.target.value });

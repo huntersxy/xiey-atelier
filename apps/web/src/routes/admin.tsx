@@ -1,6 +1,7 @@
+import { ProfileContext } from '@/lib/profile';
 import { type ArticleRecord, type HomeFeed } from '@xiey/shared';
 import { createFileRoute, Link } from '@tanstack/react-router';
-import { type ReactElement, useCallback, useEffect, useState } from 'react';
+import { useContext, type ReactElement, useCallback, useEffect, useState } from 'react';
 import { CornerMarks, WashiTape } from '@/components/PencilDecor';
 import {
   adminApi,
@@ -27,6 +28,7 @@ const TAB_ITEMS: readonly { readonly id: AdminTab; readonly label: string }[] = 
 ];
 
 function AdminPage(): ReactElement {
+  const { update } = useContext(ProfileContext);
   const [token, setToken] = useState<string | null>(() => getStoredAdminToken());
   const [checkingSession, setCheckingSession] = useState<boolean>(token !== null);
   const [activeTab, setActiveTab] = useState<AdminTab>('articles');
@@ -49,6 +51,7 @@ function AdminPage(): ReactElement {
           adminApi.listArticles(activeToken),
         ]);
         setFeed(homeData);
+        update(homeData.profile);
         setArticleRecords(articlesData.articles);
       } catch (err: unknown) {
         if (err instanceof AdminApiError && err.status === 401) {
@@ -59,7 +62,7 @@ function AdminPage(): ReactElement {
         notify('error', err instanceof Error ? err.message : '加载后台数据失败');
       }
     },
-    [notify],
+    [notify, update],
   );
 
   useEffect(() => {
@@ -144,7 +147,9 @@ function AdminPage(): ReactElement {
             <p className="font-mono text-xs tracking-widest text-[#28754f]">
               ADMIN // SQLITE CONSOLE
             </p>
-            <h1 className="mt-1 text-2xl font-bold text-slate-900">xiey.site 后台管理面板</h1>
+            <h1 className="mt-1 text-2xl font-bold text-slate-900">
+              {feed?.profile.siteName} 后台管理
+            </h1>
           </div>
 
           <div className="flex items-center gap-2">
@@ -208,6 +213,7 @@ function AdminPage(): ReactElement {
               token={token}
               profile={feed.profile}
               onUpdated={(updatedProfile) => {
+                update(updatedProfile);
                 setFeed({ ...feed, profile: updatedProfile });
               }}
               onNotify={notify}

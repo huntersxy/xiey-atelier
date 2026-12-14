@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+export const DEFAULT_SITE_NAME = '我的小站';
+
 export const healthResponseSchema = z.object({
   status: z.literal('ok'),
   service: z.string().min(1),
@@ -15,8 +17,19 @@ export const apiErrorSchema = z.object({
 });
 export type ApiError = z.infer<typeof apiErrorSchema>;
 
+export const displaySchema = z.object({
+  tabTitle: z.string().trim().max(100).default(''),
+  headerNote: z.string().trim().max(40).default('PERSONAL SITE'),
+  footerNote: z.string().trim().max(120).default('记录生活，分享所见。'),
+  footerCredit: z.string().trim().max(80).default(''),
+  articlesIntro: z.string().trim().max(160).default('分享文章、笔记与随笔。'),
+  galleryIntro: z.string().trim().max(160).default('浏览摄影与绘画作品，点击图片可放大查看。'),
+  projectsIntro: z.string().trim().max(160).default('这里收录了我的项目和作品。'),
+  friendsIntro: z.string().trim().max(160).default('一些值得一逛的朋友网站。'),
+});
 export const siteProfileSchema = z.object({
-  siteName: z.string().min(1).max(64),
+  display: displaySchema.prefault({}),
+  siteName: z.string().trim().min(1).max(64),
   authorName: z.string().min(1).max(64),
   role: z.string().min(1).max(100),
   tagline: z.string().min(1).max(240),

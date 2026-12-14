@@ -5,10 +5,11 @@ import { NotebookCompensationCard } from '@/features/home/NotebookCompensationCa
 import { SectionHeader } from '@/features/home/SectionHeader';
 
 interface ArticlesSectionProps {
+  readonly subtitle: string;
   readonly articles: readonly ArticleSummary[];
 }
 
-export function ArticlesSection({ articles }: ArticlesSectionProps): ReactElement {
+export function ArticlesSection({ subtitle, articles }: ArticlesSectionProps): ReactElement {
   const [selectedTag, setSelectedTag] = useState<string>('ALL');
 
   const allTags = useMemo(() => {
@@ -34,7 +35,7 @@ export function ArticlesSection({ articles }: ArticlesSectionProps): ReactElemen
         index="01"
         jpTag="記事 // ARTICLES"
         title="文章"
-        subtitle="技术工程笔记、设计观察与日常随笔。点击条目进入独立文章页专注阅读。"
+        subtitle={subtitle}
         count={visibleArticles.length}
         tone="pink"
         stackOnDesktop

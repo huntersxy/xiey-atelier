@@ -47,6 +47,11 @@ describe('@xiey/api HTTP contract with SQLite & Admin', () => {
     expect(res.status).toBe(200);
 
     const parsed = homeFeedSchema.parse(await res.json());
+    expect(parsed.profile).toMatchObject({
+      siteName: '我的小站',
+      authorName: '站长',
+      email: 'hello@example.com',
+    });
     expect(parsed.articles).toEqual([]);
     expect(parsed.gallery).toEqual([]);
     expect(parsed.projects).toEqual([]);
@@ -100,6 +105,7 @@ describe('@xiey/api HTTP contract with SQLite & Admin', () => {
       headers: authHeaders,
       body: JSON.stringify({
         siteName: 'xiey.dev',
+        display: { tabTitle: '新标题', footerNote: '' },
         authorName: 'Xiey',
         role: 'Builder',
         tagline: 'SQLite powered site',
@@ -179,6 +185,9 @@ describe('@xiey/api HTTP contract with SQLite & Admin', () => {
     const homeRes = await app.request('/api/v1/home');
     expect(homeRes.status).toBe(200);
     const feed = homeFeedSchema.parse(await homeRes.json());
+    expect(feed.profile.display.tabTitle).toBe('新标题');
+    expect(feed.profile.display.footerNote).toBe('');
+    expect(feed.profile.display.headerNote).toBe('PERSONAL SITE');
     expect(feed.profile.siteName).toBe('xiey.dev');
     expect(feed.articles).toHaveLength(1);
     expect(feed.gallery).toHaveLength(1);

@@ -1,6 +1,7 @@
-import { articleDetailSchema, type ArticleDetail } from '@xiey/shared';
+import { ProfileContext } from '@/lib/profile';
+import { DEFAULT_SITE_NAME, articleDetailSchema, type ArticleDetail } from '@xiey/shared';
 import { createFileRoute, Link } from '@tanstack/react-router';
-import { type ReactElement, useEffect, useState } from 'react';
+import { useContext, type ReactElement, useEffect, useState } from 'react';
 import {
   CornerMarks,
   PencilDivider,
@@ -18,6 +19,7 @@ type ArticlePageState =
 
 function ArticleDetailPage(): ReactElement {
   const { slug } = Route.useParams();
+  const { profile } = useContext(ProfileContext);
   const [state, setState] = useState<ArticlePageState>({ status: 'loading' });
   const [readProgress, setReadProgress] = useState(0);
   const [activeSectionId, setActiveSectionId] = useState<string | null>(null);
@@ -70,7 +72,6 @@ function ArticleDetailPage(): ReactElement {
       return;
     }
 
-    document.title = `${state.article.title} — xiey.site`;
     const sections = state.article.sections;
 
     const handleScroll = (): void => {
@@ -92,13 +93,17 @@ function ArticleDetailPage(): ReactElement {
     window.addEventListener('scroll', handleScroll, { passive: true });
 
     return () => {
-      document.title = 'xiey.site — 二次元极客手绘主页';
       window.removeEventListener('scroll', handleScroll);
     };
   }, [state]);
 
   return (
     <div className="mx-auto max-w-5xl space-y-8">
+      <title>
+        {(state.status === 'ready' ? state.article.title : '文章') +
+          ' — ' +
+          (profile?.siteName ?? DEFAULT_SITE_NAME)}
+      </title>
       <div
         aria-hidden="true"
         className="pointer-events-none fixed inset-x-0 top-0 z-40 h-[3px] bg-transparent"

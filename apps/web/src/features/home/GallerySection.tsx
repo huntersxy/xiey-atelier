@@ -4,6 +4,7 @@ import { type PencilTone, WashiTape } from '@/components/PencilDecor';
 import { SectionHeader } from '@/features/home/SectionHeader';
 
 interface GallerySectionProps {
+  readonly subtitle: string;
   readonly items: readonly GalleryItem[];
 }
 
@@ -26,7 +27,7 @@ const CATEGORY_ORDER: readonly FilterCategory[] = [
 ];
 const TAPE_TONES: readonly PencilTone[] = ['sky', 'pink', 'mint', 'amber'];
 
-export function GallerySection({ items }: GallerySectionProps): ReactElement {
+export function GallerySection({ subtitle, items }: GallerySectionProps): ReactElement {
   const [category, setCategory] = useState<FilterCategory>('all');
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
 
@@ -70,7 +71,7 @@ export function GallerySection({ items }: GallerySectionProps): ReactElement {
         index="02"
         jpTag="画廊 // GALLERY"
         title="画廊"
-        subtitle="二次元铅笔彩绘切片与光影手账。点击任意画框进入白纸灯箱浏览，支持键盘方向键翻页。"
+        subtitle={subtitle}
         count={visibleItems.length}
         tone="sky"
         stackOnDesktop

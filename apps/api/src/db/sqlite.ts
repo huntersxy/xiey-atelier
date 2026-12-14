@@ -19,6 +19,8 @@ import {
   type ProjectItemInput,
   type ProjectStatus,
   projectStatusSchema,
+  DEFAULT_SITE_NAME,
+  displaySchema,
   type SiteProfile,
 } from '@xiey/shared';
 import { z } from 'zod';
@@ -28,15 +30,17 @@ const stringArraySchema = z.array(z.string());
 const sectionsArraySchema = z.array(articleSectionSchema);
 
 const DEFAULT_PROFILE: SiteProfile = {
-  siteName: 'xiey.site',
-  authorName: 'Xiey',
-  role: '独立开发者 · 影像记录者 · 工具折腾爱好者',
-  tagline: '一个持续生长的个人数字空间：写工程思考、收存光影切片、展示独立项目，也链接有趣的人。',
-  location: 'Shanghai, CN',
-  email: 'hello@xiey.site',
+  display: displaySchema.parse({}),
+  siteName: DEFAULT_SITE_NAME,
+  authorName: '站长',
+  role: '博主',
+  tagline: '欢迎来到我的小站。这里记录我的日常、想法和作品。',
+  location: '地球',
+  email: 'hello@example.com',
 };
 
 interface ProfileRow {
+  readonly display_json: string;
   readonly site_name: string;
   readonly author_name: string;
   readonly role: string;
@@ -272,6 +276,11 @@ function initSchema(db: Database): void {
     );
   `);
 
+  if (
+    !db.query("SELECT 1 FROM pragma_table_info('site_profile') WHERE name = 'display_json'").get()
+  ) {
+    db.run("ALTER TABLE site_profile ADD COLUMN display_json TEXT NOT NULL DEFAULT '{}'");
+  }
   db.query(
     `
     INSERT OR IGNORE INTO site_profile (
@@ -301,13 +310,14 @@ export function createSqliteRepository(dbPath: string): SiteRepository {
     getProfile(): SiteProfile {
       const row = db
         .query<ProfileRow, []>(
-          'SELECT site_name, author_name, role, tagline, location, email FROM site_profile WHERE id = 1',
+          'SELECT display_json, site_name, author_name, role, tagline, location, email FROM site_profile WHERE id = 1',
         )
         .get();
       if (row === null) {
         return DEFAULT_PROFILE;
       }
       return {
+        display: displaySchema.parse(JSON.parse(row.display_json)),
         siteName: row.site_name,
         authorName: row.author_name,
         role: row.role,
@@ -321,10 +331,10 @@ export function createSqliteRepository(dbPath: string): SiteRepository {
       db.query(
         `
         INSERT INTO site_profile (
-          id, site_name, author_name, role, tagline, location, email, updated_at
-        ) VALUES (1, ?, ?, ?, ?, ?, ?, ?)
+          id, display_json, site_name, author_name, role, tagline, location, email, updated_at
+        ) VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(id) DO UPDATE SET
-          site_name = excluded.site_name,
+          display_json = excluded.display_json, site_name = excluded.site_name,
           author_name = excluded.author_name,
           role = excluded.role,
           tagline = excluded.tagline,
@@ -333,6 +343,7 @@ export function createSqliteRepository(dbPath: string): SiteRepository {
           updated_at = excluded.updated_at
         `,
       ).run(
+        JSON.stringify(input.display),
         input.siteName,
         input.authorName,
         input.role,
