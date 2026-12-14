@@ -173,10 +173,10 @@ function AdminPage(): ReactElement {
 
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <p className="font-mono text-xs tracking-widest text-[#28754f]">
+            <p className="font-mono text-xs tracking-widest text-[#28754f] dark:text-[#76cc9f]">
               ADMIN // SQLITE CONSOLE
             </p>
-            <h1 className="mt-1 text-2xl font-bold text-slate-900">
+            <h1 className="mt-1 text-2xl font-bold text-slate-900 dark:text-slate-100">
               {feed.profile.siteName} 后台管理
             </h1>
           </div>
@@ -184,7 +184,7 @@ function AdminPage(): ReactElement {
           <div className="flex items-center gap-2">
             <Link
               to="/"
-              className="geek-btn border border-slate-300 bg-white px-3 py-1.5 font-mono text-xs text-slate-700 hover:border-slate-900 hover:text-slate-950"
+              className="geek-btn border border-slate-300 bg-white px-3 py-1.5 font-mono text-xs text-slate-700 hover:border-slate-900 hover:text-slate-950 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-200 dark:hover:border-slate-400 dark:hover:text-white"
             >
               ← 返回前台
             </Link>
@@ -193,14 +193,14 @@ function AdminPage(): ReactElement {
               onClick={() => {
                 void handleLogout();
               }}
-              className="geek-btn border border-slate-800 bg-slate-900 px-3 py-1.5 font-mono text-xs text-white hover:bg-slate-800"
+              className="geek-btn border border-slate-800 bg-slate-900 px-3 py-1.5 font-mono text-xs text-white hover:bg-slate-800 dark:border-slate-200 dark:bg-slate-100 dark:text-slate-950 dark:hover:bg-white"
             >
               退出登录
             </button>
           </div>
         </div>
 
-        <div className="mt-5 flex flex-wrap gap-2 border-t border-slate-200 pt-4">
+        <div className="mt-5 flex flex-wrap gap-2 border-t border-slate-200 pt-4 dark:border-slate-800">
           {TAB_ITEMS.map((tab) => (
             <button
               key={tab.id}
@@ -211,8 +211,8 @@ function AdminPage(): ReactElement {
               }}
               className={
                 activeTab === tab.id
-                  ? 'geek-btn border border-slate-900 bg-slate-900 px-3 py-1.5 font-mono text-xs font-medium text-white shadow-[2px_2px_0_0_#cbd5e1]'
-                  : 'geek-btn border border-slate-300 bg-white px-3 py-1.5 font-mono text-xs text-slate-600 hover:border-slate-900 hover:text-slate-950'
+                  ? 'geek-btn border border-slate-900 bg-slate-900 px-3 py-1.5 font-mono text-xs font-medium text-white shadow-[2px_2px_0_0_#cbd5e1] dark:border-slate-200 dark:bg-slate-100 dark:text-slate-950 dark:shadow-[2px_2px_0_0_#090d14]'
+                  : 'geek-btn border border-slate-300 bg-white px-3 py-1.5 font-mono text-xs text-slate-600 hover:border-slate-900 hover:text-slate-950 dark:border-slate-700 dark:bg-slate-800/75 dark:text-slate-300 dark:hover:border-slate-400 dark:hover:text-white'
               }
             >
               {tab.label}
@@ -225,8 +225,8 @@ function AdminPage(): ReactElement {
         <div
           className={
             notice.type === 'success'
-              ? 'border border-[#59b285] bg-[#eaf7f0] px-4 py-2.5 font-mono text-xs text-[#246b48]'
-              : 'border border-[#ea7c9c] bg-[#fdecf1] px-4 py-2.5 font-mono text-xs text-[#a53b5d]'
+              ? 'border border-[#59b285] bg-[#eaf7f0] px-4 py-2.5 font-mono text-xs text-[#246b48] dark:border-[#59b285]/50 dark:bg-[#59b285]/15 dark:text-[#7fd3a6]'
+              : 'border border-[#ea7c9c] bg-[#fdecf1] px-4 py-2.5 font-mono text-xs text-[#a53b5d] dark:border-[#ea7c9c]/50 dark:bg-[#ea7c9c]/15 dark:text-[#f29bb5]'
           }
         >
           {notice.message}

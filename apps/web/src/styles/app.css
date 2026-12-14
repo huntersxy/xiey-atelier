@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@custom-variant dark (&:where(.dark, .dark *));
 
 @layer base {
   html {
@@ -12,6 +13,11 @@
       system-ui,
       -apple-system,
       sans-serif;
+  }
+
+  html.dark {
+    color-scheme: dark;
+    letter-spacing: 0.008em;
   }
 
   code,
@@ -36,6 +42,15 @@
     120px 120px;
 }
 
+.dark .drafting-grid {
+  background-color: #0e1218;
+  background-image:
+    linear-gradient(to right, rgba(148, 163, 184, 0.055) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 163, 184, 0.055) 1px, transparent 1px),
+    linear-gradient(to right, rgba(148, 163, 184, 0.115) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 163, 184, 0.115) 1px, transparent 1px);
+}
+
 .geek-card {
   background-color: rgba(255, 255, 255, 0.94);
   border: 1px solid #d4dae3;
@@ -58,12 +73,35 @@
   transform: translate(1px, 1px);
 }
 
+.dark .geek-card {
+  background-color: rgba(21, 27, 38, 0.92);
+  border-color: #263144;
+  box-shadow: 4px 4px 0 0 #070a0f;
+}
+
+.dark .geek-card:hover {
+  border-color: #536687;
+  box-shadow: 7px 7px 0 0 #05070b;
+}
+
+.dark .geek-card:active {
+  box-shadow: 2px 2px 0 0 #05070b;
+}
+
 .geek-panel {
   background-color: rgba(255, 255, 255, 0.96);
   border: 1px solid #cfd6e0;
   box-shadow:
     5px 5px 0 0 #e3e7ef,
     0 12px 28px -18px rgba(30, 35, 46, 0.18);
+}
+
+.dark .geek-panel {
+  background-color: rgba(19, 24, 34, 0.95);
+  border-color: #263042;
+  box-shadow:
+    5px 5px 0 0 #070a0f,
+    0 16px 34px -18px rgba(0, 0, 0, 0.68);
 }
 
 .geek-btn {
@@ -101,6 +139,17 @@
   animation: pencil-highlight-sweep 680ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+.dark .pencil-mark-pink {
+  background: linear-gradient(
+    180deg,
+    transparent 58%,
+    rgba(234, 124, 156, 0.28) 58%,
+    rgba(234, 124, 156, 0.28) 92%,
+    transparent 92%
+  );
+  background-repeat: no-repeat;
+}
+
 .pencil-mark-sky {
   background: linear-gradient(
     180deg,
@@ -111,6 +160,17 @@
   );
   background-repeat: no-repeat;
   animation: pencil-highlight-sweep 680ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.dark .pencil-mark-sky {
+  background: linear-gradient(
+    180deg,
+    transparent 58%,
+    rgba(85, 169, 220, 0.26) 58%,
+    rgba(85, 169, 220, 0.26) 92%,
+    transparent 92%
+  );
+  background-repeat: no-repeat;
 }
 
 .pencil-mark-mint {
@@ -125,6 +185,17 @@
   animation: pencil-highlight-sweep 680ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+.dark .pencil-mark-mint {
+  background: linear-gradient(
+    180deg,
+    transparent 58%,
+    rgba(89, 178, 133, 0.26) 58%,
+    rgba(89, 178, 133, 0.26) 92%,
+    transparent 92%
+  );
+  background-repeat: no-repeat;
+}
+
 .pencil-mark-amber {
   background: linear-gradient(
     180deg,
@@ -135,6 +206,17 @@
   );
   background-repeat: no-repeat;
   animation: pencil-highlight-sweep 680ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.dark .pencil-mark-amber {
+  background: linear-gradient(
+    180deg,
+    transparent 58%,
+    rgba(223, 159, 61, 0.28) 58%,
+    rgba(223, 159, 61, 0.28) 92%,
+    transparent 92%
+  );
+  background-repeat: no-repeat;
 }
 
 /* HUD corner brackets snap outward subtly on hover */
@@ -259,6 +341,27 @@
 
 :root:active-view-transition-type(route-swap)::view-transition-new(site-main) {
   animation: vt-swap-in 280ms cubic-bezier(0.22, 1, 0.36, 1) 45ms both;
+}
+
+/* Circular ink-wash reveal when toggling Light / Dark theme */
+html[data-theme-transition='1'] .vt-header,
+html[data-theme-transition='1'] .vt-main,
+html[data-theme-transition='1'] .vt-footer {
+  view-transition-name: none !important;
+}
+
+html[data-theme-transition='1']::view-transition-old(root),
+html[data-theme-transition='1']::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+html[data-theme-transition='1']::view-transition-old(root) {
+  z-index: 1;
+}
+
+html[data-theme-transition='1']::view-transition-new(root) {
+  z-index: 2;
 }
 
 /* Keyframes */

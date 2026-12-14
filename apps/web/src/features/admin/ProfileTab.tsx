@@ -147,25 +147,27 @@ export function ProfileTab({ token, profile, onUpdated, onNotify }: ProfileTabPr
       className="geek-panel space-y-5 p-6"
     >
       <div>
-        <h2 className="text-xl font-bold">站点设置</h2>
-        <p className="mt-1 text-sm text-slate-600">
+        <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100">站点设置</h2>
+        <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
           标签页标题留空时使用站点名称。Logo、首页图片支持填写链接或直接上传至服务端本地保存（PNG /
           JPG / WebP / GIF / ICO，单张不超过 5MB）。
         </p>
       </div>
 
-      <fieldset className="grid gap-4 border-t border-slate-200 pt-4 sm:grid-cols-2">
-        <legend className="pr-3 text-base font-semibold">Logo 与首页图片</legend>
+      <fieldset className="grid gap-4 border-t border-slate-200 pt-4 sm:grid-cols-2 dark:border-slate-800">
+        <legend className="pr-3 text-base font-semibold text-slate-900 dark:text-slate-100">
+          Logo 与首页图片
+        </legend>
         {imageFields.map((field) => {
           const currentValue = form.display[field.key];
           const isUploading = uploadingKey === field.key;
           return (
             <div
               key={field.key}
-              className="flex flex-col justify-between gap-2.5 border border-slate-200 bg-slate-50/60 p-3.5"
+              className="flex flex-col justify-between gap-2.5 border border-slate-200 bg-slate-50/60 p-3.5 dark:border-slate-800 dark:bg-slate-900/60"
             >
               <div className="flex items-start gap-3">
-                <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden border border-slate-300 bg-white">
+                <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden border border-slate-300 bg-white dark:border-slate-700 dark:bg-[#dce2ec]">
                   {currentValue.trim() !== '' ? (
                     <img
                       src={resolveMediaUrl(currentValue)}
@@ -173,7 +175,7 @@ export function ProfileTab({ token, profile, onUpdated, onNotify }: ProfileTabPr
                       className="h-full w-full object-cover"
                     />
                   ) : (
-                    <span className="font-mono text-[10px] text-slate-400">
+                    <span className="font-mono text-[10px] text-slate-400 dark:text-slate-600">
                       {field.key === 'logoUrl'
                         ? (Array.from(form.siteName)[0]?.toUpperCase() ?? 'LOGO')
                         : 'NONE'}
@@ -182,7 +184,9 @@ export function ProfileTab({ token, profile, onUpdated, onNotify }: ProfileTabPr
                 </div>
                 <div className="min-w-0 flex-1 space-y-1">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-sm font-medium text-slate-800">{field.label}</span>
+                    <span className="text-sm font-medium text-slate-800 dark:text-slate-200">
+                      {field.label}
+                    </span>
                     <div className="flex shrink-0 items-center gap-1.5">
                       {field.defaultValue !== '' && currentValue !== field.defaultValue ? (
                         <button
@@ -193,7 +197,7 @@ export function ProfileTab({ token, profile, onUpdated, onNotify }: ProfileTabPr
                               display: { ...form.display, [field.key]: field.defaultValue },
                             });
                           }}
-                          className="border border-slate-300 bg-white px-1.5 py-0.5 font-mono text-[10px] text-slate-600 hover:border-slate-900 hover:text-slate-900"
+                          className="border border-slate-300 bg-white px-1.5 py-0.5 font-mono text-[10px] text-slate-600 hover:border-slate-900 hover:text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:border-slate-400 dark:hover:text-white"
                         >
                           恢复默认
                         </button>
@@ -207,14 +211,16 @@ export function ProfileTab({ token, profile, onUpdated, onNotify }: ProfileTabPr
                               display: { ...form.display, [field.key]: '' },
                             });
                           }}
-                          className="border border-slate-300 bg-white px-1.5 py-0.5 font-mono text-[10px] text-slate-500 hover:border-[#ea7c9c] hover:text-[#a53b5d]"
+                          className="border border-slate-300 bg-white px-1.5 py-0.5 font-mono text-[10px] text-slate-500 hover:border-[#ea7c9c] hover:text-[#a53b5d] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400 dark:hover:border-[#ea7c9c] dark:hover:text-[#f29bb5]"
                         >
                           清空
                         </button>
                       ) : null}
                     </div>
                   </div>
-                  <p className="text-xs leading-relaxed text-slate-500">{field.hint}</p>
+                  <p className="text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+                    {field.hint}
+                  </p>
                 </div>
               </div>
               <div className="flex items-center gap-2">
@@ -229,10 +235,10 @@ export function ProfileTab({ token, profile, onUpdated, onNotify }: ProfileTabPr
                       display: { ...form.display, [field.key]: e.target.value },
                     });
                   }}
-                  className="block min-w-0 flex-1 border border-slate-300 bg-white px-3 py-1.5 font-mono text-xs text-slate-900 outline-none focus:border-slate-900"
+                  className="block min-w-0 flex-1 border border-slate-300 bg-white px-3 py-1.5 font-mono text-xs text-slate-900 outline-none focus:border-slate-900 dark:border-slate-700 dark:bg-[#0f141d] dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-slate-400"
                 />
                 <label
-                  className={`shrink-0 cursor-pointer border border-slate-800 bg-white px-2.5 py-1.5 font-mono text-xs text-slate-900 hover:bg-slate-900 hover:text-white ${
+                  className={`shrink-0 cursor-pointer border border-slate-800 bg-white px-2.5 py-1.5 font-mono text-xs text-slate-900 hover:bg-slate-900 hover:text-white dark:border-slate-500 dark:bg-slate-800 dark:text-slate-100 dark:hover:border-slate-200 dark:hover:bg-slate-100 dark:hover:text-slate-950 ${
                     uploadingKey !== null ? 'pointer-events-none opacity-60' : ''
                   }`}
                 >
@@ -256,13 +262,18 @@ export function ProfileTab({ token, profile, onUpdated, onNotify }: ProfileTabPr
       {groups.map((group) => (
         <fieldset
           key={group.title}
-          className="grid gap-4 border-t border-slate-200 pt-4 sm:grid-cols-2"
+          className="grid gap-4 border-t border-slate-200 pt-4 sm:grid-cols-2 dark:border-slate-800"
         >
-          <legend className="pr-3 text-base font-semibold">{group.title}</legend>
+          <legend className="pr-3 text-base font-semibold text-slate-900 dark:text-slate-100">
+            {group.title}
+          </legend>
           {group.fields.map((field) => {
             const Input = field.limit >= 120 ? 'textarea' : 'input';
             return (
-              <label key={field.key} className="space-y-1 text-sm text-slate-700">
+              <label
+                key={field.key}
+                className="space-y-1 text-sm text-slate-700 dark:text-slate-300"
+              >
                 <span>{field.label}</span>
                 <Input
                   type={field.key === 'email' ? 'email' : 'text'}
@@ -278,7 +289,7 @@ export function ProfileTab({ token, profile, onUpdated, onNotify }: ProfileTabPr
                         : { ...form, [field.key]: value },
                     );
                   }}
-                  className="block w-full border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-900"
+                  className="block w-full border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-900 dark:border-slate-700 dark:bg-[#0f141d] dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-slate-400"
                 />
               </label>
             );
@@ -289,7 +300,7 @@ export function ProfileTab({ token, profile, onUpdated, onNotify }: ProfileTabPr
         <button
           type="submit"
           disabled={saving}
-          className="geek-btn border border-slate-900 bg-slate-900 px-5 py-2 font-mono text-xs font-medium text-white shadow-[3px_3px_0_0_#cbd5e1] hover:bg-slate-800 disabled:opacity-60"
+          className="geek-btn border border-slate-900 bg-slate-900 px-5 py-2 font-mono text-xs font-medium text-white shadow-[3px_3px_0_0_#cbd5e1] hover:bg-slate-800 disabled:opacity-60 dark:border-slate-200 dark:bg-slate-100 dark:text-slate-950 dark:shadow-[3px_3px_0_0_#090d14] dark:hover:bg-white"
         >
           {saving ? '保存中...' : '保存站点设置'}
         </button>

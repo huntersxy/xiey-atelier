@@ -3,9 +3,21 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script>
+      (function () {
+        try {
+          var stored = window.localStorage.getItem('xiey_theme');
+          var prefersDark =
+            window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+          var isDark = stored === 'dark' || (stored !== 'light' && prefersDark);
+          document.documentElement.classList.toggle('dark', isDark);
+          document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body
-    class="drafting-grid bg-[#fbfcfd] text-[#1e232e] antialiased selection:bg-[#fce4ec] selection:text-[#1e232e]"
+    class="drafting-grid bg-[#fbfcfd] text-[#1e232e] antialiased selection:bg-[#fce4ec] selection:text-[#1e232e] dark:bg-[#0e1218] dark:text-[#e6ecf5] dark:selection:bg-[#ea7c9c]/30 dark:selection:text-[#f8fafc]"
   >
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>

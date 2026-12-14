@@ -39,20 +39,20 @@ function renderInline(text: string): ReactNode[] {
       nodes.push(
         <code
           key={key}
-          className="rounded-sm border border-slate-200 bg-slate-100/90 px-1.5 py-0.5 font-mono text-[0.88em] text-slate-800"
+          className="rounded-sm border border-slate-200 bg-slate-100/90 px-1.5 py-0.5 font-mono text-[0.88em] text-slate-800 dark:border-slate-700 dark:bg-slate-800/90 dark:text-slate-200"
         >
           {token.slice(1, -1)}
         </code>,
       );
     } else if (token.startsWith('**') && token.endsWith('**')) {
       nodes.push(
-        <strong key={key} className="font-semibold text-slate-900">
+        <strong key={key} className="font-semibold text-slate-900 dark:text-slate-100">
           {token.slice(2, -2)}
         </strong>,
       );
     } else if (token.startsWith('*') && token.endsWith('*')) {
       nodes.push(
-        <em key={key} className="italic text-slate-800">
+        <em key={key} className="italic text-slate-800 dark:text-slate-200">
           {token.slice(1, -1)}
         </em>,
       );
@@ -67,7 +67,7 @@ function renderInline(text: string): ReactNode[] {
             href={href}
             target={external ? '_blank' : undefined}
             rel={external ? 'noreferrer noopener' : undefined}
-            className="underline decoration-[#ea7c9c]/80 underline-offset-4 transition-colors hover:text-[#b54569]"
+            className="underline decoration-[#ea7c9c]/80 underline-offset-4 transition-colors hover:text-[#b54569] dark:hover:text-[#f3a0b8]"
           >
             {label}
           </a>,
@@ -101,7 +101,7 @@ export function MarkdownBlock({ content }: MarkdownBlockProps): ReactElement {
     const lang = fenceMatch[1] ?? '';
     const code = fenceMatch[2] ?? '';
     return (
-      <div className="overflow-hidden border border-slate-200 bg-slate-950 text-slate-100">
+      <div className="overflow-hidden border border-slate-200 bg-slate-950 text-slate-100 dark:border-slate-700/80 dark:bg-[#090d14]">
         {lang !== '' ? (
           <div className="border-b border-slate-800 px-3.5 py-1.5 font-mono text-[11px] text-slate-400">
             {lang}
@@ -116,7 +116,7 @@ export function MarkdownBlock({ content }: MarkdownBlockProps): ReactElement {
 
   // Horizontal rule
   if (/^(?:---+|\*\*\*+|___+)$/.test(trimmed)) {
-    return <hr className="my-2 border-slate-200" />;
+    return <hr className="my-2 border-slate-200 dark:border-slate-800" />;
   }
 
   // Standalone Markdown image
@@ -127,7 +127,7 @@ export function MarkdownBlock({ content }: MarkdownBlockProps): ReactElement {
     if (isSafeHref(src)) {
       return (
         <figure className="space-y-2">
-          <div className="overflow-hidden border border-slate-200 bg-slate-50">
+          <div className="overflow-hidden border border-slate-200 bg-slate-50 dark:border-slate-800 dark:bg-slate-900/70">
             <img
               src={resolveMediaUrl(src)}
               alt={alt !== '' ? alt : '文章插图'}
@@ -136,7 +136,9 @@ export function MarkdownBlock({ content }: MarkdownBlockProps): ReactElement {
             />
           </div>
           {alt !== '' ? (
-            <figcaption className="text-center font-mono text-xs text-slate-500">{alt}</figcaption>
+            <figcaption className="text-center font-mono text-xs text-slate-500 dark:text-slate-400">
+              {alt}
+            </figcaption>
           ) : null}
         </figure>
       );
@@ -147,7 +149,7 @@ export function MarkdownBlock({ content }: MarkdownBlockProps): ReactElement {
   const h3Match = /^###\s+(.+)$/.exec(trimmed);
   if (h3Match?.[1] !== undefined) {
     return (
-      <h3 className="pt-1 text-base font-semibold text-slate-900 sm:text-lg">
+      <h3 className="pt-1 text-base font-semibold text-slate-900 sm:text-lg dark:text-slate-100">
         {renderInline(h3Match[1].trim())}
       </h3>
     );
@@ -156,7 +158,7 @@ export function MarkdownBlock({ content }: MarkdownBlockProps): ReactElement {
   const h4Match = /^####\s+(.+)$/.exec(trimmed);
   if (h4Match?.[1] !== undefined) {
     return (
-      <h4 className="text-sm font-semibold text-slate-900 sm:text-base">
+      <h4 className="text-sm font-semibold text-slate-900 sm:text-base dark:text-slate-100">
         {renderInline(h4Match[1].trim())}
       </h4>
     );
@@ -168,7 +170,7 @@ export function MarkdownBlock({ content }: MarkdownBlockProps): ReactElement {
   if (lines.every((line) => line.trim().startsWith('>'))) {
     const quoteLines = lines.map((line) => line.trim().replace(/^>\s?/, ''));
     return (
-      <blockquote className="border border-slate-200 bg-slate-50/80 px-4 py-3 text-sm leading-7 text-slate-600">
+      <blockquote className="border border-slate-200 bg-slate-50/80 px-4 py-3 text-sm leading-7 text-slate-600 dark:border-slate-700/80 dark:bg-slate-800/50 dark:text-slate-300">
         {quoteLines.map((line, i) => (
           <Fragment key={i}>
             {i > 0 ? <br /> : null}
@@ -182,7 +184,7 @@ export function MarkdownBlock({ content }: MarkdownBlockProps): ReactElement {
   // Unordered list
   if (lines.every((line) => /^[-*+]\s+/.test(line.trim()))) {
     return (
-      <ul className="list-disc space-y-1.5 pl-5 text-[15px] leading-7 text-slate-700 sm:text-base">
+      <ul className="list-disc space-y-1.5 pl-5 text-[15px] leading-7 text-slate-700 sm:text-base dark:text-slate-300">
         {lines.map((line, i) => (
           <li key={i}>{renderInline(line.trim().replace(/^[-*+]\s+/, ''))}</li>
         ))}
@@ -193,7 +195,7 @@ export function MarkdownBlock({ content }: MarkdownBlockProps): ReactElement {
   // Ordered list
   if (lines.every((line) => /^\d+\.\s+/.test(line.trim()))) {
     return (
-      <ol className="list-decimal space-y-1.5 pl-5 text-[15px] leading-7 text-slate-700 sm:text-base">
+      <ol className="list-decimal space-y-1.5 pl-5 text-[15px] leading-7 text-slate-700 sm:text-base dark:text-slate-300">
         {lines.map((line, i) => (
           <li key={i}>{renderInline(line.trim().replace(/^\d+\.\s+/, ''))}</li>
         ))}

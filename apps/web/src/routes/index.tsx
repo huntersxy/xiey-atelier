@@ -79,16 +79,20 @@ function HomePage(): ReactElement {
     return (
       <section className="geek-panel hud-corners relative p-8">
         <CornerMarks />
-        <p className="font-mono text-xs uppercase tracking-widest text-[#b54569]">API OFFLINE</p>
-        <h1 className="mt-2 text-2xl font-bold text-slate-900">暂未连接到 Hono 后端</h1>
-        <p className="mt-2 text-sm text-slate-600">{state.message}</p>
-        <p className="mt-4 font-mono text-xs text-slate-500">
+        <p className="font-mono text-xs uppercase tracking-widest text-[#b54569] dark:text-[#f093ae]">
+          API OFFLINE
+        </p>
+        <h1 className="mt-2 text-2xl font-bold text-slate-900 dark:text-slate-100">
+          暂未连接到 Hono 后端
+        </h1>
+        <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">{state.message}</p>
+        <p className="mt-4 font-mono text-xs text-slate-500 dark:text-slate-400">
           请在项目根目录执行{' '}
-          <code className="border border-slate-300 bg-slate-50 px-1.5 py-0.5 text-slate-900">
+          <code className="border border-slate-300 bg-slate-50 px-1.5 py-0.5 text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100">
             bun run dev
           </code>{' '}
           或双击{' '}
-          <code className="border border-slate-300 bg-slate-50 px-1.5 py-0.5 text-slate-900">
+          <code className="border border-slate-300 bg-slate-50 px-1.5 py-0.5 text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100">
             start.bat
           </code>
           。
@@ -152,14 +156,16 @@ function HomePage(): ReactElement {
         >
           <div className="space-y-6">
             <div className="space-y-4">
-              <h1 className="text-4xl font-bold tracking-tight leading-tight text-slate-900 sm:text-5xl xl:text-6xl">
+              <h1 className="text-4xl font-bold tracking-tight leading-tight text-slate-900 sm:text-5xl xl:text-6xl dark:text-slate-100">
                 <span className="pencil-mark-pink px-1">{feed.profile.siteName}</span>
               </h1>
-              <p className="max-w-xl text-base leading-7 text-slate-700 sm:text-lg sm:leading-8">
+              <p className="max-w-xl text-base leading-7 text-slate-700 sm:text-lg sm:leading-8 dark:text-slate-300">
                 {feed.profile.tagline}
               </p>
-              <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm text-slate-600">
-                <span className="font-semibold text-slate-800">{feed.profile.authorName}</span>
+              <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm text-slate-600 dark:text-slate-400">
+                <span className="font-semibold text-slate-800 dark:text-slate-200">
+                  {feed.profile.authorName}
+                </span>
                 <span>{feed.profile.role}</span>
               </div>
             </div>
@@ -167,38 +173,40 @@ function HomePage(): ReactElement {
               {quickStats.map((stat) => (
                 <a key={stat.href} href={stat.href} className="geek-card group/stat block p-3">
                   <div className="flex items-center justify-between">
-                    <span className="font-mono text-[10px] text-slate-400">CH.{stat.code}</span>
+                    <span className="font-mono text-[10px] text-slate-400 dark:text-slate-500">
+                      CH.{stat.code}
+                    </span>
                     <span
                       className={`h-1.5 w-4 rounded-full transition-all duration-300 group-hover/stat:w-7 ${stat.barClass}`}
                     />
                   </div>
-                  <p className="mt-2 font-mono text-2xl font-bold tabular-nums text-slate-900 transition-transform duration-200 group-hover/stat:translate-x-0.5">
+                  <p className="mt-2 font-mono text-2xl font-bold tabular-nums text-slate-900 transition-transform duration-200 group-hover/stat:translate-x-0.5 dark:text-slate-100">
                     {String(stat.count).padStart(2, '0')}
                   </p>
-                  <p className="mt-0.5 text-sm text-slate-700 group-hover/stat:text-slate-900">
+                  <p className="mt-0.5 text-sm text-slate-700 group-hover/stat:text-slate-900 dark:text-slate-400 dark:group-hover/stat:text-slate-100">
                     {stat.label}
                   </p>
                 </a>
               ))}
             </div>
-            <div className="flex flex-wrap items-center gap-2 font-mono text-xs text-slate-500">
+            <div className="flex flex-wrap items-center gap-2 font-mono text-xs text-slate-500 dark:text-slate-400">
               <span className="h-2 w-2 rounded-full bg-[#59b285]" />
               {feed.profile.location}
-              <span className="text-slate-400">/</span> ONLINE
+              <span className="text-slate-400 dark:text-slate-600">/</span> ONLINE
             </div>
           </div>
           {feed.profile.display.heroImageUrl !== '' ? (
             <div className="animate-sketch-float relative mx-auto w-full max-w-md lg:max-w-none">
               <WashiTape tone="amber" className="absolute -top-2.5 right-6 z-10 rotate-3" />
-              <div className="border border-slate-300 bg-white p-3 shadow-[6px_6px_0_0_#e2e8f0] transition-transform duration-300 hover:-rotate-1 hover:shadow-[8px_8px_0_0_#d5dce7]">
-                <div className="overflow-hidden border border-slate-200 bg-white">
+              <div className="border border-slate-300 bg-white p-3 shadow-[6px_6px_0_0_#e2e8f0] transition-transform duration-300 hover:-rotate-1 hover:shadow-[8px_8px_0_0_#d5dce7] dark:border-slate-700/90 dark:bg-[#19212f] dark:shadow-[6px_6px_0_0_rgba(5,8,14,0.72)] dark:hover:shadow-[8px_8px_0_0_rgba(5,8,14,0.88)]">
+                <div className="overflow-hidden border border-slate-200 bg-white dark:border-slate-700/80 dark:bg-[#dce2ec]">
                   <img
                     src={resolveMediaUrl(feed.profile.display.heroImageUrl)}
                     alt={feed.profile.siteName}
-                    className="sketch-blend aspect-[4/3] w-full object-cover transition-transform duration-500 hover:scale-[1.03]"
+                    className="sketch-blend aspect-[4/3] w-full object-cover transition-transform duration-500 hover:scale-[1.03] dark:brightness-[0.92] dark:contrast-[1.03]"
                   />
                 </div>
-                <div className="mt-2.5 flex items-center justify-between font-mono text-[10px] tracking-wider text-slate-400">
+                <div className="mt-2.5 flex items-center justify-between font-mono text-[10px] tracking-wider text-slate-400 dark:text-slate-500">
                   <span>FIG.00 // {feed.profile.siteName}</span>
                   <span>{feed.profile.location}</span>
                 </div>

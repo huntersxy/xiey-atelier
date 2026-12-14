@@ -1,6 +1,7 @@
 import { DEFAULT_SITE_NAME, siteProfileSchema, type SiteProfile } from '@xiey/shared';
 import { ProfileContext } from '@/lib/profile';
 import { apiClient, resolveMediaUrl } from '@/lib/api';
+import { useTheme } from '@/lib/themeContext';
 import { Link, useLocation, useRouterState } from '@tanstack/react-router';
 import { type ReactElement, type ReactNode, useEffect, useState } from 'react';
 
@@ -28,6 +29,7 @@ interface AppShellProps {
 export function AppShell({ children }: AppShellProps): ReactElement {
   const pathname = useLocation({ select: (location) => location.pathname });
   const isRouteLoading = useRouterState({ select: (state) => state.isLoading });
+  const { theme, toggleTheme } = useTheme();
   const [activeSections, setActiveSections] = useState<readonly SectionId[]>([]);
 
   const [profile, update] = useState<SiteProfile | null>(null);
@@ -104,7 +106,7 @@ export function AppShell({ children }: AppShellProps): ReactElement {
         <link rel="icon" href={resolveMediaUrl(display.logoUrl)} />
       ) : null}
       <div className="flex min-h-screen flex-col wrap-anywhere">
-        <header className="vt-header sticky top-0 z-30 border-b border-slate-300/80 bg-white/90 shadow-[0_3px_0_0_rgba(226,232,240,0.85)] backdrop-blur-md">
+        <header className="vt-header sticky top-0 z-30 border-b border-slate-300/80 bg-white/90 shadow-[0_3px_0_0_rgba(226,232,240,0.85)] backdrop-blur-md dark:border-slate-800/90 dark:bg-[#111620]/90 dark:shadow-[0_3px_0_0_rgba(5,7,11,0.75)]">
           <div
             aria-hidden="true"
             className={`pointer-events-none absolute inset-x-0 top-0 h-[2px] overflow-hidden transition-opacity duration-200 ${
@@ -118,12 +120,12 @@ export function AppShell({ children }: AppShellProps): ReactElement {
             />
           </div>
 
-          <div className="mx-auto flex w-full max-w-[1720px] flex-col items-start gap-2 md:flex-row md:items-center md:justify-between px-5 py-3.5 sm:px-8 lg:px-10 2xl:px-14">
+          <div className="mx-auto flex w-full max-w-[1720px] flex-col items-start gap-2 px-5 py-3.5 sm:px-8 md:flex-row md:items-center md:justify-between lg:px-10 2xl:px-14">
             <Link
               to="/"
-              className="group flex min-w-0 max-w-full items-center gap-2.5 text-slate-900 transition-colors"
+              className="group flex min-w-0 max-w-full items-center gap-2.5 text-slate-900 transition-colors dark:text-slate-100"
             >
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden border border-slate-800 bg-white font-mono text-xs font-bold text-slate-900 shadow-[2px_2px_0_0_#cbd5e1] transition-transform duration-200 group-hover:-translate-x-0.5 group-hover:-translate-y-0.5 group-hover:-rotate-3">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden border border-slate-800 bg-white font-mono text-xs font-bold text-slate-900 shadow-[2px_2px_0_0_#cbd5e1] transition-transform duration-200 group-hover:-translate-x-0.5 group-hover:-translate-y-0.5 group-hover:-rotate-3 dark:border-slate-500 dark:bg-slate-800 dark:text-slate-100 dark:shadow-[2px_2px_0_0_#070a0f]">
                 {display?.logoUrl !== undefined && display.logoUrl.length > 0 ? (
                   <img
                     src={resolveMediaUrl(display.logoUrl)}
@@ -135,11 +137,11 @@ export function AppShell({ children }: AppShellProps): ReactElement {
                 )}
               </span>
               <span className="flex min-w-0 flex-col leading-tight">
-                <span className="truncate font-mono text-base font-semibold tracking-tight text-slate-900">
+                <span className="truncate font-mono text-base font-semibold tracking-tight text-slate-900 dark:text-slate-100">
                   {siteName}
                 </span>
                 {display?.headerNote && (
-                  <span className="mt-0.5 truncate font-mono text-[10px] tracking-widest text-slate-400">
+                  <span className="mt-0.5 truncate font-mono text-[10px] tracking-widest text-slate-400 dark:text-slate-500">
                     {display.headerNote}
                   </span>
                 )}
@@ -159,8 +161,8 @@ export function AppShell({ children }: AppShellProps): ReactElement {
                     hash={item.hash}
                     className={
                       isActive
-                        ? 'geek-btn flex items-center gap-1.5 rounded-sm border border-slate-800 bg-white px-1 sm:px-2.5 py-1.5 text-xs font-semibold text-slate-950 shadow-[2px_2px_0_0_#cbd5e1] sm:text-sm'
-                        : 'geek-btn flex items-center gap-1.5 rounded-sm border border-transparent px-1 sm:px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:border-slate-300 hover:bg-white hover:text-slate-950 hover:shadow-[2px_2px_0_0_#e2e8f0] sm:text-sm'
+                        ? 'geek-btn flex items-center gap-1.5 rounded-sm border border-slate-800 bg-white px-1 py-1.5 text-xs font-semibold text-slate-950 shadow-[2px_2px_0_0_#cbd5e1] sm:px-2.5 sm:text-sm dark:border-slate-500 dark:bg-slate-800/90 dark:text-slate-100 dark:shadow-[2px_2px_0_0_#070a0f]'
+                        : 'geek-btn flex items-center gap-1.5 rounded-sm border border-transparent px-1 py-1.5 text-xs font-medium text-slate-600 hover:border-slate-300 hover:bg-white hover:text-slate-950 hover:shadow-[2px_2px_0_0_#e2e8f0] sm:px-2.5 sm:text-sm dark:text-slate-300 dark:hover:border-slate-700 dark:hover:bg-slate-800/80 dark:hover:text-slate-100 dark:hover:shadow-[2px_2px_0_0_#070a0f]'
                     }
                   >
                     <span
@@ -168,19 +170,60 @@ export function AppShell({ children }: AppShellProps): ReactElement {
                         isActive ? 'scale-125' : ''
                       }`}
                     />
-                    <span className="hidden font-mono text-[10px] text-slate-400 md:inline">
+                    <span className="hidden font-mono text-[10px] text-slate-400 md:inline dark:text-slate-500">
                       {item.index}
                     </span>
                     <span>{item.label}</span>
                   </Link>
                 );
               })}
-              <Link
-                to="/admin"
-                className="geek-btn ml-1 flex items-center gap-1.5 rounded-sm border border-dashed border-slate-400 bg-slate-50 px-1 sm:px-2.5 py-1.5 font-mono text-xs text-slate-700 hover:border-slate-900 hover:bg-white hover:text-slate-950"
-              >
-                <span>后台</span>
-              </Link>
+
+              <div className="ml-1 flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={(event) => {
+                    toggleTheme(event);
+                  }}
+                  aria-label={theme === 'dark' ? '切换为日间模式' : '切换为夜间模式'}
+                  title={theme === 'dark' ? '切换为日间模式' : '切换为夜间模式'}
+                  className="geek-btn flex h-8 w-8 shrink-0 items-center justify-center rounded-sm border border-slate-300 bg-white text-slate-700 shadow-[2px_2px_0_0_#e2e8f0] hover:border-slate-900 hover:text-slate-950 dark:border-slate-700 dark:bg-slate-800/90 dark:text-amber-300 dark:shadow-[2px_2px_0_0_#070a0f] dark:hover:border-slate-400 dark:hover:text-amber-200"
+                >
+                  {theme === 'dark' ? (
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.8"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                      className="h-4 w-4"
+                    >
+                      <circle cx="12" cy="12" r="4.2" />
+                      <path d="M12 2.5v2.2M12 19.3v2.2M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6" />
+                    </svg>
+                  ) : (
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.8"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                      className="h-4 w-4"
+                    >
+                      <path d="M20.2 14.5A8.2 8.2 0 0 1 9.5 3.8a8.2 8.2 0 1 0 10.7 10.7Z" />
+                    </svg>
+                  )}
+                </button>
+                <Link
+                  to="/admin"
+                  className="geek-btn flex items-center gap-1.5 whitespace-nowrap rounded-sm border border-dashed border-slate-400 bg-slate-50 px-2 py-1.5 font-mono text-xs text-slate-700 hover:border-slate-900 hover:bg-white hover:text-slate-950 sm:px-2.5 dark:border-slate-600 dark:bg-slate-900/80 dark:text-slate-300 dark:hover:border-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
+                >
+                  <span>后台</span>
+                </Link>
+              </div>
             </nav>
           </div>
         </header>
@@ -189,8 +232,8 @@ export function AppShell({ children }: AppShellProps): ReactElement {
           {children}
         </main>
 
-        <footer className="vt-footer border-t border-slate-300/80 bg-white/80 py-7">
-          <div className="mx-auto flex w-full max-w-[1720px] flex-col items-start justify-between gap-2 px-5 font-mono text-xs text-slate-500 sm:flex-row sm:items-center sm:px-8 lg:px-10 2xl:px-14">
+        <footer className="vt-footer border-t border-slate-300/80 bg-white/80 py-7 dark:border-slate-800/90 dark:bg-[#111620]/80">
+          <div className="mx-auto flex w-full max-w-[1720px] flex-col items-start justify-between gap-2 px-5 font-mono text-xs text-slate-500 sm:flex-row sm:items-center sm:px-8 lg:px-10 2xl:px-14 dark:text-slate-400">
             <span>
               {siteName}
               {display?.footerNote && ' // ' + display.footerNote}

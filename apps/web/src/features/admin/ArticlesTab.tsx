@@ -557,10 +557,10 @@ export function ArticlesTab({
   if (workspaceMode === 'list') {
     return (
       <div className="geek-panel overflow-hidden">
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 px-6 py-4">
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 px-6 py-4 dark:border-slate-800">
           <div className="flex flex-wrap items-baseline gap-3">
-            <h2 className="text-lg font-bold text-slate-900">文章管理</h2>
-            <span className="font-mono text-xs tabular-nums text-slate-500">
+            <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">文章管理</h2>
+            <span className="font-mono text-xs tabular-nums text-slate-500 dark:text-slate-400">
               共 {articles.length} 篇
               {filteredArticles.length !== articles.length
                 ? ` · 筛选显示 ${String(filteredArticles.length)} 篇`
@@ -569,7 +569,7 @@ export function ArticlesTab({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <label className="geek-btn cursor-pointer whitespace-nowrap border border-slate-300 bg-white px-3 py-1.5 font-mono text-xs text-slate-700 hover:border-slate-900 hover:text-slate-950">
+            <label className="geek-btn cursor-pointer whitespace-nowrap border border-slate-300 bg-white px-3 py-1.5 font-mono text-xs text-slate-700 hover:border-slate-900 hover:text-slate-950 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-200 dark:hover:border-slate-400 dark:hover:text-white">
               导入 Markdown
               <input
                 type="file"
@@ -583,14 +583,14 @@ export function ArticlesTab({
             <button
               type="button"
               onClick={openNewArticle}
-              className="geek-btn whitespace-nowrap border border-slate-900 bg-slate-900 px-4 py-1.5 font-mono text-xs font-medium text-white shadow-[2px_2px_0_0_#cbd5e1] hover:bg-slate-800"
+              className="geek-btn whitespace-nowrap border border-slate-900 bg-slate-900 px-4 py-1.5 font-mono text-xs font-medium text-white shadow-[2px_2px_0_0_#cbd5e1] hover:bg-slate-800 dark:border-slate-200 dark:bg-slate-100 dark:text-slate-950 dark:shadow-[2px_2px_0_0_#090d14] dark:hover:bg-white"
             >
               + 写新文章
             </button>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3 border-b border-slate-200 bg-slate-50/70 px-6 py-3">
+        <div className="flex flex-wrap items-center gap-3 border-b border-slate-200 bg-slate-50/70 px-6 py-3 dark:border-slate-800 dark:bg-slate-900/60">
           <input
             type="search"
             value={searchQuery}
@@ -598,7 +598,7 @@ export function ArticlesTab({
               setSearchQuery(e.target.value);
             }}
             placeholder="搜索标题、正文路径、分类或标签..."
-            className="min-w-[220px] flex-1 border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 outline-none focus:border-slate-900"
+            className="min-w-[220px] flex-1 border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 outline-none focus:border-slate-900 dark:border-slate-700 dark:bg-[#0f141d] dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-slate-400"
           />
 
           <select
@@ -607,7 +607,7 @@ export function ArticlesTab({
             onChange={(e) => {
               setCategoryFilter(e.target.value);
             }}
-            className="border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-700 outline-none focus:border-slate-900"
+            className="border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-700 outline-none focus:border-slate-900 dark:border-slate-700 dark:bg-[#0f141d] dark:text-slate-200 dark:focus:border-slate-400"
           >
             <option value="ALL">全部分类</option>
             {allCategories.map((category) => (
@@ -617,7 +617,7 @@ export function ArticlesTab({
             ))}
           </select>
 
-          <div className="flex items-center border border-slate-300 bg-white p-0.5 text-xs">
+          <div className="flex items-center border border-slate-300 bg-white p-0.5 text-xs dark:border-slate-700 dark:bg-[#0f141d]">
             <button
               type="button"
               onClick={() => {
@@ -625,8 +625,8 @@ export function ArticlesTab({
               }}
               className={`whitespace-nowrap px-2.5 py-1 transition-colors ${
                 !featuredOnly
-                  ? 'bg-slate-900 font-medium text-white'
-                  : 'text-slate-600 hover:text-slate-950'
+                  ? 'bg-slate-900 font-medium text-white dark:bg-slate-100 dark:text-slate-950'
+                  : 'text-slate-600 hover:text-slate-950 dark:text-slate-400 dark:hover:text-slate-100'
               }`}
             >
               全部
@@ -638,8 +638,8 @@ export function ArticlesTab({
               }}
               className={`whitespace-nowrap px-2.5 py-1 transition-colors ${
                 featuredOnly
-                  ? 'bg-slate-900 font-medium text-white'
-                  : 'text-slate-600 hover:text-slate-950'
+                  ? 'bg-slate-900 font-medium text-white dark:bg-slate-100 dark:text-slate-950'
+                  : 'text-slate-600 hover:text-slate-950 dark:text-slate-400 dark:hover:text-slate-100'
               }`}
             >
               仅精选
@@ -649,7 +649,7 @@ export function ArticlesTab({
 
         {filteredArticles.length === 0 ? (
           <div className="flex flex-col items-center justify-center gap-3 px-6 py-16 text-center">
-            <p className="text-sm text-slate-600">
+            <p className="text-sm text-slate-600 dark:text-slate-400">
               {articles.length === 0
                 ? '还没有文章，点击右上角开始写作或直接导入本地 .md 文件。'
                 : '没有符合当前筛选条件的文章。'}
@@ -658,7 +658,7 @@ export function ArticlesTab({
               <button
                 type="button"
                 onClick={openNewArticle}
-                className="geek-btn border border-slate-900 bg-slate-900 px-4 py-2 font-mono text-xs text-white hover:bg-slate-800"
+                className="geek-btn border border-slate-900 bg-slate-900 px-4 py-2 font-mono text-xs text-white hover:bg-slate-800 dark:border-slate-200 dark:bg-slate-100 dark:text-slate-950 dark:hover:bg-white"
               >
                 写第一篇文章
               </button>
@@ -670,20 +670,20 @@ export function ArticlesTab({
                   setCategoryFilter('ALL');
                   setFeaturedOnly(false);
                 }}
-                className="border border-slate-300 bg-white px-3 py-1.5 font-mono text-xs text-slate-700 hover:border-slate-900"
+                className="border border-slate-300 bg-white px-3 py-1.5 font-mono text-xs text-slate-700 hover:border-slate-900 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-200 dark:hover:border-slate-400"
               >
                 清除筛选条件
               </button>
             )}
           </div>
         ) : (
-          <div className="divide-y divide-slate-200">
+          <div className="divide-y divide-slate-200 dark:divide-slate-800">
             {filteredArticles.map((article) => {
               const isConfirmingDelete = confirmDeleteId === article.id;
               return (
                 <div
                   key={article.id}
-                  className="group flex flex-col gap-3 bg-white px-6 py-4 transition-colors hover:bg-slate-50/80 sm:flex-row sm:items-center sm:justify-between"
+                  className="group flex flex-col gap-3 bg-white px-6 py-4 transition-colors hover:bg-slate-50/80 sm:flex-row sm:items-center sm:justify-between dark:bg-[#131822] dark:hover:bg-slate-800/45"
                 >
                   <button
                     type="button"
@@ -693,18 +693,20 @@ export function ArticlesTab({
                     className="min-w-0 flex-1 space-y-1.5 text-left"
                   >
                     <div className="flex items-baseline gap-2">
-                      <span className="truncate text-[15px] font-semibold text-slate-900 group-hover:text-[#b54569]">
+                      <span className="truncate text-[15px] font-semibold text-slate-900 group-hover:text-[#b54569] dark:text-slate-100 dark:group-hover:text-[#f29bb5]">
                         {article.title}
                       </span>
                       {article.featured ? (
-                        <span className="shrink-0 font-mono text-xs font-medium text-[#b54569]">
+                        <span className="shrink-0 font-mono text-xs font-medium text-[#b54569] dark:text-[#f29bb5]">
                           ★ 精选
                         </span>
                       ) : null}
                     </div>
-                    <p className="line-clamp-1 text-xs text-slate-500">{article.excerpt}</p>
-                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[11px] tabular-nums text-slate-500">
-                      <span className="text-slate-700">{article.category}</span>
+                    <p className="line-clamp-1 text-xs text-slate-500 dark:text-slate-400">
+                      {article.excerpt}
+                    </p>
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[11px] tabular-nums text-slate-500 dark:text-slate-400">
+                      <span className="text-slate-700 dark:text-slate-300">{article.category}</span>
                       <span aria-hidden="true">·</span>
                       <span>{article.publishedAt}</span>
                       <span aria-hidden="true">·</span>
@@ -712,11 +714,11 @@ export function ArticlesTab({
                       <span aria-hidden="true">·</span>
                       <span>{article.sections.length} 章节</span>
                       <span aria-hidden="true">·</span>
-                      <span className="text-slate-400">/{article.slug}</span>
+                      <span className="text-slate-400 dark:text-slate-500">/{article.slug}</span>
                       {article.tags.length > 0 ? (
                         <>
                           <span aria-hidden="true">·</span>
-                          <span className="text-slate-500">
+                          <span className="text-slate-500 dark:text-slate-400">
                             {article.tags.map((tag) => `#${tag}`).join(' ')}
                           </span>
                         </>
@@ -728,7 +730,7 @@ export function ArticlesTab({
                     <Link
                       to="/articles/$slug"
                       params={{ slug: article.slug }}
-                      className="whitespace-nowrap border border-slate-200 bg-white px-2.5 py-1 font-mono text-xs text-slate-600 hover:border-slate-900 hover:text-slate-950"
+                      className="whitespace-nowrap border border-slate-200 bg-white px-2.5 py-1 font-mono text-xs text-slate-600 hover:border-slate-900 hover:text-slate-950 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-300 dark:hover:border-slate-400 dark:hover:text-white"
                     >
                       查看
                     </Link>
@@ -737,7 +739,7 @@ export function ArticlesTab({
                       onClick={() => {
                         openEditArticle(article);
                       }}
-                      className="whitespace-nowrap border border-slate-300 bg-white px-3 py-1 font-mono text-xs text-slate-800 hover:border-slate-900 hover:bg-slate-900 hover:text-white"
+                      className="whitespace-nowrap border border-slate-300 bg-white px-3 py-1 font-mono text-xs text-slate-800 hover:border-slate-900 hover:bg-slate-900 hover:text-white dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:hover:border-slate-200 dark:hover:bg-slate-100 dark:hover:text-slate-950"
                     >
                       编辑
                     </button>
@@ -757,7 +759,7 @@ export function ArticlesTab({
                           onClick={() => {
                             setConfirmDeleteId(null);
                           }}
-                          className="whitespace-nowrap border border-slate-300 bg-white px-2 py-1 font-mono text-xs text-slate-600 hover:border-slate-900"
+                          className="whitespace-nowrap border border-slate-300 bg-white px-2 py-1 font-mono text-xs text-slate-600 hover:border-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:border-slate-400"
                         >
                           取消
                         </button>
@@ -768,7 +770,7 @@ export function ArticlesTab({
                         onClick={() => {
                           setConfirmDeleteId(article.id);
                         }}
-                        className="whitespace-nowrap border border-slate-200 bg-white px-2.5 py-1 font-mono text-xs text-[#a53b5d] hover:border-[#ea7c9c] hover:bg-[#fdecf1]"
+                        className="whitespace-nowrap border border-slate-200 bg-white px-2.5 py-1 font-mono text-xs text-[#a53b5d] hover:border-[#ea7c9c] hover:bg-[#fdecf1] dark:border-[#ea7c9c]/40 dark:bg-slate-900/80 dark:text-[#f29bb5] dark:hover:border-[#ea7c9c] dark:hover:bg-[#ea7c9c]/15"
                       >
                         删除
                       </button>
@@ -786,22 +788,24 @@ export function ArticlesTab({
   return (
     <form onSubmit={handleFormSubmit} className="geek-panel overflow-x-clip">
       {/* Sticky Workspace Header (Ghost / Halo / Notion inspired) */}
-      <div className="sticky top-[57px] z-20 flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white/95 px-5 py-3 backdrop-blur-sm">
+      <div className="sticky top-[57px] z-20 flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white/95 px-5 py-3 backdrop-blur-sm dark:border-slate-800 dark:bg-[#131822]/95">
         <div className="flex min-w-0 items-center gap-3">
           <button
             type="button"
             onClick={requestBackToList}
-            className="whitespace-nowrap border border-slate-300 bg-white px-3 py-1.5 font-mono text-xs text-slate-700 hover:border-slate-900 hover:text-slate-950"
+            className="whitespace-nowrap border border-slate-300 bg-white px-3 py-1.5 font-mono text-xs text-slate-700 hover:border-slate-900 hover:text-slate-950 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-200 dark:hover:border-slate-400 dark:hover:text-white"
           >
             ← 文章列表
           </button>
 
-          <div className="hidden items-center gap-2 font-mono text-xs tabular-nums text-slate-500 sm:flex">
-            <span className="text-slate-800">{editingId === null ? '新建文章' : '编辑文章'}</span>
+          <div className="hidden items-center gap-2 font-mono text-xs tabular-nums text-slate-500 sm:flex dark:text-slate-400">
+            <span className="text-slate-800 dark:text-slate-200">
+              {editingId === null ? '新建文章' : '编辑文章'}
+            </span>
             {isDirty ? (
               <>
                 <span aria-hidden="true">·</span>
-                <span className="font-medium text-amber-700">未保存</span>
+                <span className="font-medium text-amber-700 dark:text-amber-300">未保存</span>
               </>
             ) : null}
             <span aria-hidden="true">·</span>
@@ -814,7 +818,7 @@ export function ArticlesTab({
         </div>
 
         {/* View Mode Segmented Switcher */}
-        <div className="flex items-center border border-slate-300 bg-slate-50 p-0.5 text-xs">
+        <div className="flex items-center border border-slate-300 bg-slate-50 p-0.5 text-xs dark:border-slate-700 dark:bg-[#0f141d]">
           {(
             [
               { id: 'write', label: '写作' },
@@ -830,8 +834,8 @@ export function ArticlesTab({
               }}
               className={`whitespace-nowrap px-3 py-1 transition-colors ${
                 paneMode === mode.id
-                  ? 'bg-slate-900 font-medium text-white'
-                  : 'text-slate-600 hover:text-slate-950'
+                  ? 'bg-slate-900 font-medium text-white dark:bg-slate-100 dark:text-slate-950'
+                  : 'text-slate-600 hover:text-slate-950 dark:text-slate-400 dark:hover:text-slate-100'
               }`}
             >
               {mode.label}
@@ -840,7 +844,7 @@ export function ArticlesTab({
         </div>
 
         <div className="flex items-center gap-2">
-          <label className="hidden cursor-pointer whitespace-nowrap border border-slate-300 bg-white px-2.5 py-1.5 font-mono text-xs text-slate-700 hover:border-slate-900 sm:inline-block">
+          <label className="hidden cursor-pointer whitespace-nowrap border border-slate-300 bg-white px-2.5 py-1.5 font-mono text-xs text-slate-700 hover:border-slate-900 sm:inline-block dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-200 dark:hover:border-slate-400 dark:hover:text-white">
             导入 .md
             <input
               type="file"
@@ -854,7 +858,7 @@ export function ArticlesTab({
           <button
             type="button"
             onClick={handleExportMarkdown}
-            className="hidden whitespace-nowrap border border-slate-300 bg-white px-2.5 py-1.5 font-mono text-xs text-slate-700 hover:border-slate-900 md:inline-block"
+            className="hidden whitespace-nowrap border border-slate-300 bg-white px-2.5 py-1.5 font-mono text-xs text-slate-700 hover:border-slate-900 md:inline-block dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-200 dark:hover:border-slate-400 dark:hover:text-white"
           >
             导出 .md
           </button>
@@ -865,8 +869,8 @@ export function ArticlesTab({
             }}
             className={`whitespace-nowrap border px-3 py-1.5 font-mono text-xs transition-colors ${
               settingsOpen
-                ? 'border-slate-900 bg-slate-100 font-medium text-slate-950'
-                : 'border-slate-300 bg-white text-slate-700 hover:border-slate-900 hover:text-slate-950'
+                ? 'border-slate-900 bg-slate-100 font-medium text-slate-950 dark:border-slate-300 dark:bg-slate-700 dark:text-white'
+                : 'border-slate-300 bg-white text-slate-700 hover:border-slate-900 hover:text-slate-950 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-200 dark:hover:border-slate-400 dark:hover:text-white'
             }`}
           >
             {settingsOpen ? '收起设置' : '文章设置'}
@@ -874,7 +878,7 @@ export function ArticlesTab({
           <button
             type="submit"
             disabled={saving}
-            className="geek-btn whitespace-nowrap border border-slate-900 bg-slate-900 px-4 py-1.5 font-mono text-xs font-medium text-white shadow-[2px_2px_0_0_#cbd5e1] hover:bg-slate-800 disabled:opacity-60"
+            className="geek-btn whitespace-nowrap border border-slate-900 bg-slate-900 px-4 py-1.5 font-mono text-xs font-medium text-white shadow-[2px_2px_0_0_#cbd5e1] hover:bg-slate-800 disabled:opacity-60 dark:border-slate-200 dark:bg-slate-100 dark:text-slate-950 dark:shadow-[2px_2px_0_0_#090d14] dark:hover:bg-white"
           >
             {saving ? '保存中...' : editingId === null ? '发布文章' : '保存修改'}
           </button>
@@ -882,7 +886,7 @@ export function ArticlesTab({
       </div>
 
       {confirmLeaveEditor ? (
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-amber-200 bg-amber-50 px-5 py-2.5 text-xs text-amber-900">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-amber-200 bg-amber-50 px-5 py-2.5 text-xs text-amber-900 dark:border-amber-700/50 dark:bg-amber-950/50 dark:text-amber-200">
           <span>当前文章有尚未保存的更改，确定放弃并返回文章列表吗？</span>
           <div className="flex items-center gap-2">
             <button
@@ -890,7 +894,7 @@ export function ArticlesTab({
               onClick={() => {
                 setConfirmLeaveEditor(false);
               }}
-              className="whitespace-nowrap border border-amber-300 bg-white px-2.5 py-1 font-mono text-xs text-amber-900 hover:border-amber-600"
+              className="whitespace-nowrap border border-amber-300 bg-white px-2.5 py-1 font-mono text-xs text-amber-900 hover:border-amber-600 dark:border-amber-600/60 dark:bg-slate-900 dark:text-amber-200 dark:hover:border-amber-400"
             >
               继续编辑
             </button>
@@ -901,7 +905,7 @@ export function ArticlesTab({
                 setIsDirty(false);
                 setWorkspaceMode('list');
               }}
-              className="whitespace-nowrap border border-amber-800 bg-amber-800 px-2.5 py-1 font-mono text-xs text-white hover:bg-amber-900"
+              className="whitespace-nowrap border border-amber-800 bg-amber-800 px-2.5 py-1 font-mono text-xs text-white hover:bg-amber-900 dark:border-amber-400 dark:bg-amber-500 dark:text-slate-950 dark:hover:bg-amber-400"
             >
               放弃并返回
             </button>
@@ -911,9 +915,9 @@ export function ArticlesTab({
 
       {/* Main Writing Workspace + Full-Height Slide-Over Settings Drawer */}
       <div className="relative">
-        <div className="min-w-0 bg-white">
+        <div className="min-w-0 bg-white dark:bg-[#131822]">
           {/* Notion / Ghost-style Clean Title Area */}
-          <div className="border-b border-slate-200 px-6 py-5">
+          <div className="border-b border-slate-200 px-6 py-5 dark:border-slate-800">
             <input
               type="text"
               required
@@ -923,11 +927,13 @@ export function ArticlesTab({
                 updateDraft((prev) => ({ ...prev, title: e.target.value }));
               }}
               placeholder="输入文章标题..."
-              className="w-full bg-transparent text-2xl font-bold tracking-tight text-slate-900 placeholder:text-slate-300 focus:outline-none sm:text-3xl"
+              className="w-full bg-transparent text-2xl font-bold tracking-tight text-slate-900 placeholder:text-slate-300 focus:outline-none sm:text-3xl dark:text-slate-100 dark:placeholder:text-slate-600"
             />
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono text-xs text-slate-500">
-                <span className="font-medium text-slate-700">{draft.category || '未分类'}</span>
+              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono text-xs text-slate-500 dark:text-slate-400">
+                <span className="font-medium text-slate-700 dark:text-slate-300">
+                  {draft.category || '未分类'}
+                </span>
                 <span aria-hidden="true">·</span>
                 <span className="tabular-nums">{draft.publishedAt}</span>
                 <span aria-hidden="true">·</span>
@@ -941,7 +947,7 @@ export function ArticlesTab({
                 {draft.featured ? (
                   <>
                     <span aria-hidden="true">·</span>
-                    <span className="font-medium text-[#b54569]">★ 精选</span>
+                    <span className="font-medium text-[#b54569] dark:text-[#f29bb5]">★ 精选</span>
                   </>
                 ) : null}
               </div>
@@ -957,15 +963,15 @@ export function ArticlesTab({
                 }}
                 className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap border px-2.5 py-1 font-mono text-xs transition-colors ${
                   settingsOpen
-                    ? 'border-slate-900 bg-slate-900 text-white'
-                    : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-900 hover:bg-white hover:text-slate-950'
+                    ? 'border-slate-900 bg-slate-900 text-white dark:border-slate-200 dark:bg-slate-100 dark:text-slate-950'
+                    : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-900 hover:bg-white hover:text-slate-950 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-200 dark:hover:border-slate-400 dark:hover:bg-slate-800 dark:hover:text-white'
                 }`}
               >
                 <span>{settingsOpen ? '收起摘要与属性' : '编辑摘要与属性'}</span>
               </button>
             </div>
             {draft.excerpt.trim() !== '' ? (
-              <p className="mt-2 line-clamp-1 text-xs text-slate-500">
+              <p className="mt-2 line-clamp-1 text-xs text-slate-500 dark:text-slate-400">
                 摘要：{draft.excerpt.trim()}
               </p>
             ) : null}
@@ -973,7 +979,7 @@ export function ArticlesTab({
 
           {/* Practical Markdown Formatting Bar */}
           {paneMode !== 'preview' ? (
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-50/70 px-5 py-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-50/70 px-5 py-2 dark:border-slate-800 dark:bg-slate-900/70">
               <div className="flex flex-wrap items-center gap-1">
                 <button
                   type="button"
@@ -981,7 +987,7 @@ export function ArticlesTab({
                     insertMarkdownSnippet('## ', '\n\n', '新章节标题', true);
                   }}
                   title="插入二级标题（自动生成文章目录章节）"
-                  className="whitespace-nowrap border border-transparent px-2 py-1 font-mono text-xs font-semibold text-slate-700 hover:border-slate-300 hover:bg-white hover:text-slate-950"
+                  className="whitespace-nowrap border border-transparent px-2 py-1 font-mono text-xs font-semibold text-slate-700 hover:border-slate-300 hover:bg-white hover:text-slate-950 dark:text-slate-300 dark:hover:border-slate-600 dark:hover:bg-slate-800 dark:hover:text-white"
                 >
                   H2 章节
                 </button>
@@ -990,17 +996,17 @@ export function ArticlesTab({
                   onClick={() => {
                     insertMarkdownSnippet('### ', '\n\n', '小节标题', true);
                   }}
-                  className="whitespace-nowrap border border-transparent px-2 py-1 font-mono text-xs text-slate-700 hover:border-slate-300 hover:bg-white hover:text-slate-950"
+                  className="whitespace-nowrap border border-transparent px-2 py-1 font-mono text-xs text-slate-700 hover:border-slate-300 hover:bg-white hover:text-slate-950 dark:text-slate-300 dark:hover:border-slate-600 dark:hover:bg-slate-800 dark:hover:text-white"
                 >
                   H3
                 </button>
-                <span aria-hidden="true" className="mx-1 h-4 w-px bg-slate-200" />
+                <span aria-hidden="true" className="mx-1 h-4 w-px bg-slate-200 dark:bg-slate-700" />
                 <button
                   type="button"
                   onClick={() => {
                     insertMarkdownSnippet('**', '**', '加粗文字');
                   }}
-                  className="whitespace-nowrap border border-transparent px-2 py-1 text-xs font-bold text-slate-700 hover:border-slate-300 hover:bg-white hover:text-slate-950"
+                  className="whitespace-nowrap border border-transparent px-2 py-1 text-xs font-bold text-slate-700 hover:border-slate-300 hover:bg-white hover:text-slate-950 dark:text-slate-300 dark:hover:border-slate-600 dark:hover:bg-slate-800 dark:hover:text-white"
                 >
                   B
                 </button>
@@ -1009,7 +1015,7 @@ export function ArticlesTab({
                   onClick={() => {
                     insertMarkdownSnippet('*', '*', '斜体文字');
                   }}
-                  className="whitespace-nowrap border border-transparent px-2 py-1 text-xs italic text-slate-700 hover:border-slate-300 hover:bg-white hover:text-slate-950"
+                  className="whitespace-nowrap border border-transparent px-2 py-1 text-xs italic text-slate-700 hover:border-slate-300 hover:bg-white hover:text-slate-950 dark:text-slate-300 dark:hover:border-slate-600 dark:hover:bg-slate-800 dark:hover:text-white"
                 >
                   I
                 </button>
@@ -1018,7 +1024,7 @@ export function ArticlesTab({
                   onClick={() => {
                     insertMarkdownSnippet('`', '`', 'code');
                   }}
-                  className="whitespace-nowrap border border-transparent px-2 py-1 font-mono text-xs text-slate-700 hover:border-slate-300 hover:bg-white hover:text-slate-950"
+                  className="whitespace-nowrap border border-transparent px-2 py-1 font-mono text-xs text-slate-700 hover:border-slate-300 hover:bg-white hover:text-slate-950 dark:text-slate-300 dark:hover:border-slate-600 dark:hover:bg-slate-800 dark:hover:text-white"
                 >
                   行内代码
                 </button>
@@ -1027,7 +1033,7 @@ export function ArticlesTab({
                   onClick={() => {
                     insertMarkdownSnippet('```ts\n', '\n```', '// 在此粘贴代码', true);
                   }}
-                  className="whitespace-nowrap border border-transparent px-2 py-1 font-mono text-xs text-slate-700 hover:border-slate-300 hover:bg-white hover:text-slate-950"
+                  className="whitespace-nowrap border border-transparent px-2 py-1 font-mono text-xs text-slate-700 hover:border-slate-300 hover:bg-white hover:text-slate-950 dark:text-slate-300 dark:hover:border-slate-600 dark:hover:bg-slate-800 dark:hover:text-white"
                 >
                   代码块
                 </button>
@@ -1036,7 +1042,7 @@ export function ArticlesTab({
                   onClick={() => {
                     insertMarkdownSnippet('> ', '', '引用内容', true);
                   }}
-                  className="whitespace-nowrap border border-transparent px-2 py-1 text-xs text-slate-700 hover:border-slate-300 hover:bg-white hover:text-slate-950"
+                  className="whitespace-nowrap border border-transparent px-2 py-1 text-xs text-slate-700 hover:border-slate-300 hover:bg-white hover:text-slate-950 dark:text-slate-300 dark:hover:border-slate-600 dark:hover:bg-slate-800 dark:hover:text-white"
                 >
                   引用
                 </button>
@@ -1045,7 +1051,7 @@ export function ArticlesTab({
                   onClick={() => {
                     insertMarkdownSnippet('- ', '', '列表项', true);
                   }}
-                  className="whitespace-nowrap border border-transparent px-2 py-1 text-xs text-slate-700 hover:border-slate-300 hover:bg-white hover:text-slate-950"
+                  className="whitespace-nowrap border border-transparent px-2 py-1 text-xs text-slate-700 hover:border-slate-300 hover:bg-white hover:text-slate-950 dark:text-slate-300 dark:hover:border-slate-600 dark:hover:bg-slate-800 dark:hover:text-white"
                 >
                   列表
                 </button>
@@ -1054,13 +1060,13 @@ export function ArticlesTab({
                   onClick={() => {
                     insertMarkdownSnippet('[', '](https://)', '链接文字');
                   }}
-                  className="whitespace-nowrap border border-transparent px-2 py-1 text-xs text-slate-700 hover:border-slate-300 hover:bg-white hover:text-slate-950"
+                  className="whitespace-nowrap border border-transparent px-2 py-1 text-xs text-slate-700 hover:border-slate-300 hover:bg-white hover:text-slate-950 dark:text-slate-300 dark:hover:border-slate-600 dark:hover:bg-slate-800 dark:hover:text-white"
                 >
                   链接
                 </button>
-                <span aria-hidden="true" className="mx-1 h-4 w-px bg-slate-200" />
+                <span aria-hidden="true" className="mx-1 h-4 w-px bg-slate-200 dark:bg-slate-700" />
                 <label
-                  className={`cursor-pointer whitespace-nowrap border border-slate-300 bg-white px-2.5 py-1 font-mono text-xs text-slate-700 hover:border-slate-900 hover:text-slate-950 ${
+                  className={`cursor-pointer whitespace-nowrap border border-slate-300 bg-white px-2.5 py-1 font-mono text-xs text-slate-700 hover:border-slate-900 hover:text-slate-950 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-slate-400 dark:hover:text-white ${
                     uploadingImage ? 'pointer-events-none opacity-60' : ''
                   }`}
                 >
@@ -1076,7 +1082,7 @@ export function ArticlesTab({
                   />
                 </label>
               </div>
-              <span className="hidden font-mono text-[11px] text-slate-400 xl:inline">
+              <span className="hidden font-mono text-[11px] text-slate-400 xl:inline dark:text-slate-500">
                 用 ## 标题 自动分章 · 支持粘贴截图上传 · Ctrl+S 保存
               </span>
             </div>
@@ -1086,7 +1092,7 @@ export function ArticlesTab({
           <div
             className={
               paneMode === 'split'
-                ? 'grid min-h-[64vh] divide-y divide-slate-200 lg:grid-cols-2 lg:divide-x lg:divide-y-0'
+                ? 'grid min-h-[64vh] divide-y divide-slate-200 lg:grid-cols-2 lg:divide-x lg:divide-y-0 dark:divide-slate-800'
                 : 'min-h-[64vh]'
             }
           >
@@ -1101,21 +1107,23 @@ export function ArticlesTab({
                   onKeyDown={handleEditorKeyDown}
                   onPaste={handleEditorPaste}
                   placeholder={`像在 Typora / Obsidian / Notion 中一样直接写文章...\n\n空一行自动分段；使用 ## 二级标题 会自动划分右侧目录章节（无需手动填写 section-id）。\n\n## 第一章：起因\n\n支持 **粗体**、*斜体*、\`行内代码\`、代码块、列表、引用，也支持直接粘贴截图上传到本地。`}
-                  className="min-h-[64vh] w-full flex-1 resize-y bg-white px-6 py-5 font-mono text-[14px] leading-7 text-slate-800 placeholder:font-sans placeholder:text-slate-400 focus:outline-none"
+                  className="min-h-[64vh] w-full flex-1 resize-y bg-white px-6 py-5 font-mono text-[14px] leading-7 text-slate-800 placeholder:font-sans placeholder:text-slate-400 focus:outline-none dark:bg-[#0f141d] dark:text-slate-200 dark:placeholder:text-slate-500"
                 />
               </div>
             ) : null}
 
             {paneMode !== 'write' ? (
               <div
-                className={`overflow-y-auto bg-slate-50/35 px-6 py-6 sm:px-8 ${
-                  paneMode === 'preview' ? 'mx-auto max-w-3xl bg-white' : 'max-h-[78vh]'
+                className={`overflow-y-auto bg-slate-50/35 px-6 py-6 sm:px-8 dark:bg-[#131822] ${
+                  paneMode === 'preview'
+                    ? 'mx-auto max-w-3xl bg-white dark:bg-[#131822]'
+                    : 'max-h-[78vh]'
                 }`}
               >
                 {paneMode === 'preview' ? (
-                  <header className="mb-8 space-y-3 border-b border-slate-200 pb-6">
-                    <div className="flex flex-wrap items-center gap-2 font-mono text-xs text-slate-500">
-                      <span className="font-semibold text-slate-800">
+                  <header className="mb-8 space-y-3 border-b border-slate-200 pb-6 dark:border-slate-800">
+                    <div className="flex flex-wrap items-center gap-2 font-mono text-xs text-slate-500 dark:text-slate-400">
+                      <span className="font-semibold text-slate-800 dark:text-slate-200">
                         {draft.category || '随笔'}
                       </span>
                       <span aria-hidden="true">·</span>
@@ -1123,11 +1131,11 @@ export function ArticlesTab({
                       <span aria-hidden="true">·</span>
                       <span>约 {effectiveMinutes} 分钟阅读</span>
                     </div>
-                    <h1 className="text-3xl font-bold tracking-tight text-slate-900">
+                    <h1 className="text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
                       {draft.title.trim() || '未命名文章'}
                     </h1>
                     {draft.excerpt.trim() !== '' ? (
-                      <p className="border border-slate-200 bg-slate-50 px-4 py-3 text-sm leading-relaxed text-slate-600">
+                      <p className="border border-slate-200 bg-slate-50 px-4 py-3 text-sm leading-relaxed text-slate-600 dark:border-slate-800 dark:bg-slate-900/70 dark:text-slate-300">
                         {draft.excerpt}
                       </p>
                     ) : null}
@@ -1135,20 +1143,20 @@ export function ArticlesTab({
                 ) : null}
 
                 {parsedSections.length === 0 ? (
-                  <p className="py-12 text-center text-sm text-slate-400">
+                  <p className="py-12 text-center text-sm text-slate-400 dark:text-slate-500">
                     在左侧输入 Markdown 正文，这里将实时渲染前台阅读效果。
                   </p>
                 ) : (
                   <div className="space-y-9">
                     {parsedSections.map((section, idx) => (
                       <section key={section.id} className="space-y-4">
-                        <h2 className="flex items-baseline gap-2.5 text-lg font-bold tracking-tight text-slate-900 sm:text-xl">
+                        <h2 className="flex items-baseline gap-2.5 text-lg font-bold tracking-tight text-slate-900 sm:text-xl dark:text-slate-100">
                           <span className="font-mono text-xs font-semibold text-[#ea7c9c]">
                             {String(idx + 1).padStart(2, '0')}.
                           </span>
                           <span>{section.heading}</span>
                         </h2>
-                        <div className="space-y-4 text-[15px] leading-8 text-slate-700">
+                        <div className="space-y-4 text-[15px] leading-8 text-slate-700 dark:text-slate-300">
                           {section.paragraphs.map((paragraph, pIdx) => (
                             <MarkdownBlock
                               key={`${section.id}-${String(pIdx)}`}
@@ -1173,16 +1181,18 @@ export function ArticlesTab({
               onClick={() => {
                 setSettingsOpen(false);
               }}
-              className="fixed inset-0 z-30 bg-slate-900/20 backdrop-blur-[1px] transition-opacity"
+              className="fixed inset-0 z-30 bg-slate-900/20 backdrop-blur-[1px] transition-opacity dark:bg-black/55"
             />
             <aside
               aria-label="文章属性与发布设置"
-              className="fixed inset-y-0 right-0 z-40 flex w-full max-w-[432px] flex-col border-l border-slate-200 bg-white shadow-[-16px_0_40px_rgba(15,23,42,0.12)]"
+              className="fixed inset-y-0 right-0 z-40 flex w-full max-w-[432px] flex-col border-l border-slate-200 bg-white shadow-[-16px_0_40px_rgba(15,23,42,0.12)] dark:border-slate-800 dark:bg-[#131822] dark:shadow-[-16px_0_40px_rgba(0,0,0,0.55)]"
             >
-              <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-6 py-4">
+              <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-6 py-4 dark:border-slate-800">
                 <div className="min-w-0">
-                  <h3 className="text-sm font-bold text-slate-900">文章摘要与发布设置</h3>
-                  <p className="mt-0.5 font-mono text-[11px] text-slate-400">
+                  <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                    文章摘要与发布设置
+                  </h3>
+                  <p className="mt-0.5 font-mono text-[11px] text-slate-400 dark:text-slate-500">
                     按 Esc 或点击空白处收起
                   </p>
                 </div>
@@ -1191,7 +1201,7 @@ export function ArticlesTab({
                     <Link
                       to="/articles/$slug"
                       params={{ slug: draft.slug }}
-                      className="whitespace-nowrap border border-slate-200 px-2.5 py-1 font-mono text-xs text-slate-600 hover:border-slate-900 hover:text-slate-950"
+                      className="whitespace-nowrap border border-slate-200 px-2.5 py-1 font-mono text-xs text-slate-600 hover:border-slate-900 hover:text-slate-950 dark:border-slate-700 dark:text-slate-300 dark:hover:border-slate-400 dark:hover:text-white"
                     >
                       前台查看 ↗
                     </Link>
@@ -1202,7 +1212,7 @@ export function ArticlesTab({
                     onClick={() => {
                       setSettingsOpen(false);
                     }}
-                    className="flex h-8 w-8 items-center justify-center border border-slate-200 bg-white font-mono text-sm text-slate-500 hover:border-slate-900 hover:text-slate-950"
+                    className="flex h-8 w-8 items-center justify-center border border-slate-200 bg-white font-mono text-sm text-slate-500 hover:border-slate-900 hover:text-slate-950 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-300 dark:hover:border-slate-400 dark:hover:text-white"
                   >
                     ✕
                   </button>
@@ -1215,7 +1225,7 @@ export function ArticlesTab({
                   <div className="flex items-center justify-between gap-2">
                     <label
                       htmlFor="article-excerpt"
-                      className="text-xs font-semibold text-slate-800"
+                      className="text-xs font-semibold text-slate-800 dark:text-slate-200"
                     >
                       文章摘要
                     </label>
@@ -1223,8 +1233,8 @@ export function ArticlesTab({
                       <span
                         className={`font-mono text-[11px] tabular-nums ${
                           draft.excerpt.length >= 250
-                            ? 'font-semibold text-amber-700'
-                            : 'text-slate-400'
+                            ? 'font-semibold text-amber-700 dark:text-amber-300'
+                            : 'text-slate-400 dark:text-slate-500'
                         }`}
                       >
                         {draft.excerpt.length} / 280
@@ -1239,7 +1249,7 @@ export function ArticlesTab({
                           }
                           updateDraft((prev) => ({ ...prev, excerpt: extracted }));
                         }}
-                        className="font-mono text-[11px] text-slate-600 underline underline-offset-2 hover:text-slate-950"
+                        className="font-mono text-[11px] text-slate-600 underline underline-offset-2 hover:text-slate-950 dark:text-slate-400 dark:hover:text-slate-100"
                       >
                         从正文提取
                       </button>
@@ -1249,7 +1259,7 @@ export function ArticlesTab({
                           onClick={() => {
                             updateDraft((prev) => ({ ...prev, excerpt: '' }));
                           }}
-                          className="font-mono text-[11px] text-slate-400 hover:text-[#a53b5d]"
+                          className="font-mono text-[11px] text-slate-400 hover:text-[#a53b5d] dark:text-slate-500 dark:hover:text-[#f29bb5]"
                         >
                           清空
                         </button>
@@ -1266,14 +1276,17 @@ export function ArticlesTab({
                       updateDraft((prev) => ({ ...prev, excerpt: e.target.value }));
                     }}
                     placeholder="显示在首页文章列表与文章顶部导语；留空时保存会自动从正文提取。"
-                    className="min-h-[124px] w-full resize-y border border-slate-300 bg-white px-3.5 py-2.5 text-[13px] leading-6 text-slate-900 placeholder:text-slate-400 outline-none transition-colors focus:border-slate-900"
+                    className="min-h-[124px] w-full resize-y border border-slate-300 bg-white px-3.5 py-2.5 text-[13px] leading-6 text-slate-900 placeholder:text-slate-400 outline-none transition-colors focus:border-slate-900 dark:border-slate-700 dark:bg-[#0f141d] dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-slate-400"
                   />
                 </section>
 
                 {/* 2. Slug */}
-                <section className="space-y-2 border-t border-slate-100 pt-5">
+                <section className="space-y-2 border-t border-slate-100 pt-5 dark:border-slate-800/80">
                   <div className="flex items-center justify-between gap-2">
-                    <label htmlFor="article-slug" className="text-xs font-semibold text-slate-800">
+                    <label
+                      htmlFor="article-slug"
+                      className="text-xs font-semibold text-slate-800 dark:text-slate-200"
+                    >
                       文章链接 (Slug)
                     </label>
                     <button
@@ -1284,13 +1297,13 @@ export function ArticlesTab({
                           slug: generateSlugFromTitle(prev.title, prev.publishedAt),
                         }));
                       }}
-                      className="font-mono text-[11px] text-slate-600 underline underline-offset-2 hover:text-slate-950"
+                      className="font-mono text-[11px] text-slate-600 underline underline-offset-2 hover:text-slate-950 dark:text-slate-400 dark:hover:text-slate-100"
                     >
                       自动生成
                     </button>
                   </div>
-                  <div className="flex items-stretch border border-slate-300 bg-white focus-within:border-slate-900">
-                    <span className="flex items-center border-r border-slate-200 bg-slate-50 px-2.5 font-mono text-xs text-slate-400">
+                  <div className="flex items-stretch border border-slate-300 bg-white focus-within:border-slate-900 dark:border-slate-700 dark:bg-[#0f141d] dark:focus-within:border-slate-400">
+                    <span className="flex items-center border-r border-slate-200 bg-slate-50 px-2.5 font-mono text-xs text-slate-400 dark:border-slate-700 dark:bg-slate-800/70 dark:text-slate-500">
                       /articles/
                     </span>
                     <input
@@ -1302,17 +1315,17 @@ export function ArticlesTab({
                         updateDraft((prev) => ({ ...prev, slug: e.target.value }));
                       }}
                       placeholder="留空则保存时自动生成"
-                      className="min-w-0 flex-1 bg-transparent px-3 py-2 font-mono text-xs text-slate-900 outline-none"
+                      className="min-w-0 flex-1 bg-transparent px-3 py-2 font-mono text-xs text-slate-900 outline-none dark:text-slate-100 dark:placeholder:text-slate-500"
                     />
                   </div>
                 </section>
 
                 {/* 3. Category & Tags */}
-                <section className="space-y-4 border-t border-slate-100 pt-5">
+                <section className="space-y-4 border-t border-slate-100 pt-5 dark:border-slate-800/80">
                   <div className="space-y-2">
                     <label
                       htmlFor="article-category"
-                      className="block text-xs font-semibold text-slate-800"
+                      className="block text-xs font-semibold text-slate-800 dark:text-slate-200"
                     >
                       分类
                     </label>
@@ -1325,7 +1338,7 @@ export function ArticlesTab({
                         updateDraft((prev) => ({ ...prev, category: e.target.value }));
                       }}
                       placeholder="例如：工程实践 / 随笔"
-                      className="w-full border border-slate-300 bg-white px-3 py-2 text-[13px] text-slate-900 outline-none focus:border-slate-900"
+                      className="w-full border border-slate-300 bg-white px-3 py-2 text-[13px] text-slate-900 outline-none focus:border-slate-900 dark:border-slate-700 dark:bg-[#0f141d] dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-slate-400"
                     />
                     {allCategories.length > 0 ? (
                       <div className="flex flex-wrap gap-1.5 pt-0.5">
@@ -1338,8 +1351,8 @@ export function ArticlesTab({
                             }}
                             className={`whitespace-nowrap border px-2 py-0.5 text-xs transition-colors ${
                               draft.category === cat
-                                ? 'border-slate-900 bg-slate-900 text-white'
-                                : 'border-slate-200 bg-slate-50 text-slate-600 hover:border-slate-400 hover:text-slate-900'
+                                ? 'border-slate-900 bg-slate-900 text-white dark:border-slate-200 dark:bg-slate-100 dark:text-slate-950'
+                                : 'border-slate-200 bg-slate-50 text-slate-600 hover:border-slate-400 hover:text-slate-900 dark:border-slate-700 dark:bg-slate-800/75 dark:text-slate-300 dark:hover:border-slate-500 dark:hover:text-white'
                             }`}
                           >
                             {cat}
@@ -1352,7 +1365,7 @@ export function ArticlesTab({
                   <div className="space-y-2">
                     <label
                       htmlFor="article-tag-input"
-                      className="block text-xs font-semibold text-slate-800"
+                      className="block text-xs font-semibold text-slate-800 dark:text-slate-200"
                     >
                       标签
                     </label>
@@ -1372,14 +1385,14 @@ export function ArticlesTab({
                           }
                         }}
                         placeholder="输入标签后按回车添加"
-                        className="min-w-0 flex-1 border border-slate-300 bg-white px-3 py-2 text-[13px] text-slate-900 outline-none focus:border-slate-900"
+                        className="min-w-0 flex-1 border border-slate-300 bg-white px-3 py-2 text-[13px] text-slate-900 outline-none focus:border-slate-900 dark:border-slate-700 dark:bg-[#0f141d] dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-slate-400"
                       />
                       <button
                         type="button"
                         onClick={() => {
                           commitTagInput();
                         }}
-                        className="whitespace-nowrap border border-slate-300 bg-white px-3 py-2 font-mono text-xs text-slate-700 hover:border-slate-900"
+                        className="whitespace-nowrap border border-slate-300 bg-white px-3 py-2 font-mono text-xs text-slate-700 hover:border-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-slate-400 dark:hover:text-white"
                       >
                         添加
                       </button>
@@ -1394,7 +1407,7 @@ export function ArticlesTab({
                               removeTag(tag);
                             }}
                             title="点击移除该标签"
-                            className="inline-flex items-center gap-1 border border-slate-300 bg-slate-50 px-2 py-0.5 font-mono text-xs text-slate-800 hover:border-[#ea7c9c] hover:bg-[#fdecf1] hover:text-[#a53b5d]"
+                            className="inline-flex items-center gap-1 border border-slate-300 bg-slate-50 px-2 py-0.5 font-mono text-xs text-slate-800 hover:border-[#ea7c9c] hover:bg-[#fdecf1] hover:text-[#a53b5d] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-[#ea7c9c] dark:hover:bg-[#ea7c9c]/15 dark:hover:text-[#f29bb5]"
                           >
                             <span>#{tag}</span>
                             <span aria-hidden="true">×</span>
@@ -1403,8 +1416,8 @@ export function ArticlesTab({
                       </div>
                     ) : null}
                     {allTags.length > 0 ? (
-                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 pt-0.5 text-xs text-slate-500">
-                        <span className="text-slate-400">常用：</span>
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 pt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                        <span className="text-slate-400 dark:text-slate-500">常用：</span>
                         {allTags
                           .filter((tag) => !draft.tags.includes(tag))
                           .slice(0, 10)
@@ -1415,7 +1428,7 @@ export function ArticlesTab({
                               onClick={() => {
                                 commitTagInput(tag);
                               }}
-                              className="font-mono text-[11px] text-slate-600 underline decoration-slate-300 underline-offset-2 hover:text-slate-950"
+                              className="font-mono text-[11px] text-slate-600 underline decoration-slate-300 underline-offset-2 hover:text-slate-950 dark:text-slate-400 dark:decoration-slate-600 dark:hover:text-slate-100"
                             >
                               +{tag}
                             </button>
@@ -1426,12 +1439,12 @@ export function ArticlesTab({
                 </section>
 
                 {/* 4. Publishing options */}
-                <section className="space-y-4 border-t border-slate-100 pt-5">
+                <section className="space-y-4 border-t border-slate-100 pt-5 dark:border-slate-800/80">
                   <div className="grid grid-cols-2 gap-3">
                     <div className="space-y-1.5">
                       <label
                         htmlFor="article-date"
-                        className="block text-xs font-semibold text-slate-800"
+                        className="block text-xs font-semibold text-slate-800 dark:text-slate-200"
                       >
                         发布日期
                       </label>
@@ -1443,7 +1456,7 @@ export function ArticlesTab({
                         onChange={(e) => {
                           updateDraft((prev) => ({ ...prev, publishedAt: e.target.value }));
                         }}
-                        className="w-full border border-slate-300 bg-white px-2.5 py-2 font-mono text-xs text-slate-900 outline-none focus:border-slate-900"
+                        className="w-full border border-slate-300 bg-white px-2.5 py-2 font-mono text-xs text-slate-900 outline-none focus:border-slate-900 dark:border-slate-700 dark:bg-[#0f141d] dark:text-slate-100 dark:focus:border-slate-400"
                       />
                     </div>
 
@@ -1451,7 +1464,7 @@ export function ArticlesTab({
                       <div className="flex items-center justify-between gap-1">
                         <label
                           htmlFor="article-minutes"
-                          className="text-xs font-semibold text-slate-800"
+                          className="text-xs font-semibold text-slate-800 dark:text-slate-200"
                         >
                           阅读分钟
                         </label>
@@ -1464,7 +1477,7 @@ export function ArticlesTab({
                               readingMinutes: estimatedMinutes,
                             }));
                           }}
-                          className="font-mono text-[11px] text-slate-500 underline hover:text-slate-900"
+                          className="font-mono text-[11px] text-slate-500 underline hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100"
                         >
                           自动({estimatedMinutes})
                         </button>
@@ -1482,7 +1495,7 @@ export function ArticlesTab({
                             readingMinutes: Math.max(1, Number(e.target.value) || 1),
                           }));
                         }}
-                        className="w-full border border-slate-300 bg-white px-2.5 py-2 font-mono text-xs tabular-nums text-slate-900 outline-none focus:border-slate-900"
+                        className="w-full border border-slate-300 bg-white px-2.5 py-2 font-mono text-xs tabular-nums text-slate-900 outline-none focus:border-slate-900 dark:border-slate-700 dark:bg-[#0f141d] dark:text-slate-100 dark:focus:border-slate-400"
                       />
                     </div>
                   </div>
@@ -1494,22 +1507,26 @@ export function ArticlesTab({
                     onClick={() => {
                       updateDraft((prev) => ({ ...prev, featured: !prev.featured }));
                     }}
-                    className="flex w-full items-center justify-between border border-slate-200 bg-slate-50/60 px-3.5 py-3 text-left transition-colors hover:border-slate-300"
+                    className="flex w-full items-center justify-between border border-slate-200 bg-slate-50/60 px-3.5 py-3 text-left transition-colors hover:border-slate-300 dark:border-slate-800 dark:bg-slate-900/60 dark:hover:border-slate-700"
                   >
                     <div>
-                      <p className="text-xs font-semibold text-slate-800">设为精选文章</p>
-                      <p className="mt-0.5 text-[11px] text-slate-500">
+                      <p className="text-xs font-semibold text-slate-800 dark:text-slate-200">
+                        设为精选文章
+                      </p>
+                      <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
                         在首页文章列表中高亮展示精选标记
                       </p>
                     </div>
                     <span
                       aria-hidden="true"
                       className={`relative inline-flex h-5 w-9 shrink-0 items-center transition-colors ${
-                        draft.featured ? 'bg-slate-900' : 'bg-slate-300'
+                        draft.featured
+                          ? 'bg-slate-900 dark:bg-slate-100'
+                          : 'bg-slate-300 dark:bg-slate-700'
                       }`}
                     >
                       <span
-                        className={`inline-block h-3.5 w-3.5 bg-white transition-transform ${
+                        className={`inline-block h-3.5 w-3.5 bg-white transition-transform dark:bg-[#0f141d] ${
                           draft.featured ? 'translate-x-[18px]' : 'translate-x-[3px]'
                         }`}
                       />
@@ -1518,15 +1535,17 @@ export function ArticlesTab({
                 </section>
 
                 {/* 5. Clickable Auto-Detected Outline */}
-                <section className="space-y-2.5 border-t border-slate-100 pt-5">
+                <section className="space-y-2.5 border-t border-slate-100 pt-5 dark:border-slate-800/80">
                   <div className="flex items-center justify-between text-xs">
-                    <span className="font-semibold text-slate-800">文章目录（点击定位）</span>
-                    <span className="font-mono text-[11px] tabular-nums text-slate-400">
+                    <span className="font-semibold text-slate-800 dark:text-slate-200">
+                      文章目录（点击定位）
+                    </span>
+                    <span className="font-mono text-[11px] tabular-nums text-slate-400 dark:text-slate-500">
                       {parsedSections.length} 节
                     </span>
                   </div>
                   {parsedSections.length === 0 ? (
-                    <p className="text-xs text-slate-400">
+                    <p className="text-xs text-slate-400 dark:text-slate-500">
                       在正文中使用 <code className="font-mono">## 标题</code> 即可自动划分章节。
                     </p>
                   ) : (
@@ -1538,9 +1557,9 @@ export function ArticlesTab({
                             onClick={() => {
                               jumpToSectionHeading(sec.heading);
                             }}
-                            className="flex w-full items-baseline gap-2.5 px-2 py-1.5 text-left text-xs text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-950"
+                            className="flex w-full items-baseline gap-2.5 px-2 py-1.5 text-left text-xs text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-950 dark:text-slate-400 dark:hover:bg-slate-800/80 dark:hover:text-slate-100"
                           >
-                            <span className="font-mono text-[10px] tabular-nums text-slate-400">
+                            <span className="font-mono text-[10px] tabular-nums text-slate-400 dark:text-slate-500">
                               {String(idx + 1).padStart(2, '0')}
                             </span>
                             <span className="truncate">{sec.heading}</span>
@@ -1552,20 +1571,20 @@ export function ArticlesTab({
                 </section>
               </div>
 
-              <div className="flex items-center justify-between gap-2 border-t border-slate-200 bg-slate-50 px-6 py-3.5">
+              <div className="flex items-center justify-between gap-2 border-t border-slate-200 bg-slate-50 px-6 py-3.5 dark:border-slate-800 dark:bg-slate-900/70">
                 <button
                   type="button"
                   onClick={() => {
                     setSettingsOpen(false);
                   }}
-                  className="whitespace-nowrap border border-slate-300 bg-white px-4 py-1.5 font-mono text-xs text-slate-700 hover:border-slate-900 hover:text-slate-950"
+                  className="whitespace-nowrap border border-slate-300 bg-white px-4 py-1.5 font-mono text-xs text-slate-700 hover:border-slate-900 hover:text-slate-950 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-slate-400 dark:hover:text-white"
                 >
                   完成
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
-                  className="geek-btn whitespace-nowrap border border-slate-900 bg-slate-900 px-4 py-1.5 font-mono text-xs font-medium text-white shadow-[2px_2px_0_0_#cbd5e1] hover:bg-slate-800 disabled:opacity-60"
+                  className="geek-btn whitespace-nowrap border border-slate-900 bg-slate-900 px-4 py-1.5 font-mono text-xs font-medium text-white shadow-[2px_2px_0_0_#cbd5e1] hover:bg-slate-800 disabled:opacity-60 dark:border-slate-200 dark:bg-slate-100 dark:text-slate-950 dark:shadow-[2px_2px_0_0_#090d14] dark:hover:bg-white"
                 >
                   {saving ? '保存中...' : editingId === null ? '发布文章' : '保存修改'}
                 </button>

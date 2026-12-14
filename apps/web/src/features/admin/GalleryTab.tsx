@@ -116,38 +116,44 @@ export function GalleryTab({ token, items, onReload, onNotify }: GalleryTabProps
     <div className="grid gap-6 lg:grid-cols-[0.95fr_1.35fr]">
       <div className="geek-panel space-y-4 p-5">
         <div className="flex items-center justify-between">
-          <h2 className="text-base font-bold text-slate-900">画廊列表 ({items.length})</h2>
+          <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
+            画廊列表 ({items.length})
+          </h2>
           <button
             type="button"
             onClick={startNew}
-            className="geek-btn border border-slate-800 bg-white px-2.5 py-1 font-mono text-xs text-slate-900 hover:bg-slate-900 hover:text-white"
+            className="geek-btn border border-slate-800 bg-white px-2.5 py-1 font-mono text-xs text-slate-900 hover:bg-slate-900 hover:text-white dark:border-slate-500 dark:bg-slate-800 dark:text-slate-100 dark:hover:border-slate-200 dark:hover:bg-slate-100 dark:hover:text-slate-950"
           >
             + 新增作品
           </button>
         </div>
 
         {items.length === 0 ? (
-          <p className="border border-dashed border-slate-300 bg-slate-50 p-4 text-xs text-slate-500">
+          <p className="border border-dashed border-slate-300 bg-slate-50 p-4 text-xs text-slate-500 dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-400">
             数据库暂无画廊作品。
           </p>
         ) : (
-          <div className="divide-y divide-slate-200 border border-slate-200">
+          <div className="divide-y divide-slate-200 border border-slate-200 dark:divide-slate-800 dark:border-slate-800">
             {items.map((item) => (
               <div
                 key={item.id}
                 className={`flex items-start justify-between gap-3 p-3 ${
-                  editingId === item.id ? 'bg-[#eaf6fd]/60' : 'bg-white'
+                  editingId === item.id
+                    ? 'bg-[#eaf6fd]/60 dark:bg-[#49a3df]/12'
+                    : 'bg-white dark:bg-[#131822]'
                 }`}
               >
                 <div className="flex min-w-0 items-center gap-2.5">
                   <img
                     src={resolveMediaUrl(item.imageUrl)}
                     alt={item.title}
-                    className="h-10 w-10 shrink-0 border border-slate-200 bg-slate-50 object-cover"
+                    className="h-10 w-10 shrink-0 border border-slate-200 bg-slate-50 object-cover dark:border-slate-700 dark:bg-slate-800"
                   />
                   <div className="min-w-0 space-y-1">
-                    <p className="truncate text-sm font-semibold text-slate-900">{item.title}</p>
-                    <p className="font-mono text-[11px] text-slate-500">
+                    <p className="truncate text-sm font-semibold text-slate-900 dark:text-slate-100">
+                      {item.title}
+                    </p>
+                    <p className="font-mono text-[11px] text-slate-500 dark:text-slate-400">
                       {item.category} · {item.takenAt}
                     </p>
                   </div>
@@ -158,7 +164,7 @@ export function GalleryTab({ token, items, onReload, onNotify }: GalleryTabProps
                     onClick={() => {
                       startEdit(item);
                     }}
-                    className="border border-slate-300 bg-white px-2 py-1 font-mono text-[11px] text-slate-700 hover:border-slate-900"
+                    className="border border-slate-300 bg-white px-2 py-1 font-mono text-[11px] text-slate-700 hover:border-slate-900 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-200 dark:hover:border-slate-400 dark:hover:text-white"
                   >
                     编辑
                   </button>
@@ -167,7 +173,7 @@ export function GalleryTab({ token, items, onReload, onNotify }: GalleryTabProps
                     onClick={() => {
                       void handleDelete(item.id, item.title);
                     }}
-                    className="border border-[#ea7c9c] bg-white px-2 py-1 font-mono text-[11px] text-[#a53b5d] hover:bg-[#fdecf1]"
+                    className="border border-[#ea7c9c] bg-white px-2 py-1 font-mono text-[11px] text-[#a53b5d] hover:bg-[#fdecf1] dark:border-[#ea7c9c]/50 dark:bg-slate-900/80 dark:text-[#f29bb5] dark:hover:border-[#ea7c9c] dark:hover:bg-[#ea7c9c]/15"
                   >
                     删除
                   </button>
@@ -185,14 +191,14 @@ export function GalleryTab({ token, items, onReload, onNotify }: GalleryTabProps
         className="geek-panel space-y-4 p-6"
       >
         <div className="flex items-center justify-between">
-          <h2 className="text-base font-bold text-slate-900">
+          <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
             {editingId === null ? '新增画廊作品' : '编辑画廊作品'}
           </h2>
           {editingId !== null ? (
             <button
               type="button"
               onClick={startNew}
-              className="font-mono text-xs text-slate-500 underline"
+              className="font-mono text-xs text-slate-500 underline hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200"
             >
               取消编辑
             </button>
@@ -200,7 +206,7 @@ export function GalleryTab({ token, items, onReload, onNotify }: GalleryTabProps
         </div>
 
         <div className="grid gap-3 sm:grid-cols-2">
-          <label className="space-y-1 text-xs font-medium text-slate-700">
+          <label className="space-y-1 text-xs font-medium text-slate-700 dark:text-slate-300">
             <span className="font-mono">TITLE</span>
             <input
               type="text"
@@ -209,11 +215,11 @@ export function GalleryTab({ token, items, onReload, onNotify }: GalleryTabProps
               onChange={(e) => {
                 setForm({ ...form, title: e.target.value });
               }}
-              className="w-full border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 outline-none focus:border-slate-900"
+              className="w-full border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 outline-none focus:border-slate-900 dark:border-slate-700 dark:bg-[#0f141d] dark:text-slate-100 dark:focus:border-slate-400"
             />
           </label>
 
-          <label className="space-y-1 text-xs font-medium text-slate-700">
+          <label className="space-y-1 text-xs font-medium text-slate-700 dark:text-slate-300">
             <span className="font-mono">LOCATION</span>
             <input
               type="text"
@@ -223,12 +229,12 @@ export function GalleryTab({ token, items, onReload, onNotify }: GalleryTabProps
               onChange={(e) => {
                 setForm({ ...form, location: e.target.value });
               }}
-              className="w-full border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 outline-none focus:border-slate-900"
+              className="w-full border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 outline-none focus:border-slate-900 dark:border-slate-700 dark:bg-[#0f141d] dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-slate-400"
             />
           </label>
         </div>
 
-        <label className="block space-y-1 text-xs font-medium text-slate-700">
+        <label className="block space-y-1 text-xs font-medium text-slate-700 dark:text-slate-300">
           <span className="font-mono">CAPTION</span>
           <textarea
             rows={2}
@@ -237,19 +243,19 @@ export function GalleryTab({ token, items, onReload, onNotify }: GalleryTabProps
             onChange={(e) => {
               setForm({ ...form, caption: e.target.value });
             }}
-            className="w-full border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 outline-none focus:border-slate-900"
+            className="w-full border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 outline-none focus:border-slate-900 dark:border-slate-700 dark:bg-[#0f141d] dark:text-slate-100 dark:focus:border-slate-400"
           />
         </label>
 
         <div className="grid gap-3 sm:grid-cols-3">
-          <label className="space-y-1 text-xs font-medium text-slate-700">
+          <label className="space-y-1 text-xs font-medium text-slate-700 dark:text-slate-300">
             <span className="font-mono">CATEGORY</span>
             <select
               value={form.category}
               onChange={(e) => {
                 setForm({ ...form, category: e.target.value as GalleryCategory });
               }}
-              className="w-full border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-900 outline-none focus:border-slate-900"
+              className="w-full border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-900 outline-none focus:border-slate-900 dark:border-slate-700 dark:bg-[#0f141d] dark:text-slate-100 dark:focus:border-slate-400"
             >
               <option value="landscape">landscape (风光)</option>
               <option value="street">street (街拍)</option>
@@ -258,14 +264,14 @@ export function GalleryTab({ token, items, onReload, onNotify }: GalleryTabProps
             </select>
           </label>
 
-          <label className="space-y-1 text-xs font-medium text-slate-700">
+          <label className="space-y-1 text-xs font-medium text-slate-700 dark:text-slate-300">
             <span className="font-mono">ASPECT</span>
             <select
               value={form.aspect}
               onChange={(e) => {
                 setForm({ ...form, aspect: e.target.value as GalleryAspect });
               }}
-              className="w-full border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-900 outline-none focus:border-slate-900"
+              className="w-full border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-900 outline-none focus:border-slate-900 dark:border-slate-700 dark:bg-[#0f141d] dark:text-slate-100 dark:focus:border-slate-400"
             >
               <option value="landscape">landscape</option>
               <option value="portrait">portrait</option>
@@ -273,7 +279,7 @@ export function GalleryTab({ token, items, onReload, onNotify }: GalleryTabProps
             </select>
           </label>
 
-          <label className="space-y-1 text-xs font-medium text-slate-700">
+          <label className="space-y-1 text-xs font-medium text-slate-700 dark:text-slate-300">
             <span className="font-mono">TAKEN AT</span>
             <input
               type="date"
@@ -282,18 +288,18 @@ export function GalleryTab({ token, items, onReload, onNotify }: GalleryTabProps
               onChange={(e) => {
                 setForm({ ...form, takenAt: e.target.value });
               }}
-              className="w-full border border-slate-300 bg-white px-3 py-1.5 font-mono text-xs text-slate-900 outline-none focus:border-slate-900"
+              className="w-full border border-slate-300 bg-white px-3 py-1.5 font-mono text-xs text-slate-900 outline-none focus:border-slate-900 dark:border-slate-700 dark:bg-[#0f141d] dark:text-slate-100 dark:focus:border-slate-400"
             />
           </label>
         </div>
 
         <div className="space-y-2">
           <div className="flex items-center justify-between gap-2">
-            <span className="font-mono text-xs font-medium text-slate-700">
+            <span className="font-mono text-xs font-medium text-slate-700 dark:text-slate-300">
               IMAGE URL（支持外链或本地上传）
             </span>
             <label
-              className={`cursor-pointer border border-slate-800 bg-white px-2.5 py-1 font-mono text-xs text-slate-900 hover:bg-slate-900 hover:text-white ${
+              className={`cursor-pointer border border-slate-800 bg-white px-2.5 py-1 font-mono text-xs text-slate-900 hover:bg-slate-900 hover:text-white dark:border-slate-500 dark:bg-slate-800 dark:text-slate-100 dark:hover:border-slate-200 dark:hover:bg-slate-100 dark:hover:text-slate-950 ${
                 uploading ? 'pointer-events-none opacity-60' : ''
               }`}
             >
@@ -314,7 +320,7 @@ export function GalleryTab({ token, items, onReload, onNotify }: GalleryTabProps
               <img
                 src={resolveMediaUrl(form.imageUrl)}
                 alt={form.title !== '' ? form.title : '画廊预览'}
-                className="h-12 w-12 shrink-0 border border-slate-300 bg-slate-50 object-cover"
+                className="h-12 w-12 shrink-0 border border-slate-300 bg-slate-50 object-cover dark:border-slate-700 dark:bg-slate-800"
               />
             ) : null}
             <input
@@ -325,12 +331,12 @@ export function GalleryTab({ token, items, onReload, onNotify }: GalleryTabProps
                 setForm({ ...form, imageUrl: e.target.value });
               }}
               placeholder="/art/gallery-01.jpg 或 https://... 或点击右上角上传"
-              className="min-w-0 flex-1 border border-slate-300 bg-white px-3 py-1.5 font-mono text-xs text-slate-900 outline-none focus:border-slate-900"
+              className="min-w-0 flex-1 border border-slate-300 bg-white px-3 py-1.5 font-mono text-xs text-slate-900 outline-none focus:border-slate-900 dark:border-slate-700 dark:bg-[#0f141d] dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-slate-400"
             />
           </div>
         </div>
 
-        <label className="block space-y-1 text-xs font-medium text-slate-700">
+        <label className="block space-y-1 text-xs font-medium text-slate-700 dark:text-slate-300">
           <span className="font-mono">CAMERA NOTE</span>
           <input
             type="text"
@@ -340,7 +346,7 @@ export function GalleryTab({ token, items, onReload, onNotify }: GalleryTabProps
               setForm({ ...form, cameraNote: e.target.value });
             }}
             placeholder="Ricoh GR IIIx · 40mm"
-            className="w-full border border-slate-300 bg-white px-3 py-1.5 font-mono text-xs text-slate-900 outline-none focus:border-slate-900"
+            className="w-full border border-slate-300 bg-white px-3 py-1.5 font-mono text-xs text-slate-900 outline-none focus:border-slate-900 dark:border-slate-700 dark:bg-[#0f141d] dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-slate-400"
           />
         </label>
 
@@ -348,7 +354,7 @@ export function GalleryTab({ token, items, onReload, onNotify }: GalleryTabProps
           <button
             type="submit"
             disabled={saving}
-            className="geek-btn border border-slate-900 bg-slate-900 px-5 py-2 font-mono text-xs font-medium text-white shadow-[3px_3px_0_0_#cbd5e1] hover:bg-slate-800 disabled:opacity-60"
+            className="geek-btn border border-slate-900 bg-slate-900 px-5 py-2 font-mono text-xs font-medium text-white shadow-[3px_3px_0_0_#cbd5e1] hover:bg-slate-800 disabled:opacity-60 dark:border-slate-200 dark:bg-slate-100 dark:text-slate-950 dark:shadow-[3px_3px_0_0_#090d14] dark:hover:bg-white"
           >
             {saving ? '保存中...' : editingId === null ? '添加作品' : '保存修改'}
           </button>
