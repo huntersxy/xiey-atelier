@@ -3,3 +3,8 @@ build
 coverage
 bun.lock
 **/routeTree.gen.ts
+.aistudio
+.edgeone
+public/assets
+apps/web/public
+

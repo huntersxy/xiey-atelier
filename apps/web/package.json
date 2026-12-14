@@ -8,7 +8,9 @@
     "build": "vite build",
     "preview": "vite preview",
     "routes:gen": "tsr generate",
-    "typecheck": "tsr generate && tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.node.json"
+    "typecheck:app": "tsc --noEmit -p tsconfig.app.json",
+    "typecheck:node": "tsc --noEmit -p tsconfig.node.json",
+    "typecheck": "bun ../../scripts/ensure-routes.mjs && bun run --parallel typecheck:app typecheck:node"
   },
   "dependencies": {
     "@tanstack/react-router": "^1.158.1",
