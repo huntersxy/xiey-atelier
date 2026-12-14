@@ -3,8 +3,20 @@ import type { ReactElement } from 'react';
 import { AppShell } from '@/components/AppShell';
 import { CornerMarks } from '@/components/PencilDecor';
 
+function supportsNativeViewTransitions(): boolean {
+  return typeof document !== 'undefined' && 'startViewTransition' in document;
+}
+
 function RootLayout(): ReactElement {
   const pathname = useLocation({ select: (location) => location.pathname });
+
+  if (supportsNativeViewTransitions()) {
+    return (
+      <AppShell>
+        <Outlet />
+      </AppShell>
+    );
+  }
 
   return (
     <AppShell>

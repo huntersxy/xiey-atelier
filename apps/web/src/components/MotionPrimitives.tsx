@@ -1,4 +1,13 @@
-import { type ReactElement, type ReactNode, useEffect, useRef, useState } from 'react';
+import {
+  type ReactElement,
+  type ReactNode,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
+
+const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 
 interface RevealProps {
   readonly children: ReactNode;
@@ -16,7 +25,7 @@ export function Reveal({
   const ref = useRef<HTMLDivElement | null>(null);
   const [visible, setVisible] = useState(immediate);
 
-  useEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     if (immediate) {
       setVisible(true);
       return;

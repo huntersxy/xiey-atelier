@@ -172,30 +172,219 @@
   transform: translateY(-2px) rotate(0deg) scale(1.04);
 }
 
+/* View Transitions: pinned shell + directional, aspect-preserving page glide */
+.vt-header {
+  view-transition-name: site-header;
+}
+
+.vt-main {
+  view-transition-name: site-main;
+}
+
+.vt-footer {
+  view-transition-name: site-footer;
+}
+
+:root:active-view-transition {
+  scroll-behavior: auto;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+}
+
+::view-transition-group(site-header) {
+  z-index: 40;
+  animation: none;
+}
+
+::view-transition-old(site-header),
+::view-transition-new(site-header) {
+  animation: none;
+}
+
+::view-transition-group(site-footer) {
+  animation: none;
+}
+
+::view-transition-old(site-footer) {
+  animation: vt-fade-out 140ms ease-out both;
+}
+
+::view-transition-new(site-footer) {
+  animation: vt-fade-in 200ms ease-out 80ms both;
+}
+
+::view-transition-group(site-main) {
+  animation: none;
+}
+
+::view-transition-old(site-main),
+::view-transition-new(site-main) {
+  width: 100%;
+  height: auto;
+  overflow: clip;
+  transform-origin: center top;
+  animation-fill-mode: both;
+}
+
+::view-transition-old(site-main) {
+  animation: vt-crossfade-out 200ms cubic-bezier(0.4, 0, 1, 1) both;
+}
+
+::view-transition-new(site-main) {
+  animation: vt-crossfade-in 280ms cubic-bezier(0.22, 1, 0.36, 1) 40ms both;
+}
+
+:root:active-view-transition-type(route-forward)::view-transition-old(site-main) {
+  animation: vt-forward-out 220ms cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+
+:root:active-view-transition-type(route-forward)::view-transition-new(site-main) {
+  animation: vt-forward-in 300ms cubic-bezier(0.22, 1, 0.36, 1) 40ms both;
+}
+
+:root:active-view-transition-type(route-back)::view-transition-old(site-main) {
+  animation: vt-back-out 220ms cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+
+:root:active-view-transition-type(route-back)::view-transition-new(site-main) {
+  animation: vt-back-in 300ms cubic-bezier(0.22, 1, 0.36, 1) 40ms both;
+}
+
+:root:active-view-transition-type(route-swap)::view-transition-old(site-main) {
+  animation: vt-swap-out 200ms cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+
+:root:active-view-transition-type(route-swap)::view-transition-new(site-main) {
+  animation: vt-swap-in 280ms cubic-bezier(0.22, 1, 0.36, 1) 45ms both;
+}
+
 /* Keyframes */
-@keyframes page-enter {
-  0% {
-    opacity: 0;
-    transform: translateY(14px) scale(0.994);
+@keyframes vt-fade-out {
+  from {
+    opacity: 1;
   }
-  100% {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes vt-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes vt-crossfade-out {
+  from {
+    opacity: 1;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.992);
+  }
+}
+
+@keyframes vt-crossfade-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.996);
+  }
+  to {
     opacity: 1;
     transform: translateY(0) scale(1);
   }
 }
 
-@keyframes route-bar-sweep {
-  0% {
-    transform: scaleX(0);
+@keyframes vt-forward-out {
+  from {
     opacity: 1;
+    transform: translateX(0) scale(1);
   }
-  65% {
-    transform: scaleX(0.92);
+  to {
+    opacity: 0;
+    transform: translateX(-18px) scale(0.992);
+  }
+}
+
+@keyframes vt-forward-in {
+  from {
+    opacity: 0;
+    transform: translateX(22px);
+  }
+  to {
     opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes vt-back-out {
+  from {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateX(18px);
+  }
+}
+
+@keyframes vt-back-in {
+  from {
+    opacity: 0;
+    transform: translateX(-18px) scale(0.992);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+@keyframes vt-swap-out {
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+}
+
+@keyframes vt-swap-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes page-enter {
+  0% {
+    opacity: 0;
+    transform: translateY(8px);
   }
   100% {
-    transform: scaleX(1);
-    opacity: 0;
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes route-progress-sweep {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(300%);
   }
 }
 
@@ -315,12 +504,11 @@
 }
 
 .animate-page-enter {
-  animation: page-enter 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: page-enter 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-.animate-route-bar {
-  transform-origin: left center;
-  animation: route-bar-sweep 580ms cubic-bezier(0.22, 1, 0.36, 1) both;
+.animate-route-progress {
+  animation: route-progress-sweep 1.15s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
 
 .animate-item-pop {
@@ -377,5 +565,12 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
   }
 }

@@ -3,7 +3,7 @@ import { CornerMarks, WashiTape } from '@/components/PencilDecor';
 import { adminApi } from './adminApi';
 
 interface AdminLoginCardProps {
-  readonly onSuccess: (token: string) => void;
+  readonly onSuccess: (token: string) => void | Promise<void>;
 }
 
 export function AdminLoginCard({ onSuccess }: AdminLoginCardProps): ReactElement {
@@ -22,7 +22,7 @@ export function AdminLoginCard({ onSuccess }: AdminLoginCardProps): ReactElement
     setError(null);
     try {
       const res = await adminApi.login(password);
-      onSuccess(res.token);
+      await onSuccess(res.token);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : '登录失败');
     } finally {

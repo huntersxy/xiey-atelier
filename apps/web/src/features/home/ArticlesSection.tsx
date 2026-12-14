@@ -21,6 +21,7 @@ export function ArticlesSection({
 }: ArticlesSectionProps): ReactElement {
   const { articles } = feed;
   const [selectedTag, setSelectedTag] = useState<string>('ALL');
+  const [hasFiltered, setHasFiltered] = useState(false);
 
   const allTags = useMemo(() => {
     const set = new Set<string>();
@@ -55,6 +56,7 @@ export function ArticlesSection({
               <button
                 type="button"
                 onClick={() => {
+                  setHasFiltered(true);
                   setSelectedTag('ALL');
                 }}
                 className={
@@ -70,6 +72,7 @@ export function ArticlesSection({
                   key={tag}
                   type="button"
                   onClick={() => {
+                    setHasFiltered(true);
                     setSelectedTag(tag);
                   }}
                   className={
@@ -105,8 +108,14 @@ export function ArticlesSection({
             visibleArticles.map((article, idx) => (
               <article
                 key={article.id}
-                style={{ animationDelay: `${String(Math.min(idx, 6) * 45)}ms` }}
-                className="animate-item-pop group relative transition-colors hover:bg-slate-50/90"
+                style={
+                  hasFiltered ? { animationDelay: `${String(Math.min(idx, 6) * 45)}ms` } : undefined
+                }
+                className={
+                  hasFiltered
+                    ? 'animate-item-pop group relative transition-colors hover:bg-slate-50/90'
+                    : 'group relative transition-colors hover:bg-slate-50/90'
+                }
               >
                 <span
                   aria-hidden="true"

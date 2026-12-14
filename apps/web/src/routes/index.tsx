@@ -1,5 +1,4 @@
 import { ProfileContext } from '@/lib/profile';
-import { healthResponseSchema, homeFeedSchema, type HomeFeed } from '@xiey/shared';
 import { createFileRoute } from '@tanstack/react-router';
 import { useContext, type ReactElement, useEffect, useRef, useState } from 'react';
 import { Reveal } from '@/components/MotionPrimitives';
@@ -8,25 +7,34 @@ import { ArticlesSection } from '@/features/home/ArticlesSection';
 import { FriendsSection } from '@/features/home/FriendsSection';
 import { GallerySection } from '@/features/home/GallerySection';
 import { ProjectsSection } from '@/features/home/ProjectsSection';
-import { apiClient, resolveMediaUrl } from '@/lib/api';
+import { resolveMediaUrl } from '@/lib/api';
+import { loadHomeData } from '@/lib/routeData';
 
-type LoadState =
-  | { readonly status: 'loading' }
-  | { readonly status: 'ready'; readonly feed: HomeFeed }
-  | { readonly status: 'error'; readonly message: string };
-
-function assertHttpOk(response: Response): void {
-  if (!response.ok) {
-    throw new Error(`API returned HTTP ${String(response.status)}`);
-  }
+function HomePending(): ReactElement {
+  return (
+    <div className="space-y-10 py-6">
+      <div className="geek-panel h-64 animate-pulse p-8" />
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {['a', 'b', 'c', 'd'].map((key) => (
+          <div key={key} className="geek-card h-24 animate-pulse" />
+        ))}
+      </div>
+    </div>
+  );
 }
 
 function HomePage(): ReactElement {
   const { update } = useContext(ProfileContext);
-  const [state, setState] = useState<LoadState>({ status: 'loading' });
+  const state = Route.useLoaderData();
   const articlesPrimaryRef = useRef<HTMLDivElement | null>(null);
   const gallerySectionRef = useRef<HTMLElement | null>(null);
   const [compensationHeight, setCompensationHeight] = useState(0);
+
+  useEffect(() => {
+    if (state.status === 'ready') {
+      update(state.feed.profile);
+    }
+  }, [state, update]);
 
   useEffect(() => {
     if (state.status !== 'ready') {
@@ -66,59 +74,6 @@ function HomePage(): ReactElement {
       window.removeEventListener('resize', updateHeightGap);
     };
   }, [state]);
-
-  useEffect(() => {
-    const controller = new AbortController();
-
-    async function load(): Promise<void> {
-      try {
-        const [homeRes, healthRes] = await Promise.all([
-          apiClient.api.v1.home.$get(undefined, { init: { signal: controller.signal } }),
-          apiClient.api.v1.health.$get(undefined, { init: { signal: controller.signal } }),
-        ]);
-
-        assertHttpOk(homeRes);
-        assertHttpOk(healthRes);
-
-        const [homeRaw, healthRaw]: [unknown, unknown] = await Promise.all([
-          homeRes.json(),
-          healthRes.json(),
-        ]);
-
-        const feed = homeFeedSchema.parse(homeRaw);
-        healthResponseSchema.parse(healthRaw);
-
-        if (controller.signal.aborted) return;
-        update(feed.profile);
-        setState({ status: 'ready', feed });
-      } catch (error: unknown) {
-        if (controller.signal.aborted) {
-          return;
-        }
-        const message = error instanceof Error ? error.message : '无法连接后端 API 服务';
-        setState({ status: 'error', message });
-      }
-    }
-
-    void load();
-
-    return () => {
-      controller.abort();
-    };
-  }, [update]);
-
-  if (state.status === 'loading') {
-    return (
-      <div className="space-y-10 py-6">
-        <div className="geek-panel h-64 animate-pulse p-8" />
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {['a', 'b', 'c', 'd'].map((key) => (
-            <div key={key} className="geek-card h-24 animate-pulse" />
-          ))}
-        </div>
-      </div>
-    );
-  }
 
   if (state.status === 'error') {
     return (
@@ -209,13 +164,8 @@ function HomePage(): ReactElement {
               </div>
             </div>
             <div className="grid grid-cols-2 gap-3 pt-1 sm:grid-cols-4">
-              {quickStats.map((stat, idx) => (
-                <a
-                  key={stat.href}
-                  href={stat.href}
-                  style={{ animationDelay: `${String(idx * 65)}ms` }}
-                  className="geek-card animate-item-pop group/stat block p-3"
-                >
+              {quickStats.map((stat) => (
+                <a key={stat.href} href={stat.href} className="geek-card group/stat block p-3">
                   <div className="flex items-center justify-between">
                     <span className="font-mono text-[10px] text-slate-400">CH.{stat.code}</span>
                     <span
@@ -306,5 +256,9 @@ function HomePage(): ReactElement {
 }
 
 export const Route = createFileRoute('/')({
+  loader: ({ abortController }) => loadHomeData(abortController.signal),
+  staleTime: 15_000,
+  preloadStaleTime: 30_000,
+  pendingComponent: HomePending,
   component: HomePage,
 });

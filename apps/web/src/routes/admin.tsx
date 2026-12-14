@@ -1,4 +1,5 @@
 import { ProfileContext } from '@/lib/profile';
+import { invalidateRouteDataCache } from '@/lib/routeData';
 import { type ArticleRecord, type HomeFeed } from '@xiey/shared';
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { useContext, type ReactElement, useCallback, useEffect, useState } from 'react';
@@ -19,6 +20,15 @@ import { ProjectsTab } from '@/features/admin/ProjectsTab';
 
 type AdminTab = 'profile' | 'articles' | 'gallery' | 'projects' | 'friends';
 
+type AdminRouteData =
+  | { readonly status: 'unauthenticated' }
+  | {
+      readonly status: 'authenticated';
+      readonly token: string;
+      readonly feed: HomeFeed;
+      readonly articles: readonly ArticleRecord[];
+    };
+
 const TAB_ITEMS: readonly { readonly id: AdminTab; readonly label: string }[] = [
   { id: 'profile', label: '00 站点设置' },
   { id: 'articles', label: '01 文章管理' },
@@ -27,13 +37,49 @@ const TAB_ITEMS: readonly { readonly id: AdminTab; readonly label: string }[] = 
   { id: 'friends', label: '04 友链管理' },
 ];
 
+async function loadAdminRouteData(): Promise<AdminRouteData> {
+  const storedToken = getStoredAdminToken();
+  if (storedToken === null) {
+    return { status: 'unauthenticated' };
+  }
+
+  try {
+    const session = await adminApi.checkSession(storedToken);
+    if (!session.authenticated) {
+      clearStoredAdminToken();
+      return { status: 'unauthenticated' };
+    }
+
+    const [homeData, articlesData] = await Promise.all([
+      adminApi.getHomeFeed(),
+      adminApi.listArticles(storedToken),
+    ]);
+
+    return {
+      status: 'authenticated',
+      token: storedToken,
+      feed: homeData,
+      articles: articlesData.articles,
+    };
+  } catch {
+    clearStoredAdminToken();
+    return { status: 'unauthenticated' };
+  }
+}
+
 function AdminPage(): ReactElement {
+  const loaderData = Route.useLoaderData();
   const { update } = useContext(ProfileContext);
-  const [token, setToken] = useState<string | null>(() => getStoredAdminToken());
-  const [checkingSession, setCheckingSession] = useState<boolean>(token !== null);
+  const [token, setToken] = useState<string | null>(() =>
+    loaderData.status === 'authenticated' ? loaderData.token : null,
+  );
   const [activeTab, setActiveTab] = useState<AdminTab>('articles');
-  const [feed, setFeed] = useState<HomeFeed | null>(null);
-  const [articleRecords, setArticleRecords] = useState<readonly ArticleRecord[]>([]);
+  const [feed, setFeed] = useState<HomeFeed | null>(() =>
+    loaderData.status === 'authenticated' ? loaderData.feed : null,
+  );
+  const [articleRecords, setArticleRecords] = useState<readonly ArticleRecord[]>(() =>
+    loaderData.status === 'authenticated' ? loaderData.articles : [],
+  );
   const [notice, setNotice] = useState<{
     readonly type: 'success' | 'error';
     readonly message: string;
@@ -43,6 +89,19 @@ function AdminPage(): ReactElement {
     setNotice({ type, message });
   }, []);
 
+  useEffect(() => {
+    if (loaderData.status === 'authenticated') {
+      setToken(loaderData.token);
+      setFeed(loaderData.feed);
+      setArticleRecords(loaderData.articles);
+      update(loaderData.feed.profile);
+    } else {
+      setToken(null);
+      setFeed(null);
+      setArticleRecords([]);
+    }
+  }, [loaderData, update]);
+
   const loadAdminData = useCallback(
     async (activeToken: string): Promise<void> => {
       try {
@@ -50,6 +109,7 @@ function AdminPage(): ReactElement {
           adminApi.getHomeFeed(),
           adminApi.listArticles(activeToken),
         ]);
+        invalidateRouteDataCache();
         setFeed(homeData);
         update(homeData.profile);
         setArticleRecords(articlesData.articles);
@@ -57,6 +117,8 @@ function AdminPage(): ReactElement {
         if (err instanceof AdminApiError && err.status === 401) {
           clearStoredAdminToken();
           setToken(null);
+          setFeed(null);
+          setArticleRecords([]);
           return;
         }
         notify('error', err instanceof Error ? err.message : '加载后台数据失败');
@@ -65,42 +127,18 @@ function AdminPage(): ReactElement {
     [notify, update],
   );
 
-  useEffect(() => {
-    if (token === null) {
-      setCheckingSession(false);
-      return;
-    }
-
-    let cancelled = false;
-    async function verify(): Promise<void> {
-      try {
-        const session = await adminApi.checkSession(token ?? '');
-        if (cancelled) {
-          return;
-        }
-        if (!session.authenticated) {
-          clearStoredAdminToken();
-          setToken(null);
-          return;
-        }
-        await loadAdminData(token ?? '');
-      } catch {
-        if (!cancelled) {
-          clearStoredAdminToken();
-          setToken(null);
-        }
-      } finally {
-        if (!cancelled) {
-          setCheckingSession(false);
-        }
-      }
-    }
-
-    void verify();
-    return () => {
-      cancelled = true;
-    };
-  }, [token, loadAdminData]);
+  async function handleLoginSuccess(newToken: string): Promise<void> {
+    setStoredAdminToken(newToken);
+    const [homeData, articlesData] = await Promise.all([
+      adminApi.getHomeFeed(),
+      adminApi.listArticles(newToken),
+    ]);
+    invalidateRouteDataCache();
+    setFeed(homeData);
+    update(homeData.profile);
+    setArticleRecords(articlesData.articles);
+    setToken(newToken);
+  }
 
   async function handleLogout(): Promise<void> {
     if (token !== null) {
@@ -117,20 +155,11 @@ function AdminPage(): ReactElement {
     setNotice(null);
   }
 
-  if (checkingSession) {
-    return (
-      <div className="mx-auto max-w-md py-12">
-        <div className="geek-panel h-48 animate-pulse p-6" />
-      </div>
-    );
-  }
-
-  if (token === null) {
+  if (token === null || feed === null) {
     return (
       <AdminLoginCard
-        onSuccess={(newToken) => {
-          setStoredAdminToken(newToken);
-          setToken(newToken);
+        onSuccess={async (newToken) => {
+          await handleLoginSuccess(newToken);
         }}
       />
     );
@@ -148,7 +177,7 @@ function AdminPage(): ReactElement {
               ADMIN // SQLITE CONSOLE
             </p>
             <h1 className="mt-1 text-2xl font-bold text-slate-900">
-              {feed?.profile.siteName} 后台管理
+              {feed.profile.siteName} 后台管理
             </h1>
           </div>
 
@@ -204,63 +233,61 @@ function AdminPage(): ReactElement {
         </div>
       ) : null}
 
-      {feed === null ? (
-        <div className="geek-panel h-64 animate-pulse p-6" />
-      ) : (
-        <>
-          {activeTab === 'profile' ? (
-            <ProfileTab
-              token={token}
-              profile={feed.profile}
-              onUpdated={(updatedProfile) => {
-                update(updatedProfile);
-                setFeed({ ...feed, profile: updatedProfile });
-              }}
-              onNotify={notify}
-            />
-          ) : null}
+      {activeTab === 'profile' ? (
+        <ProfileTab
+          token={token}
+          profile={feed.profile}
+          onUpdated={(updatedProfile) => {
+            invalidateRouteDataCache();
+            update(updatedProfile);
+            setFeed({ ...feed, profile: updatedProfile });
+          }}
+          onNotify={notify}
+        />
+      ) : null}
 
-          {activeTab === 'articles' ? (
-            <ArticlesTab
-              token={token}
-              articles={articleRecords}
-              onReload={() => loadAdminData(token)}
-              onNotify={notify}
-            />
-          ) : null}
+      {activeTab === 'articles' ? (
+        <ArticlesTab
+          token={token}
+          articles={articleRecords}
+          onReload={() => loadAdminData(token)}
+          onNotify={notify}
+        />
+      ) : null}
 
-          {activeTab === 'gallery' ? (
-            <GalleryTab
-              token={token}
-              items={feed.gallery}
-              onReload={() => loadAdminData(token)}
-              onNotify={notify}
-            />
-          ) : null}
+      {activeTab === 'gallery' ? (
+        <GalleryTab
+          token={token}
+          items={feed.gallery}
+          onReload={() => loadAdminData(token)}
+          onNotify={notify}
+        />
+      ) : null}
 
-          {activeTab === 'projects' ? (
-            <ProjectsTab
-              token={token}
-              projects={feed.projects}
-              onReload={() => loadAdminData(token)}
-              onNotify={notify}
-            />
-          ) : null}
+      {activeTab === 'projects' ? (
+        <ProjectsTab
+          token={token}
+          projects={feed.projects}
+          onReload={() => loadAdminData(token)}
+          onNotify={notify}
+        />
+      ) : null}
 
-          {activeTab === 'friends' ? (
-            <FriendsTab
-              token={token}
-              friends={feed.friends}
-              onReload={() => loadAdminData(token)}
-              onNotify={notify}
-            />
-          ) : null}
-        </>
-      )}
+      {activeTab === 'friends' ? (
+        <FriendsTab
+          token={token}
+          friends={feed.friends}
+          onReload={() => loadAdminData(token)}
+          onNotify={notify}
+        />
+      ) : null}
     </div>
   );
 }
 
 export const Route = createFileRoute('/admin')({
+  loader: () => loadAdminRouteData(),
+  staleTime: 0,
+  preloadStaleTime: 10_000,
   component: AdminPage,
 });

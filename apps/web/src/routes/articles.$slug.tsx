@@ -1,5 +1,5 @@
 import { ProfileContext } from '@/lib/profile';
-import { DEFAULT_SITE_NAME, articleDetailSchema, type ArticleDetail } from '@xiey/shared';
+import { DEFAULT_SITE_NAME } from '@xiey/shared';
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { useContext, type ReactElement, useEffect, useState } from 'react';
 import {
@@ -10,66 +10,35 @@ import {
   WashiTape,
 } from '@/components/PencilDecor';
 import { MarkdownBlock } from '@/features/articles/MarkdownContent';
-import { apiClient } from '@/lib/api';
+import { loadArticleData } from '@/lib/routeData';
 
-type ArticlePageState =
-  | { readonly status: 'loading' }
-  | { readonly status: 'ready'; readonly article: ArticleDetail }
-  | { readonly status: 'not_found' }
-  | { readonly status: 'error'; readonly message: string };
+function ArticlePending(): ReactElement {
+  return (
+    <div className="mx-auto max-w-5xl space-y-8">
+      <div className="h-9 border-b border-slate-300/80 pb-4" />
+      <div className="geek-panel space-y-5 p-8">
+        <div className="h-5 w-40 animate-pulse bg-slate-100" />
+        <div className="h-9 w-3/4 animate-pulse bg-slate-100" />
+        <div className="h-4 w-full animate-pulse bg-slate-100" />
+        <div className="h-4 w-5/6 animate-pulse bg-slate-100" />
+      </div>
+    </div>
+  );
+}
 
 function ArticleDetailPage(): ReactElement {
   const { slug } = Route.useParams();
   const { profile } = useContext(ProfileContext);
-  const [state, setState] = useState<ArticlePageState>({ status: 'loading' });
+  const state = Route.useLoaderData();
   const [readProgress, setReadProgress] = useState(0);
-  const [activeSectionId, setActiveSectionId] = useState<string | null>(null);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    setState({ status: 'loading' });
-    setReadProgress(0);
-    setActiveSectionId(null);
-    window.scrollTo({ top: 0, behavior: 'instant' });
-
-    async function load(): Promise<void> {
-      try {
-        const res = await apiClient.api.v1.articles[':slug'].$get(
-          { param: { slug } },
-          { init: { signal: controller.signal } },
-        );
-
-        const httpStatus: number = res.status;
-        if (httpStatus === 404) {
-          setState({ status: 'not_found' });
-          return;
-        }
-        if (httpStatus < 200 || httpStatus >= 300) {
-          throw new Error(`API returned HTTP ${String(httpStatus)}`);
-        }
-
-        const raw: unknown = await res.json();
-        const article = articleDetailSchema.parse(raw);
-        setState({ status: 'ready', article });
-        setActiveSectionId(article.sections[0]?.id ?? null);
-      } catch (error: unknown) {
-        if (controller.signal.aborted) {
-          return;
-        }
-        const message = error instanceof Error ? error.message : '加载文章失败';
-        setState({ status: 'error', message });
-      }
-    }
-
-    void load();
-
-    return () => {
-      controller.abort();
-    };
-  }, [slug]);
+  const [activeSectionId, setActiveSectionId] = useState<string | null>(() =>
+    state.status === 'ready' ? (state.article.sections[0]?.id ?? null) : null,
+  );
 
   useEffect(() => {
     if (state.status !== 'ready') {
+      setReadProgress(0);
+      setActiveSectionId(null);
       return;
     }
 
@@ -128,15 +97,6 @@ function ArticleDetailPage(): ReactElement {
         <span className="font-mono text-[11px] text-slate-400">PATH // /articles/{slug}</span>
       </div>
 
-      {state.status === 'loading' ? (
-        <div className="geek-panel space-y-5 p-8">
-          <div className="h-5 w-40 animate-pulse bg-slate-100" />
-          <div className="h-9 w-3/4 animate-pulse bg-slate-100" />
-          <div className="h-4 w-full animate-pulse bg-slate-100" />
-          <div className="h-4 w-5/6 animate-pulse bg-slate-100" />
-        </div>
-      ) : null}
-
       {state.status === 'not_found' ? (
         <section className="geek-panel hud-corners relative max-w-xl space-y-4 p-8">
           <CornerMarks />
@@ -168,7 +128,7 @@ function ArticleDetailPage(): ReactElement {
       ) : null}
 
       {state.status === 'ready' ? (
-        <div className="animate-item-pop grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_236px]">
+        <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_236px]">
           <article className="geek-panel hud-corners group relative p-6 sm:p-10">
             <CornerMarks />
             <WashiTape tone="pink" className="absolute -top-2.5 left-8 -rotate-2" />
@@ -214,12 +174,7 @@ function ArticleDetailPage(): ReactElement {
 
             <div className="space-y-10 pt-8">
               {state.article.sections.map((section, idx) => (
-                <section
-                  key={section.id}
-                  id={section.id}
-                  style={{ animationDelay: `${String(idx * 80)}ms` }}
-                  className="animate-item-pop scroll-mt-24 space-y-4"
-                >
+                <section key={section.id} id={section.id} className="scroll-mt-24 space-y-4">
                   <h2 className="flex items-baseline gap-2.5 text-lg font-bold tracking-tight text-slate-900 sm:text-xl">
                     <span className="font-mono text-xs font-semibold text-[#ea7c9c]">
                       {String(idx + 1).padStart(2, '0')}.
@@ -364,5 +319,9 @@ function ArticleDetailPage(): ReactElement {
 }
 
 export const Route = createFileRoute('/articles/$slug')({
+  loader: ({ params, abortController }) => loadArticleData(params.slug, abortController.signal),
+  staleTime: 30_000,
+  preloadStaleTime: 60_000,
+  pendingComponent: ArticlePending,
   component: ArticleDetailPage,
 });

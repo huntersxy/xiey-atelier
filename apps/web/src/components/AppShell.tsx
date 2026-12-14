@@ -1,7 +1,7 @@
 import { DEFAULT_SITE_NAME, siteProfileSchema, type SiteProfile } from '@xiey/shared';
 import { ProfileContext } from '@/lib/profile';
 import { apiClient, resolveMediaUrl } from '@/lib/api';
-import { Link, useLocation } from '@tanstack/react-router';
+import { Link, useLocation, useRouterState } from '@tanstack/react-router';
 import { type ReactElement, type ReactNode, useEffect, useState } from 'react';
 
 type SectionId = 'articles' | 'gallery' | 'projects' | 'friends';
@@ -27,6 +27,7 @@ interface AppShellProps {
 
 export function AppShell({ children }: AppShellProps): ReactElement {
   const pathname = useLocation({ select: (location) => location.pathname });
+  const isRouteLoading = useRouterState({ select: (state) => state.isLoading });
   const [activeSections, setActiveSections] = useState<readonly SectionId[]>([]);
 
   const [profile, update] = useState<SiteProfile | null>(null);
@@ -103,12 +104,19 @@ export function AppShell({ children }: AppShellProps): ReactElement {
         <link rel="icon" href={resolveMediaUrl(display.logoUrl)} />
       ) : null}
       <div className="flex min-h-screen flex-col wrap-anywhere">
-        <header className="sticky top-0 z-30 border-b border-slate-300/80 bg-white/90 shadow-[0_3px_0_0_rgba(226,232,240,0.85)] backdrop-blur-md">
+        <header className="vt-header sticky top-0 z-30 border-b border-slate-300/80 bg-white/90 shadow-[0_3px_0_0_rgba(226,232,240,0.85)] backdrop-blur-md">
           <div
-            key={pathname}
             aria-hidden="true"
-            className="animate-route-bar pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-[#ea7c9c] via-[#55a9dc] to-[#59b285]"
-          />
+            className={`pointer-events-none absolute inset-x-0 top-0 h-[2px] overflow-hidden transition-opacity duration-200 ${
+              isRouteLoading ? 'opacity-100 delay-100' : 'opacity-0 delay-0'
+            }`}
+          >
+            <div
+              className={`h-full w-1/2 bg-gradient-to-r from-transparent via-[#55a9dc] to-[#ea7c9c] ${
+                isRouteLoading ? 'animate-route-progress' : ''
+              }`}
+            />
+          </div>
 
           <div className="mx-auto flex w-full max-w-[1720px] flex-col items-start gap-2 md:flex-row md:items-center md:justify-between px-5 py-3.5 sm:px-8 lg:px-10 2xl:px-14">
             <Link
@@ -177,11 +185,11 @@ export function AppShell({ children }: AppShellProps): ReactElement {
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-[1720px] flex-1 px-5 py-10 sm:px-8 sm:py-14 lg:px-10 2xl:px-14">
+        <main className="vt-main mx-auto w-full max-w-[1720px] flex-1 px-5 py-10 sm:px-8 sm:py-14 lg:px-10 2xl:px-14">
           {children}
         </main>
 
-        <footer className="border-t border-slate-300/80 bg-white/80 py-7">
+        <footer className="vt-footer border-t border-slate-300/80 bg-white/80 py-7">
           <div className="mx-auto flex w-full max-w-[1720px] flex-col items-start justify-between gap-2 px-5 font-mono text-xs text-slate-500 sm:flex-row sm:items-center sm:px-8 lg:px-10 2xl:px-14">
             <span>
               {siteName}

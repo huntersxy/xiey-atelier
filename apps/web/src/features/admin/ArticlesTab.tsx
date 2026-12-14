@@ -120,6 +120,37 @@ export function ArticlesTab({
   const [tagInput, setTagInput] = useState('');
 
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const excerptRef = useRef<HTMLTextAreaElement | null>(null);
+
+  function openSettingsDrawer(focusExcerpt = false): void {
+    setSettingsOpen(true);
+    if (focusExcerpt) {
+      window.requestAnimationFrame(() => {
+        excerptRef.current?.focus();
+      });
+    }
+  }
+
+  function jumpToSectionHeading(heading: string): void {
+    if (paneMode === 'preview') {
+      setPaneMode('split');
+    }
+    const marker = `## ${heading}`;
+    const index = draft.markdown.indexOf(marker);
+    setSettingsOpen(false);
+    window.requestAnimationFrame(() => {
+      const el = textareaRef.current;
+      if (el === null) {
+        return;
+      }
+      el.focus();
+      if (index >= 0) {
+        el.setSelectionRange(index, index + marker.length);
+        const beforeLines = draft.markdown.slice(0, index).split('\n').length;
+        el.scrollTop = Math.max(0, (beforeLines - 3) * 28);
+      }
+    });
+  }
 
   const allCategories = useMemo(() => {
     const set = new Set<string>();
@@ -491,13 +522,16 @@ export function ArticlesTab({
         if (!saving) {
           void performSave();
         }
+      } else if (event.key === 'Escape' && settingsOpen) {
+        event.preventDefault();
+        setSettingsOpen(false);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [performSave, saving, workspaceMode]);
+  }, [performSave, saving, settingsOpen, workspaceMode]);
 
   async function handleDelete(id: string): Promise<void> {
     try {
@@ -750,7 +784,7 @@ export function ArticlesTab({
   }
 
   return (
-    <form onSubmit={handleFormSubmit} className="geek-panel overflow-hidden">
+    <form onSubmit={handleFormSubmit} className="geek-panel overflow-x-clip">
       {/* Sticky Workspace Header (Ghost / Halo / Notion inspired) */}
       <div className="sticky top-[57px] z-20 flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white/95 px-5 py-3 backdrop-blur-sm">
         <div className="flex min-w-0 items-center gap-3">
@@ -875,8 +909,8 @@ export function ArticlesTab({
         </div>
       ) : null}
 
-      {/* Main Writing Workspace + Optional Right Inspector Drawer */}
-      <div className={settingsOpen ? 'grid lg:grid-cols-[minmax(0,1fr)_336px]' : 'block'}>
+      {/* Main Writing Workspace + Full-Height Slide-Over Settings Drawer */}
+      <div className="relative">
         <div className="min-w-0 bg-white">
           {/* Notion / Ghost-style Clean Title Area */}
           <div className="border-b border-slate-200 px-6 py-5">
@@ -891,30 +925,50 @@ export function ArticlesTab({
               placeholder="输入文章标题..."
               className="w-full bg-transparent text-2xl font-bold tracking-tight text-slate-900 placeholder:text-slate-300 focus:outline-none sm:text-3xl"
             />
-            <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-xs text-slate-500">
-              <span>{draft.category || '未分类'}</span>
-              <span aria-hidden="true">·</span>
-              <span className="tabular-nums">{draft.publishedAt}</span>
-              <span aria-hidden="true">·</span>
-              <span>
-                /{draft.slug.trim() !== '' ? draft.slug.trim() : '保存时将自动生成链接路径'}
-              </span>
-              {draft.tags.length > 0 ? (
-                <>
-                  <span aria-hidden="true">·</span>
-                  <span>{draft.tags.map((t) => `#${t}`).join(' ')}</span>
-                </>
-              ) : null}
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono text-xs text-slate-500">
+                <span className="font-medium text-slate-700">{draft.category || '未分类'}</span>
+                <span aria-hidden="true">·</span>
+                <span className="tabular-nums">{draft.publishedAt}</span>
+                <span aria-hidden="true">·</span>
+                <span>/{draft.slug.trim() !== '' ? draft.slug.trim() : '保存时自动生成路径'}</span>
+                {draft.tags.length > 0 ? (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <span>{draft.tags.map((t) => `#${t}`).join(' ')}</span>
+                  </>
+                ) : null}
+                {draft.featured ? (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <span className="font-medium text-[#b54569]">★ 精选</span>
+                  </>
+                ) : null}
+              </div>
+
               <button
                 type="button"
                 onClick={() => {
-                  setSettingsOpen(true);
+                  if (settingsOpen) {
+                    setSettingsOpen(false);
+                  } else {
+                    openSettingsDrawer(true);
+                  }
                 }}
-                className="text-slate-600 underline underline-offset-4 hover:text-slate-950"
+                className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap border px-2.5 py-1 font-mono text-xs transition-colors ${
+                  settingsOpen
+                    ? 'border-slate-900 bg-slate-900 text-white'
+                    : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-900 hover:bg-white hover:text-slate-950'
+                }`}
               >
-                编辑摘要与属性
+                <span>{settingsOpen ? '收起摘要与属性' : '编辑摘要与属性'}</span>
               </button>
             </div>
+            {draft.excerpt.trim() !== '' ? (
+              <p className="mt-2 line-clamp-1 text-xs text-slate-500">
+                摘要：{draft.excerpt.trim()}
+              </p>
+            ) : null}
           </div>
 
           {/* Practical Markdown Formatting Bar */}
@@ -1111,296 +1165,413 @@ export function ArticlesTab({
           </div>
         </div>
 
-        {/* Collapsible Right Settings Inspector (Ghost / Halo Style) */}
+        {/* Full-Height Slide-Over Settings Drawer (Ghost / Halo Style, never squishes editor) */}
         {settingsOpen ? (
-          <aside className="space-y-5 border-t border-slate-200 bg-slate-50/70 p-5 lg:border-l lg:border-t-0">
-            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
-              <h3 className="text-sm font-bold text-slate-900">文章设置</h3>
-              {editingId !== null && draft.slug !== '' ? (
-                <Link
-                  to="/articles/$slug"
-                  params={{ slug: draft.slug }}
-                  className="font-mono text-xs text-slate-600 underline hover:text-slate-950"
-                >
-                  前台查看 →
-                </Link>
-              ) : null}
-            </div>
-
-            {/* Slug */}
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between gap-2">
-                <label htmlFor="article-slug" className="text-xs font-semibold text-slate-700">
-                  URL 路径 (Slug)
-                </label>
-                <button
-                  type="button"
-                  onClick={() => {
-                    updateDraft((prev) => ({
-                      ...prev,
-                      slug: generateSlugFromTitle(prev.title, prev.publishedAt),
-                    }));
-                  }}
-                  className="font-mono text-[11px] text-slate-600 underline hover:text-slate-950"
-                >
-                  自动生成
-                </button>
-              </div>
-              <input
-                id="article-slug"
-                type="text"
-                pattern="^[a-z0-9]+(?:-[a-z0-9]+)*$"
-                value={draft.slug}
-                onChange={(e) => {
-                  updateDraft((prev) => ({ ...prev, slug: e.target.value }));
-                }}
-                placeholder="留空则保存时自动生成"
-                className="w-full border border-slate-300 bg-white px-3 py-1.5 font-mono text-xs text-slate-900 outline-none focus:border-slate-900"
-              />
-              <p className="truncate font-mono text-[11px] text-slate-400">
-                /articles/{draft.slug.trim() || 'auto-slug'}
-              </p>
-            </div>
-
-            {/* Excerpt */}
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between gap-2">
-                <label htmlFor="article-excerpt" className="text-xs font-semibold text-slate-700">
-                  摘要 (Excerpt)
-                </label>
-                <div className="flex items-center gap-2">
-                  <span className="font-mono text-[11px] tabular-nums text-slate-400">
-                    {draft.excerpt.length}/280
-                  </span>
+          <>
+            <div
+              aria-hidden="true"
+              onClick={() => {
+                setSettingsOpen(false);
+              }}
+              className="fixed inset-0 z-30 bg-slate-900/20 backdrop-blur-[1px] transition-opacity"
+            />
+            <aside
+              aria-label="文章属性与发布设置"
+              className="fixed inset-y-0 right-0 z-40 flex w-full max-w-[432px] flex-col border-l border-slate-200 bg-white shadow-[-16px_0_40px_rgba(15,23,42,0.12)]"
+            >
+              <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-6 py-4">
+                <div className="min-w-0">
+                  <h3 className="text-sm font-bold text-slate-900">文章摘要与发布设置</h3>
+                  <p className="mt-0.5 font-mono text-[11px] text-slate-400">
+                    按 Esc 或点击空白处收起
+                  </p>
+                </div>
+                <div className="flex shrink-0 items-center gap-2">
+                  {editingId !== null && draft.slug !== '' ? (
+                    <Link
+                      to="/articles/$slug"
+                      params={{ slug: draft.slug }}
+                      className="whitespace-nowrap border border-slate-200 px-2.5 py-1 font-mono text-xs text-slate-600 hover:border-slate-900 hover:text-slate-950"
+                    >
+                      前台查看 ↗
+                    </Link>
+                  ) : null}
                   <button
                     type="button"
+                    aria-label="关闭设置面板"
                     onClick={() => {
-                      const extracted = extractExcerptFromMarkdown(draft.markdown, 160);
-                      if (extracted === '') {
-                        onNotify('error', '请先在左侧输入正文内容再提取摘要');
-                        return;
-                      }
-                      updateDraft((prev) => ({ ...prev, excerpt: extracted }));
+                      setSettingsOpen(false);
                     }}
-                    className="font-mono text-[11px] text-slate-600 underline hover:text-slate-950"
+                    className="flex h-8 w-8 items-center justify-center border border-slate-200 bg-white font-mono text-sm text-slate-500 hover:border-slate-900 hover:text-slate-950"
                   >
-                    从正文提取
+                    ✕
                   </button>
                 </div>
               </div>
-              <textarea
-                id="article-excerpt"
-                rows={3}
-                maxLength={280}
-                value={draft.excerpt}
-                onChange={(e) => {
-                  updateDraft((prev) => ({ ...prev, excerpt: e.target.value }));
-                }}
-                placeholder="留空时会自动从正文开头提取摘要"
-                className="w-full border border-slate-300 bg-white px-3 py-1.5 text-xs leading-relaxed text-slate-900 outline-none focus:border-slate-900"
-              />
-            </div>
 
-            {/* Category */}
-            <div className="space-y-1.5">
-              <label
-                htmlFor="article-category"
-                className="block text-xs font-semibold text-slate-700"
-              >
-                分类
-              </label>
-              <input
-                id="article-category"
-                type="text"
-                list="article-category-suggestions"
-                maxLength={32}
-                value={draft.category}
-                onChange={(e) => {
-                  updateDraft((prev) => ({ ...prev, category: e.target.value }));
-                }}
-                placeholder="例如：工程实践 / 随笔"
-                className="w-full border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-900 outline-none focus:border-slate-900"
-              />
-              <datalist id="article-category-suggestions">
-                {allCategories.map((cat) => (
-                  <option key={cat} value={cat} />
-                ))}
-              </datalist>
-            </div>
-
-            {/* Tags */}
-            <div className="space-y-2">
-              <label
-                htmlFor="article-tag-input"
-                className="block text-xs font-semibold text-slate-700"
-              >
-                标签
-              </label>
-              <div className="flex items-center gap-1.5">
-                <input
-                  id="article-tag-input"
-                  type="text"
-                  maxLength={24}
-                  value={tagInput}
-                  onChange={(e) => {
-                    setTagInput(e.target.value);
-                  }}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ',') {
-                      e.preventDefault();
-                      commitTagInput();
-                    }
-                  }}
-                  placeholder="输入标签后按回车添加"
-                  className="min-w-0 flex-1 border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-900 outline-none focus:border-slate-900"
-                />
-                <button
-                  type="button"
-                  onClick={() => {
-                    commitTagInput();
-                  }}
-                  className="whitespace-nowrap border border-slate-300 bg-white px-2.5 py-1.5 font-mono text-xs text-slate-700 hover:border-slate-900"
-                >
-                  添加
-                </button>
-              </div>
-              {draft.tags.length > 0 ? (
-                <div className="flex flex-wrap gap-1.5">
-                  {draft.tags.map((tag) => (
-                    <button
-                      key={tag}
-                      type="button"
-                      onClick={() => {
-                        removeTag(tag);
-                      }}
-                      title="点击移除该标签"
-                      className="inline-flex items-center gap-1 border border-slate-300 bg-white px-2 py-0.5 font-mono text-[11px] text-slate-700 hover:border-[#ea7c9c] hover:text-[#a53b5d]"
+              <div className="flex-1 space-y-6 overflow-y-auto px-6 py-5">
+                {/* 1. Excerpt (primary editorial field) */}
+                <section className="space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <label
+                      htmlFor="article-excerpt"
+                      className="text-xs font-semibold text-slate-800"
                     >
-                      <span>#{tag}</span>
-                      <span aria-hidden="true">×</span>
-                    </button>
-                  ))}
-                </div>
-              ) : null}
-              {allTags.length > 0 ? (
-                <div className="flex flex-wrap items-center gap-1.5 pt-0.5 text-[11px] text-slate-500">
-                  <span>常用：</span>
-                  {allTags
-                    .filter((tag) => !draft.tags.includes(tag))
-                    .slice(0, 8)
-                    .map((tag) => (
+                      文章摘要
+                    </label>
+                    <div className="flex items-center gap-2.5">
+                      <span
+                        className={`font-mono text-[11px] tabular-nums ${
+                          draft.excerpt.length >= 250
+                            ? 'font-semibold text-amber-700'
+                            : 'text-slate-400'
+                        }`}
+                      >
+                        {draft.excerpt.length} / 280
+                      </span>
                       <button
-                        key={tag}
                         type="button"
                         onClick={() => {
-                          commitTagInput(tag);
+                          const extracted = extractExcerptFromMarkdown(draft.markdown, 180);
+                          if (extracted === '') {
+                            onNotify('error', '请先在左侧输入正文内容再提取摘要');
+                            return;
+                          }
+                          updateDraft((prev) => ({ ...prev, excerpt: extracted }));
                         }}
-                        className="font-mono text-slate-600 underline decoration-slate-300 underline-offset-2 hover:text-slate-950"
+                        className="font-mono text-[11px] text-slate-600 underline underline-offset-2 hover:text-slate-950"
                       >
-                        +{tag}
+                        从正文提取
                       </button>
-                    ))}
-                </div>
-              ) : null}
-            </div>
+                      {draft.excerpt !== '' ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            updateDraft((prev) => ({ ...prev, excerpt: '' }));
+                          }}
+                          className="font-mono text-[11px] text-slate-400 hover:text-[#a53b5d]"
+                        >
+                          清空
+                        </button>
+                      ) : null}
+                    </div>
+                  </div>
+                  <textarea
+                    ref={excerptRef}
+                    id="article-excerpt"
+                    rows={5}
+                    maxLength={280}
+                    value={draft.excerpt}
+                    onChange={(e) => {
+                      updateDraft((prev) => ({ ...prev, excerpt: e.target.value }));
+                    }}
+                    placeholder="显示在首页文章列表与文章顶部导语；留空时保存会自动从正文提取。"
+                    className="min-h-[124px] w-full resize-y border border-slate-300 bg-white px-3.5 py-2.5 text-[13px] leading-6 text-slate-900 placeholder:text-slate-400 outline-none transition-colors focus:border-slate-900"
+                  />
+                </section>
 
-            {/* Date & Reading Minutes */}
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1.5">
-                <label
-                  htmlFor="article-date"
-                  className="block text-xs font-semibold text-slate-700"
-                >
-                  发布日期
-                </label>
-                <input
-                  id="article-date"
-                  type="date"
-                  required
-                  value={draft.publishedAt}
-                  onChange={(e) => {
-                    updateDraft((prev) => ({ ...prev, publishedAt: e.target.value }));
-                  }}
-                  className="w-full border border-slate-300 bg-white px-2.5 py-1.5 font-mono text-xs text-slate-900 outline-none focus:border-slate-900"
-                />
-              </div>
+                {/* 2. Slug */}
+                <section className="space-y-2 border-t border-slate-100 pt-5">
+                  <div className="flex items-center justify-between gap-2">
+                    <label htmlFor="article-slug" className="text-xs font-semibold text-slate-800">
+                      文章链接 (Slug)
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        updateDraft((prev) => ({
+                          ...prev,
+                          slug: generateSlugFromTitle(prev.title, prev.publishedAt),
+                        }));
+                      }}
+                      className="font-mono text-[11px] text-slate-600 underline underline-offset-2 hover:text-slate-950"
+                    >
+                      自动生成
+                    </button>
+                  </div>
+                  <div className="flex items-stretch border border-slate-300 bg-white focus-within:border-slate-900">
+                    <span className="flex items-center border-r border-slate-200 bg-slate-50 px-2.5 font-mono text-xs text-slate-400">
+                      /articles/
+                    </span>
+                    <input
+                      id="article-slug"
+                      type="text"
+                      pattern="^[a-z0-9]+(?:-[a-z0-9]+)*$"
+                      value={draft.slug}
+                      onChange={(e) => {
+                        updateDraft((prev) => ({ ...prev, slug: e.target.value }));
+                      }}
+                      placeholder="留空则保存时自动生成"
+                      className="min-w-0 flex-1 bg-transparent px-3 py-2 font-mono text-xs text-slate-900 outline-none"
+                    />
+                  </div>
+                </section>
 
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between gap-1">
-                  <label htmlFor="article-minutes" className="text-xs font-semibold text-slate-700">
-                    阅读分钟
-                  </label>
+                {/* 3. Category & Tags */}
+                <section className="space-y-4 border-t border-slate-100 pt-5">
+                  <div className="space-y-2">
+                    <label
+                      htmlFor="article-category"
+                      className="block text-xs font-semibold text-slate-800"
+                    >
+                      分类
+                    </label>
+                    <input
+                      id="article-category"
+                      type="text"
+                      maxLength={32}
+                      value={draft.category}
+                      onChange={(e) => {
+                        updateDraft((prev) => ({ ...prev, category: e.target.value }));
+                      }}
+                      placeholder="例如：工程实践 / 随笔"
+                      className="w-full border border-slate-300 bg-white px-3 py-2 text-[13px] text-slate-900 outline-none focus:border-slate-900"
+                    />
+                    {allCategories.length > 0 ? (
+                      <div className="flex flex-wrap gap-1.5 pt-0.5">
+                        {allCategories.map((cat) => (
+                          <button
+                            key={cat}
+                            type="button"
+                            onClick={() => {
+                              updateDraft((prev) => ({ ...prev, category: cat }));
+                            }}
+                            className={`whitespace-nowrap border px-2 py-0.5 text-xs transition-colors ${
+                              draft.category === cat
+                                ? 'border-slate-900 bg-slate-900 text-white'
+                                : 'border-slate-200 bg-slate-50 text-slate-600 hover:border-slate-400 hover:text-slate-900'
+                            }`}
+                          >
+                            {cat}
+                          </button>
+                        ))}
+                      </div>
+                    ) : null}
+                  </div>
+
+                  <div className="space-y-2">
+                    <label
+                      htmlFor="article-tag-input"
+                      className="block text-xs font-semibold text-slate-800"
+                    >
+                      标签
+                    </label>
+                    <div className="flex items-center gap-1.5">
+                      <input
+                        id="article-tag-input"
+                        type="text"
+                        maxLength={24}
+                        value={tagInput}
+                        onChange={(e) => {
+                          setTagInput(e.target.value);
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ',') {
+                            e.preventDefault();
+                            commitTagInput();
+                          }
+                        }}
+                        placeholder="输入标签后按回车添加"
+                        className="min-w-0 flex-1 border border-slate-300 bg-white px-3 py-2 text-[13px] text-slate-900 outline-none focus:border-slate-900"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          commitTagInput();
+                        }}
+                        className="whitespace-nowrap border border-slate-300 bg-white px-3 py-2 font-mono text-xs text-slate-700 hover:border-slate-900"
+                      >
+                        添加
+                      </button>
+                    </div>
+                    {draft.tags.length > 0 ? (
+                      <div className="flex flex-wrap gap-1.5">
+                        {draft.tags.map((tag) => (
+                          <button
+                            key={tag}
+                            type="button"
+                            onClick={() => {
+                              removeTag(tag);
+                            }}
+                            title="点击移除该标签"
+                            className="inline-flex items-center gap-1 border border-slate-300 bg-slate-50 px-2 py-0.5 font-mono text-xs text-slate-800 hover:border-[#ea7c9c] hover:bg-[#fdecf1] hover:text-[#a53b5d]"
+                          >
+                            <span>#{tag}</span>
+                            <span aria-hidden="true">×</span>
+                          </button>
+                        ))}
+                      </div>
+                    ) : null}
+                    {allTags.length > 0 ? (
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 pt-0.5 text-xs text-slate-500">
+                        <span className="text-slate-400">常用：</span>
+                        {allTags
+                          .filter((tag) => !draft.tags.includes(tag))
+                          .slice(0, 10)
+                          .map((tag) => (
+                            <button
+                              key={tag}
+                              type="button"
+                              onClick={() => {
+                                commitTagInput(tag);
+                              }}
+                              className="font-mono text-[11px] text-slate-600 underline decoration-slate-300 underline-offset-2 hover:text-slate-950"
+                            >
+                              +{tag}
+                            </button>
+                          ))}
+                      </div>
+                    ) : null}
+                  </div>
+                </section>
+
+                {/* 4. Publishing options */}
+                <section className="space-y-4 border-t border-slate-100 pt-5">
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="space-y-1.5">
+                      <label
+                        htmlFor="article-date"
+                        className="block text-xs font-semibold text-slate-800"
+                      >
+                        发布日期
+                      </label>
+                      <input
+                        id="article-date"
+                        type="date"
+                        required
+                        value={draft.publishedAt}
+                        onChange={(e) => {
+                          updateDraft((prev) => ({ ...prev, publishedAt: e.target.value }));
+                        }}
+                        className="w-full border border-slate-300 bg-white px-2.5 py-2 font-mono text-xs text-slate-900 outline-none focus:border-slate-900"
+                      />
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between gap-1">
+                        <label
+                          htmlFor="article-minutes"
+                          className="text-xs font-semibold text-slate-800"
+                        >
+                          阅读分钟
+                        </label>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            updateDraft((prev) => ({
+                              ...prev,
+                              autoMinutes: true,
+                              readingMinutes: estimatedMinutes,
+                            }));
+                          }}
+                          className="font-mono text-[11px] text-slate-500 underline hover:text-slate-900"
+                        >
+                          自动({estimatedMinutes})
+                        </button>
+                      </div>
+                      <input
+                        id="article-minutes"
+                        type="number"
+                        min={1}
+                        required
+                        value={effectiveMinutes}
+                        onChange={(e) => {
+                          updateDraft((prev) => ({
+                            ...prev,
+                            autoMinutes: false,
+                            readingMinutes: Math.max(1, Number(e.target.value) || 1),
+                          }));
+                        }}
+                        className="w-full border border-slate-300 bg-white px-2.5 py-2 font-mono text-xs tabular-nums text-slate-900 outline-none focus:border-slate-900"
+                      />
+                    </div>
+                  </div>
+
                   <button
                     type="button"
+                    role="switch"
+                    aria-checked={draft.featured}
                     onClick={() => {
-                      updateDraft((prev) => ({
-                        ...prev,
-                        autoMinutes: true,
-                        readingMinutes: estimatedMinutes,
-                      }));
+                      updateDraft((prev) => ({ ...prev, featured: !prev.featured }));
                     }}
-                    className="font-mono text-[10px] text-slate-500 underline hover:text-slate-900"
+                    className="flex w-full items-center justify-between border border-slate-200 bg-slate-50/60 px-3.5 py-3 text-left transition-colors hover:border-slate-300"
                   >
-                    自动({estimatedMinutes})
+                    <div>
+                      <p className="text-xs font-semibold text-slate-800">设为精选文章</p>
+                      <p className="mt-0.5 text-[11px] text-slate-500">
+                        在首页文章列表中高亮展示精选标记
+                      </p>
+                    </div>
+                    <span
+                      aria-hidden="true"
+                      className={`relative inline-flex h-5 w-9 shrink-0 items-center transition-colors ${
+                        draft.featured ? 'bg-slate-900' : 'bg-slate-300'
+                      }`}
+                    >
+                      <span
+                        className={`inline-block h-3.5 w-3.5 bg-white transition-transform ${
+                          draft.featured ? 'translate-x-[18px]' : 'translate-x-[3px]'
+                        }`}
+                      />
+                    </span>
                   </button>
-                </div>
-                <input
-                  id="article-minutes"
-                  type="number"
-                  min={1}
-                  required
-                  value={effectiveMinutes}
-                  onChange={(e) => {
-                    updateDraft((prev) => ({
-                      ...prev,
-                      autoMinutes: false,
-                      readingMinutes: Math.max(1, Number(e.target.value) || 1),
-                    }));
+                </section>
+
+                {/* 5. Clickable Auto-Detected Outline */}
+                <section className="space-y-2.5 border-t border-slate-100 pt-5">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-semibold text-slate-800">文章目录（点击定位）</span>
+                    <span className="font-mono text-[11px] tabular-nums text-slate-400">
+                      {parsedSections.length} 节
+                    </span>
+                  </div>
+                  {parsedSections.length === 0 ? (
+                    <p className="text-xs text-slate-400">
+                      在正文中使用 <code className="font-mono">## 标题</code> 即可自动划分章节。
+                    </p>
+                  ) : (
+                    <ol className="space-y-1">
+                      {parsedSections.map((sec, idx) => (
+                        <li key={sec.id}>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              jumpToSectionHeading(sec.heading);
+                            }}
+                            className="flex w-full items-baseline gap-2.5 px-2 py-1.5 text-left text-xs text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-950"
+                          >
+                            <span className="font-mono text-[10px] tabular-nums text-slate-400">
+                              {String(idx + 1).padStart(2, '0')}
+                            </span>
+                            <span className="truncate">{sec.heading}</span>
+                          </button>
+                        </li>
+                      ))}
+                    </ol>
+                  )}
+                </section>
+              </div>
+
+              <div className="flex items-center justify-between gap-2 border-t border-slate-200 bg-slate-50 px-6 py-3.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSettingsOpen(false);
                   }}
-                  className="w-full border border-slate-300 bg-white px-2.5 py-1.5 font-mono text-xs tabular-nums text-slate-900 outline-none focus:border-slate-900"
-                />
+                  className="whitespace-nowrap border border-slate-300 bg-white px-4 py-1.5 font-mono text-xs text-slate-700 hover:border-slate-900 hover:text-slate-950"
+                >
+                  完成
+                </button>
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="geek-btn whitespace-nowrap border border-slate-900 bg-slate-900 px-4 py-1.5 font-mono text-xs font-medium text-white shadow-[2px_2px_0_0_#cbd5e1] hover:bg-slate-800 disabled:opacity-60"
+                >
+                  {saving ? '保存中...' : editingId === null ? '发布文章' : '保存修改'}
+                </button>
               </div>
-            </div>
-
-            {/* Featured toggle */}
-            <label className="flex cursor-pointer items-center justify-between border border-slate-200 bg-white px-3 py-2.5 text-xs font-medium text-slate-700">
-              <span>设为精选文章</span>
-              <input
-                type="checkbox"
-                checked={draft.featured}
-                onChange={(e) => {
-                  updateDraft((prev) => ({ ...prev, featured: e.target.checked }));
-                }}
-                className="accent-slate-900"
-              />
-            </label>
-
-            {/* Live Auto-Detected Outline */}
-            <div className="space-y-2 border-t border-slate-200 pt-4">
-              <div className="flex items-center justify-between text-xs">
-                <span className="font-semibold text-slate-700">自动识别目录</span>
-                <span className="font-mono text-[11px] tabular-nums text-slate-400">
-                  {parsedSections.length} 节
-                </span>
-              </div>
-              {parsedSections.length === 0 ? (
-                <p className="text-xs text-slate-400">
-                  在正文中使用 <code className="font-mono">## 标题</code> 即可自动划分章节。
-                </p>
-              ) : (
-                <ol className="space-y-1.5 text-xs text-slate-600">
-                  {parsedSections.map((sec, idx) => (
-                    <li key={sec.id} className="flex items-baseline gap-2">
-                      <span className="font-mono text-[10px] tabular-nums text-slate-400">
-                        {String(idx + 1).padStart(2, '0')}
-                      </span>
-                      <span className="truncate">{sec.heading}</span>
-                    </li>
-                  ))}
-                </ol>
-              )}
-            </div>
-          </aside>
+            </aside>
+          </>
         ) : null}
       </div>
     </form>
