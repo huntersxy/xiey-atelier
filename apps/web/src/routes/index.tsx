@@ -1,7 +1,7 @@
 import { ProfileContext } from '@/lib/profile';
 import { healthResponseSchema, homeFeedSchema, type HomeFeed } from '@xiey/shared';
 import { createFileRoute } from '@tanstack/react-router';
-import { useContext, type ReactElement, useEffect, useState } from 'react';
+import { useContext, type ReactElement, useEffect, useRef, useState } from 'react';
 import { Reveal } from '@/components/MotionPrimitives';
 import { CornerMarks, PencilDivider, PencilSparkle, WashiTape } from '@/components/PencilDecor';
 import { ArticlesSection } from '@/features/home/ArticlesSection';
@@ -24,6 +24,48 @@ function assertHttpOk(response: Response): void {
 function HomePage(): ReactElement {
   const { update } = useContext(ProfileContext);
   const [state, setState] = useState<LoadState>({ status: 'loading' });
+  const articlesPrimaryRef = useRef<HTMLDivElement | null>(null);
+  const gallerySectionRef = useRef<HTMLElement | null>(null);
+  const [compensationHeight, setCompensationHeight] = useState(0);
+
+  useEffect(() => {
+    if (state.status !== 'ready') {
+      setCompensationHeight(0);
+      return;
+    }
+
+    const articlesNode = articlesPrimaryRef.current;
+    const galleryNode = gallerySectionRef.current;
+    if (articlesNode === null || galleryNode === null) {
+      return;
+    }
+
+    const updateHeightGap = (): void => {
+      const articlesRect = articlesNode.getBoundingClientRect();
+      const galleryRect = galleryNode.getBoundingClientRect();
+      const isSideBySide = Math.abs(galleryRect.left - articlesRect.left) > 40;
+      if (!isSideBySide) {
+        setCompensationHeight(0);
+        return;
+      }
+      // Subtract gap-7 (28px) between the article list and the compensation card.
+      const gap = Math.floor(galleryNode.offsetHeight - articlesNode.offsetHeight - 28);
+      setCompensationHeight(gap > 0 ? gap : 0);
+    };
+
+    updateHeightGap();
+
+    const observer =
+      typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(updateHeightGap);
+    observer?.observe(articlesNode);
+    observer?.observe(galleryNode);
+    window.addEventListener('resize', updateHeightGap);
+
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', updateHeightGap);
+    };
+  }, [state]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -217,7 +259,12 @@ function HomePage(): ReactElement {
 
       <div className="relative space-y-16 xl:grid xl:grid-cols-[minmax(0,1.25fr)_minmax(0,0.9fr)] xl:items-stretch xl:gap-12 xl:space-y-0 2xl:grid-cols-[minmax(0,1.38fr)_minmax(0,0.82fr)] 2xl:gap-14">
         <Reveal className="h-full">
-          <ArticlesSection subtitle={feed.profile.display.articlesIntro} articles={feed.articles} />
+          <ArticlesSection
+            subtitle={feed.profile.display.articlesIntro}
+            feed={feed}
+            primaryContentRef={articlesPrimaryRef}
+            compensationHeight={compensationHeight}
+          />
         </Reveal>
 
         <div className="xl:hidden">
@@ -225,7 +272,11 @@ function HomePage(): ReactElement {
         </div>
 
         <Reveal delayMs={90} className="h-full">
-          <GallerySection subtitle={feed.profile.display.galleryIntro} items={feed.gallery} />
+          <GallerySection
+            subtitle={feed.profile.display.galleryIntro}
+            items={feed.gallery}
+            sectionRef={gallerySectionRef}
+          />
         </Reveal>
       </div>
 

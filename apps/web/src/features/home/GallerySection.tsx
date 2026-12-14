@@ -1,11 +1,12 @@
 import { type GalleryCategory, type GalleryItem } from '@xiey/shared';
-import { type ReactElement, useEffect, useMemo, useState } from 'react';
+import { type ReactElement, type Ref, useEffect, useMemo, useState } from 'react';
 import { type PencilTone, WashiTape } from '@/components/PencilDecor';
 import { SectionHeader } from '@/features/home/SectionHeader';
 
 interface GallerySectionProps {
   readonly subtitle: string;
   readonly items: readonly GalleryItem[];
+  readonly sectionRef?: Ref<HTMLElement>;
 }
 
 type FilterCategory = 'all' | GalleryCategory;
@@ -27,7 +28,7 @@ const CATEGORY_ORDER: readonly FilterCategory[] = [
 ];
 const TAPE_TONES: readonly PencilTone[] = ['sky', 'pink', 'mint', 'amber'];
 
-export function GallerySection({ subtitle, items }: GallerySectionProps): ReactElement {
+export function GallerySection({ subtitle, items, sectionRef }: GallerySectionProps): ReactElement {
   const [category, setCategory] = useState<FilterCategory>('all');
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
 
@@ -66,7 +67,7 @@ export function GallerySection({ subtitle, items }: GallerySectionProps): ReactE
   }, [activeIndex, visibleItems.length]);
 
   return (
-    <section id="gallery" className="scroll-mt-24 space-y-8">
+    <section ref={sectionRef} id="gallery" className="scroll-mt-24 space-y-8">
       <SectionHeader
         index="02"
         jpTag="画廊 // GALLERY"

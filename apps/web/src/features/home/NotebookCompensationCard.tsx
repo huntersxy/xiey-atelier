@@ -1,47 +1,25 @@
-import type { ReactElement } from 'react';
+import { type HomeFeed } from '@xiey/shared';
+import { Link } from '@tanstack/react-router';
+import { type ReactElement, useMemo } from 'react';
 import { CornerMarks, PencilSparkle, WashiTape } from '@/components/PencilDecor';
 
-interface NowItem {
+interface DigestItem {
+  readonly key: string;
   readonly badge: string;
   readonly badgeClass: string;
   readonly label: string;
   readonly detail: string;
+  readonly articleSlug?: string;
 }
 
-const NOW_ITEMS: readonly NowItem[] = [
-  {
-    badge: 'BUILD',
-    badgeClass: 'border-[#59b285]/60 bg-[#eaf7f0] text-[#28754f]',
-    label: '正在打磨',
-    detail: 'React + Hono 个人站点与强约束全栈骨架',
-  },
-  {
-    badge: 'READ',
-    badgeClass: 'border-[#ea7c9c]/60 bg-[#fdecf1] text-[#b54569]',
-    label: '案头在读',
-    detail: '《平面设计中的网格系统》与日本独立志排版集',
-  },
-  {
-    badge: 'SOUND',
-    badgeClass: 'border-[#55a9dc]/60 bg-[#eaf6fd] text-[#236996]',
-    label: '循环歌单',
-    detail: '深夜 Lo-fi 钢琴、环境雨声与复古 City Pop',
-  },
-  {
-    badge: 'SNAP',
-    badgeClass: 'border-[#df9f3d]/60 bg-[#fdf5e6] text-[#946218]',
-    label: '灵感采集',
-    detail: '冬日四点半的清水混凝土斜影与低饱和街角',
-  },
-];
+interface CadenceCell {
+  readonly date: string;
+  readonly count: number;
+  readonly level: number;
+}
 
-// 14 columns x 4 rows of writing & sketching cadence levels (0..3)
-const CADENCE_MATRIX: readonly (readonly number[])[] = [
-  [0, 1, 2, 1, 0, 1, 3, 2, 1, 0, 2, 3, 2, 1],
-  [1, 2, 1, 0, 2, 3, 2, 1, 2, 1, 1, 2, 3, 2],
-  [0, 1, 3, 2, 1, 1, 0, 2, 3, 2, 1, 0, 2, 3],
-  [1, 0, 1, 2, 3, 2, 1, 0, 1, 2, 3, 2, 1, 2],
-];
+const CADENCE_DAYS = 56;
+const FULL_MODE_MIN_HEIGHT = 360;
 
 const LEVEL_CLASSES: readonly string[] = [
   'border-slate-200 bg-slate-50',
@@ -50,15 +28,135 @@ const LEVEL_CLASSES: readonly string[] = [
   'border-[#ea7c9c] bg-[#f6a5be]',
 ];
 
+function formatSyncDate(iso: string): string {
+  const datePart = iso.slice(0, 10);
+  return /^\d{4}-\d{2}-\d{2}$/.test(datePart) ? datePart.replaceAll('-', '.') : datePart;
+}
+
+function buildCadenceGrid(feed: HomeFeed): {
+  readonly cells: readonly CadenceCell[];
+  readonly totalInWindow: number;
+} {
+  const countsByDate = new Map<string, number>();
+
+  for (const article of feed.articles) {
+    countsByDate.set(article.publishedAt, (countsByDate.get(article.publishedAt) ?? 0) + 1);
+  }
+  for (const item of feed.gallery) {
+    countsByDate.set(item.takenAt, (countsByDate.get(item.takenAt) ?? 0) + 1);
+  }
+
+  const endDate = new Date(`${feed.updatedAt.slice(0, 10)}T00:00:00Z`);
+  const anchorMs = Number.isNaN(endDate.getTime()) ? Date.now() : endDate.getTime();
+  const dayMs = 24 * 60 * 60 * 1000;
+
+  const cells: CadenceCell[] = [];
+  let totalInWindow = 0;
+
+  for (let offset = CADENCE_DAYS - 1; offset >= 0; offset -= 1) {
+    const isoDate = new Date(anchorMs - offset * dayMs).toISOString().slice(0, 10);
+    const count = countsByDate.get(isoDate) ?? 0;
+    totalInWindow += count;
+    cells.push({
+      date: isoDate,
+      count,
+      level: Math.min(count, 3),
+    });
+  }
+
+  return { cells, totalInWindow };
+}
+
+function buildDigestItems(feed: HomeFeed): readonly DigestItem[] {
+  const items: DigestItem[] = [];
+
+  const latestArticle = feed.articles[0];
+  if (latestArticle !== undefined) {
+    items.push({
+      key: `article-${latestArticle.id}`,
+      badge: 'POST',
+      badgeClass: 'border-[#ea7c9c]/60 bg-[#fdecf1] text-[#b54569]',
+      label: '最新文章',
+      detail: `${latestArticle.title}（${latestArticle.publishedAt}）`,
+      articleSlug: latestArticle.slug,
+    });
+  }
+
+  const latestGallery = feed.gallery[0];
+  if (latestGallery !== undefined) {
+    items.push({
+      key: `gallery-${latestGallery.id}`,
+      badge: 'SHOT',
+      badgeClass: 'border-[#55a9dc]/60 bg-[#eaf6fd] text-[#236996]',
+      label: '最新画廊',
+      detail: `${latestGallery.title} · ${latestGallery.location}（${latestGallery.takenAt}）`,
+    });
+  }
+
+  const activeProject =
+    feed.projects.find((project) => project.status === 'active') ?? feed.projects[0];
+  if (activeProject !== undefined) {
+    items.push({
+      key: `project-${activeProject.id}`,
+      badge: 'PROJ',
+      badgeClass: 'border-[#59b285]/60 bg-[#eaf7f0] text-[#28754f]',
+      label: activeProject.status === 'active' ? '进行中项目' : '近期项目',
+      detail: `${activeProject.name} — ${activeProject.tagline}`,
+    });
+  }
+
+  if (feed.articles.length > 0) {
+    const categories = new Set(feed.articles.map((article) => article.category));
+    const totalMinutes = feed.articles.reduce((sum, article) => sum + article.readingMinutes, 0);
+    const featuredCount = feed.articles.filter((article) => article.featured).length;
+    items.push({
+      key: 'archive-stats',
+      badge: 'STAT',
+      badgeClass: 'border-[#df9f3d]/60 bg-[#fdf5e6] text-[#946218]',
+      label: '写作归档',
+      detail: `${String(categories.size)} 个分类 · 累计 ${String(totalMinutes)} 分钟阅读 · ${String(featuredCount)} 篇精选`,
+    });
+  } else if (feed.gallery.length > 0) {
+    const locations = new Set(feed.gallery.map((item) => item.location));
+    items.push({
+      key: 'gallery-stats',
+      badge: 'STAT',
+      badgeClass: 'border-[#df9f3d]/60 bg-[#fdf5e6] text-[#946218]',
+      label: '画廊归档',
+      detail: `共 ${String(feed.gallery.length)} 件作品 · 覆盖 ${String(locations.size)} 处地点`,
+    });
+  }
+
+  if (items.length < 4 && feed.friends.length > 0) {
+    items.push({
+      key: 'friends-count',
+      badge: 'LINK',
+      badgeClass: 'border-slate-300 bg-slate-100 text-slate-700',
+      label: '友情链接',
+      detail: `已收录 ${String(feed.friends.length)} 个站点`,
+    });
+  }
+
+  return items.slice(0, 4);
+}
+
 interface NotebookCompensationCardProps {
-  readonly totalArticles: number;
+  readonly feed: HomeFeed;
   readonly visibleArticles: number;
+  readonly availableHeight: number;
 }
 
 export function NotebookCompensationCard({
-  totalArticles,
+  feed,
   visibleArticles,
+  availableHeight,
 }: NotebookCompensationCardProps): ReactElement {
+  const isFullMode = availableHeight >= FULL_MODE_MIN_HEIGHT;
+  const syncDate = useMemo(() => formatSyncDate(feed.updatedAt), [feed.updatedAt]);
+  const digestItems = useMemo(() => buildDigestItems(feed), [feed]);
+  const cadence = useMemo(() => buildCadenceGrid(feed), [feed]);
+  const displayedItems = isFullMode ? digestItems : digestItems.slice(0, 3);
+
   return (
     <aside className="geek-panel hud-corners group relative flex flex-1 flex-col justify-between p-6">
       <CornerMarks />
@@ -69,19 +167,25 @@ export function NotebookCompensationCard({
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
           <div className="flex items-center gap-2 font-mono text-[11px] tracking-[0.16em] text-slate-500">
             <span className="h-2 w-2 rounded-full bg-[#59b285]" />
-            <span className="font-semibold text-slate-800">FIELD NOTES // 极客手账</span>
+            <span className="font-semibold text-slate-800">
+              SITE DIGEST // {feed.profile.siteName}
+            </span>
           </div>
           <span className="font-mono text-[10px] tracking-widest text-slate-400">
-            DESK STATUS · 2026.12
+            SYNC · {syncDate}
           </span>
         </div>
 
-        <div className="grid items-center gap-6 md:grid-cols-[1.25fr_0.85fr]">
+        <div
+          className={
+            isFullMode ? 'grid items-center gap-6 md:grid-cols-[1.25fr_0.85fr]' : 'space-y-4'
+          }
+        >
           <div className="space-y-4">
             <ul className="space-y-2.5">
-              {NOW_ITEMS.map((item) => (
+              {displayedItems.map((item) => (
                 <li
-                  key={item.badge}
+                  key={item.key}
                   className="flex items-baseline gap-2.5 text-xs leading-relaxed text-slate-600"
                 >
                   <span
@@ -90,53 +194,72 @@ export function NotebookCompensationCard({
                     {item.badge}
                   </span>
                   <span className="shrink-0 font-medium text-slate-800">{item.label}</span>
-                  <span className="text-slate-500">{item.detail}</span>
+                  {item.articleSlug !== undefined ? (
+                    <Link
+                      to="/articles/$slug"
+                      params={{ slug: item.articleSlug }}
+                      className="truncate text-slate-600 underline decoration-slate-300 underline-offset-2 transition-colors hover:text-[#b54569] hover:decoration-[#ea7c9c]"
+                    >
+                      {item.detail}
+                    </Link>
+                  ) : (
+                    <span className="truncate text-slate-500">{item.detail}</span>
+                  )}
                 </li>
               ))}
             </ul>
 
-            <div className="space-y-2 border-t border-slate-100 pt-3.5">
-              <div className="flex items-center justify-between font-mono text-[10px] text-slate-400">
-                <span>SKETCH &amp; WRITING CADENCE // 近期记录节拍</span>
-                <span>14 WEEKS</span>
-              </div>
-              <div className="inline-grid grid-cols-14 gap-1.5" aria-hidden="true">
-                {CADENCE_MATRIX.flatMap((row, rIdx) =>
-                  row.map((level, cIdx) => {
-                    const cellClass = LEVEL_CLASSES[level] ?? LEVEL_CLASSES[0] ?? '';
+            {isFullMode ? (
+              <div className="space-y-2 border-t border-slate-100 pt-3.5">
+                <div className="flex items-center justify-between font-mono text-[10px] text-slate-400">
+                  <span>ACTIVITY CADENCE // 近 56 天更新记录</span>
+                  <span>{cadence.totalInWindow} ENTRIES</span>
+                </div>
+                <div className="inline-grid grid-cols-14 gap-1.5">
+                  {cadence.cells.map((cell) => {
+                    const cellClass = LEVEL_CLASSES[cell.level] ?? LEVEL_CLASSES[0] ?? '';
                     return (
                       <span
-                        key={`${String(rIdx)}-${String(cIdx)}`}
+                        key={cell.date}
+                        title={`${cell.date}: ${String(cell.count)} 条记录`}
                         className={`h-2.5 w-2.5 border transition-transform duration-150 hover:scale-125 ${cellClass}`}
                       />
                     );
-                  }),
-                )}
+                  })}
+                </div>
               </div>
-            </div>
+            ) : null}
           </div>
 
-          <div className="flex flex-col items-center gap-2.5">
-            <div className="w-full max-w-[240px] overflow-hidden border border-slate-200 bg-white p-2 shadow-[3px_3px_0_0_#e5e9f0] transition-transform duration-300 group-hover:-rotate-1">
-              <img
-                src="/art/notebook-doodle.jpg"
-                alt="二次元彩铅手账与文具速写"
-                className="sketch-blend aspect-[4/3] w-full object-cover"
-              />
+          {isFullMode ? (
+            <div className="flex flex-col items-center gap-2.5">
+              <div className="w-full max-w-[240px] overflow-hidden border border-slate-200 bg-white p-2 shadow-[3px_3px_0_0_#e5e9f0] transition-transform duration-300 group-hover:-rotate-1">
+                <img
+                  src="/art/notebook-doodle.jpg"
+                  alt={feed.profile.siteName}
+                  className="sketch-blend aspect-[4/3] w-full object-cover"
+                />
+              </div>
+              <p className="line-clamp-2 text-center font-mono text-[11px] text-slate-500">
+                {feed.profile.tagline}
+              </p>
             </div>
-            <p className="text-center font-mono text-[11px] text-slate-500">
-              「把零散想法落在方格纸上，就会长出秩序。」
-            </p>
-          </div>
+          ) : null}
         </div>
       </div>
 
       <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-dashed border-slate-200 pt-3 font-mono text-[10px] tracking-wider text-slate-400">
         <span>
           SHOWING {String(visibleArticles).padStart(2, '0')} /{' '}
-          {String(totalArticles).padStart(2, '0')} ARTICLES
+          {String(feed.articles.length).padStart(2, '0')} ARTICLES
         </span>
-        <span>CLICK ANY LOG TO OPEN STANDALONE READER →</span>
+        {feed.articles.length > 0 ? (
+          <span>CLICK ANY LOG TO OPEN READER →</span>
+        ) : (
+          <Link to="/admin" className="text-slate-600 transition-colors hover:text-slate-900">
+            OPEN ADMIN PANEL →
+          </Link>
+        )}
       </div>
     </aside>
   );
