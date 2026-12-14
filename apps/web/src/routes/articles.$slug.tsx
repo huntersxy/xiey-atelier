@@ -9,6 +9,7 @@ import {
   PencilUnderline,
   WashiTape,
 } from '@/components/PencilDecor';
+import { MarkdownBlock } from '@/features/articles/MarkdownContent';
 import { apiClient } from '@/lib/api';
 
 type ArticlePageState =
@@ -226,8 +227,8 @@ function ArticleDetailPage(): ReactElement {
                     <span>{section.heading}</span>
                   </h2>
                   <div className="space-y-4 text-[15px] leading-8 text-slate-700 sm:text-base sm:leading-8">
-                    {section.paragraphs.map((paragraph) => (
-                      <p key={paragraph}>{paragraph}</p>
+                    {section.paragraphs.map((paragraph, pIdx) => (
+                      <MarkdownBlock key={`${section.id}-${String(pIdx)}`} content={paragraph} />
                     ))}
                   </div>
                 </section>
