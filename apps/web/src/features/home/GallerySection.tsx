@@ -2,6 +2,7 @@ import { type GalleryCategory, type GalleryItem } from '@xiey/shared';
 import { type ReactElement, type Ref, useEffect, useMemo, useState } from 'react';
 import { type PencilTone, WashiTape } from '@/components/PencilDecor';
 import { SectionHeader } from '@/features/home/SectionHeader';
+import { resolveMediaUrl } from '@/lib/api';
 
 interface GallerySectionProps {
   readonly subtitle: string;
@@ -131,7 +132,7 @@ export function GallerySection({ subtitle, items, sectionRef }: GallerySectionPr
                   <div className="mx-3 mt-2 overflow-hidden border border-slate-200 bg-slate-50">
                     <div className="relative aspect-[4/3] overflow-hidden">
                       <img
-                        src={item.imageUrl}
+                        src={resolveMediaUrl(item.imageUrl)}
                         alt={item.title}
                         loading="lazy"
                         className="h-full w-full object-cover transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.06]"
@@ -213,7 +214,7 @@ export function GallerySection({ subtitle, items, sectionRef }: GallerySectionPr
             <div className="drafting-grid flex max-h-[65vh] items-center justify-center p-5">
               <img
                 key={activeItem.id}
-                src={activeItem.imageUrl}
+                src={resolveMediaUrl(activeItem.imageUrl)}
                 alt={activeItem.title}
                 className="animate-lightbox-swap max-h-[56vh] w-auto border border-slate-300 bg-white p-1.5 shadow-[5px_5px_0_0_#dce2ec]"
               />

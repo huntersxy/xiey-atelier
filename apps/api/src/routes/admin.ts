@@ -5,15 +5,22 @@ import {
   articleInputSchema,
   friendLinkInputSchema,
   galleryItemInputSchema,
+  githubImportRequestSchema,
+  githubTokenSaveRequestSchema,
+  type GithubTokenStatus,
   projectItemInputSchema,
   siteProfileSchema,
 } from '@xiey/shared';
 import { type Context, Hono } from 'hono';
 import type { RequestIdVariables } from 'hono/request-id';
 import { ConflictError, type SiteRepository } from '../db/repository.ts';
+import { fetchGithubProjectCandidates, type FetchLike, GithubImportError } from '../lib/github.ts';
+import { decryptSecret, encryptSecret, maskSecret } from '../lib/secretBox.ts';
+import { type UploadStorage, UploadValidationError } from '../lib/uploads.ts';
 import { apiErrorBody, validateRequest } from '../lib/validation.ts';
 
 const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+const GITHUB_TOKEN_SECRET_KEY = 'github_token';
 
 function constantTimeEqual(a: string, b: string): boolean {
   const encoder = new TextEncoder();
@@ -45,8 +52,31 @@ function generateSessionToken(): string {
 }
 
 // eslint-disable-next-line @typescript-eslint/explicit-module-boundary-types
-export function createAdminRoute(repository: SiteRepository, adminPassword: string) {
+export function createAdminRoute(
+  repository: SiteRepository,
+  adminPassword: string,
+  uploadStorage: UploadStorage,
+  fetchImpl?: FetchLike,
+) {
   const app = new Hono<{ Variables: RequestIdVariables }>();
+
+  const readSavedGithubToken = async (): Promise<
+    | {
+        readonly token: string;
+        readonly updatedAt: string;
+      }
+    | undefined
+  > => {
+    const record = repository.getSecret(GITHUB_TOKEN_SECRET_KEY);
+    if (record === undefined) {
+      return undefined;
+    }
+    const decrypted = await decryptSecret(record.value, adminPassword);
+    if (decrypted === undefined || decrypted === '') {
+      return undefined;
+    }
+    return { token: decrypted, updatedAt: record.updatedAt };
+  };
 
   const requireAdmin = async (
     c: Context<{ Variables: RequestIdVariables }>,
@@ -114,6 +144,8 @@ export function createAdminRoute(repository: SiteRepository, adminPassword: stri
     .use('/projects/*', requireAdmin)
     .use('/friends', requireAdmin)
     .use('/friends/*', requireAdmin)
+    .use('/integrations/*', requireAdmin)
+    .use('/uploads/*', requireAdmin)
     .put('/profile', validateRequest('json', siteProfileSchema), (c) => {
       const updated = repository.updateProfile(c.req.valid('json'));
       return c.json({ profile: updated }, 200);
@@ -173,10 +205,105 @@ export function createAdminRoute(repository: SiteRepository, adminPassword: stri
       }
       return c.json({ deleted: true, id }, 200);
     })
+    .get('/integrations/github', async (c) => {
+      const saved = await readSavedGithubToken();
+      const body: GithubTokenStatus =
+        saved === undefined
+          ? { configured: false, maskedToken: null, updatedAt: null }
+          : {
+              configured: true,
+              maskedToken: maskSecret(saved.token),
+              updatedAt: saved.updatedAt,
+            };
+      return c.json(body, 200);
+    })
+    .put(
+      '/integrations/github',
+      validateRequest('json', githubTokenSaveRequestSchema),
+      async (c) => {
+        const { token } = c.req.valid('json');
+        const encrypted = await encryptSecret(token, adminPassword);
+        const { updatedAt } = repository.setSecret(GITHUB_TOKEN_SECRET_KEY, encrypted);
+        const body: GithubTokenStatus = {
+          configured: true,
+          maskedToken: maskSecret(token),
+          updatedAt,
+        };
+        return c.json(body, 200);
+      },
+    )
+    .delete('/integrations/github', (c) => {
+      repository.deleteSecret(GITHUB_TOKEN_SECRET_KEY);
+      const body: GithubTokenStatus = {
+        configured: false,
+        maskedToken: null,
+        updatedAt: null,
+      };
+      return c.json(body, 200);
+    })
+    .post('/uploads/image', async (c) => {
+      let formData: FormData;
+      try {
+        formData = await c.req.formData();
+      } catch {
+        return c.json(
+          apiErrorBody(c, 'BAD_REQUEST', '请使用 multipart/form-data 上传图片文件。'),
+          400,
+        );
+      }
+
+      const fileEntry = formData.get('file');
+      if (!(fileEntry instanceof File)) {
+        return c.json(apiErrorBody(c, 'BAD_REQUEST', '缺少图片文件字段 "file"。'), 400);
+      }
+
+      const bytes = new Uint8Array(await fileEntry.arrayBuffer());
+      try {
+        const uploaded = uploadStorage.saveImage(bytes);
+        return c.json(uploaded, 201);
+      } catch (error: unknown) {
+        if (error instanceof UploadValidationError) {
+          return c.json(apiErrorBody(c, error.code, error.message), error.status);
+        }
+        throw error;
+      }
+    })
     .post('/projects', validateRequest('json', projectItemInputSchema), (c) => {
       const created = repository.createProject(c.req.valid('json'));
       return c.json({ project: created }, 201);
     })
+    .post(
+      '/projects/github-import',
+      validateRequest('json', githubImportRequestSchema),
+      async (c) => {
+        const input = c.req.valid('json');
+        const inlineToken =
+          input.token !== undefined && input.token !== '' ? input.token : undefined;
+        const savedToken = input.useSavedToken ? (await readSavedGithubToken())?.token : undefined;
+        const effectiveToken = inlineToken ?? savedToken;
+
+        const existingRepoUrls = repository
+          .listProjects()
+          .map((project) => project.repoUrl)
+          .filter((url): url is string => url !== undefined);
+        try {
+          const result = await fetchGithubProjectCandidates(
+            {
+              ...input,
+              ...(effectiveToken !== undefined ? { token: effectiveToken } : {}),
+            },
+            existingRepoUrls,
+            fetchImpl,
+          );
+          return c.json(result, 200);
+        } catch (error: unknown) {
+          if (error instanceof GithubImportError) {
+            return c.json(apiErrorBody(c, error.code, error.message), error.status);
+          }
+          throw error;
+        }
+      },
+    )
     .put('/projects/:id', validateRequest('json', projectItemInputSchema), (c) => {
       const id = c.req.param('id');
       const updated = repository.updateProject(id, c.req.valid('json'));

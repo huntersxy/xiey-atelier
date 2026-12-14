@@ -13,6 +13,11 @@ import {
   type GalleryItem,
   type GalleryItemInput,
   galleryItemSchema,
+  type GithubImportRequest,
+  type GithubImportResponse,
+  githubImportResponseSchema,
+  type GithubTokenStatus,
+  githubTokenStatusSchema,
   type HomeFeed,
   homeFeedSchema,
   type ProjectItem,
@@ -20,6 +25,8 @@ import {
   projectItemSchema,
   type SiteProfile,
   siteProfileSchema,
+  type UploadedImageResponse,
+  uploadedImageResponseSchema,
 } from '@xiey/shared';
 import { z } from 'zod';
 import { env } from '@/env';
@@ -213,6 +220,52 @@ export const adminApi = {
       token,
       body: input,
     });
+  },
+
+  importGithubProjects(token: string, input: GithubImportRequest): Promise<GithubImportResponse> {
+    return requestJson('/api/v1/admin/projects/github-import', githubImportResponseSchema, {
+      method: 'POST',
+      token,
+      body: input,
+    });
+  },
+
+  getGithubTokenStatus(token: string): Promise<GithubTokenStatus> {
+    return requestJson('/api/v1/admin/integrations/github', githubTokenStatusSchema, { token });
+  },
+
+  saveGithubToken(token: string, githubToken: string): Promise<GithubTokenStatus> {
+    return requestJson('/api/v1/admin/integrations/github', githubTokenStatusSchema, {
+      method: 'PUT',
+      token,
+      body: { token: githubToken },
+    });
+  },
+
+  deleteGithubToken(token: string): Promise<GithubTokenStatus> {
+    return requestJson('/api/v1/admin/integrations/github', githubTokenStatusSchema, {
+      method: 'DELETE',
+      token,
+    });
+  },
+
+  async uploadImage(token: string, file: File): Promise<UploadedImageResponse> {
+    const formData = new FormData();
+    formData.append('file', file);
+    const res = await fetch(apiUrl('/api/v1/admin/uploads/image'), {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+      body: formData,
+    });
+    const raw: unknown = await res.json();
+    if (!res.ok) {
+      const parsedErr = apiErrorSchema.safeParse(raw);
+      const message = parsedErr.success ? parsedErr.data.message : `HTTP ${String(res.status)}`;
+      throw new AdminApiError(res.status, message);
+    }
+    return uploadedImageResponseSchema.parse(raw);
   },
 
   updateProject(

@@ -3,20 +3,34 @@ import { type ReactElement, type ReactNode, useEffect, useRef, useState } from '
 interface RevealProps {
   readonly children: ReactNode;
   readonly delayMs?: number;
+  readonly immediate?: boolean;
   readonly className?: string;
 }
 
-export function Reveal({ children, delayMs = 0, className = '' }: RevealProps): ReactElement {
+export function Reveal({
+  children,
+  delayMs = 0,
+  immediate = false,
+  className = '',
+}: RevealProps): ReactElement {
   const ref = useRef<HTMLDivElement | null>(null);
-  const [visible, setVisible] = useState(false);
+  const [visible, setVisible] = useState(immediate);
 
   useEffect(() => {
+    if (immediate) {
+      setVisible(true);
+      return;
+    }
+
     const node = ref.current;
     if (node === null) {
       return;
     }
 
-    if (typeof IntersectionObserver === 'undefined') {
+    if (
+      typeof IntersectionObserver === 'undefined' ||
+      node.getBoundingClientRect().top <= window.innerHeight + 80
+    ) {
       setVisible(true);
       return;
     }
@@ -24,12 +38,15 @@ export function Reveal({ children, delayMs = 0, className = '' }: RevealProps): 
     const observer = new IntersectionObserver(
       (entries) => {
         const entry = entries[0];
-        if (entry?.isIntersecting === true) {
+        if (
+          entry !== undefined &&
+          (entry.isIntersecting || entry.boundingClientRect.top <= window.innerHeight + 80)
+        ) {
           setVisible(true);
           observer.disconnect();
         }
       },
-      { threshold: 0.08, rootMargin: '0px 0px -32px 0px' },
+      { threshold: 0, rootMargin: '0px 0px 80px 0px' },
     );
 
     observer.observe(node);
@@ -37,7 +54,7 @@ export function Reveal({ children, delayMs = 0, className = '' }: RevealProps): 
     return () => {
       observer.disconnect();
     };
-  }, []);
+  }, [immediate]);
 
   return (
     <div

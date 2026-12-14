@@ -1,14 +1,17 @@
 import { createApp } from './app.ts';
 import { createSqliteRepository } from './db/sqlite.ts';
 import { env } from './env.ts';
+import { createUploadStorage } from './lib/uploadsFs.ts';
 
 const repository = createSqliteRepository(env.DATABASE_PATH);
+const uploadStorage = createUploadStorage(env.DATABASE_PATH);
 
 const app = createApp({
   corsOrigin: env.CORS_ORIGIN,
   nodeEnv: env.NODE_ENV,
   adminPassword: env.ADMIN_PASSWORD,
   repository,
+  uploadStorage,
 });
 
 const server = Bun.serve({

@@ -5,6 +5,8 @@ import { logger } from 'hono/logger';
 import { requestId, type RequestIdVariables } from 'hono/request-id';
 import { secureHeaders } from 'hono/secure-headers';
 import type { SiteRepository } from './db/repository.ts';
+import type { FetchLike } from './lib/github.ts';
+import { createMemoryUploadStorage, type UploadStorage } from './lib/uploads.ts';
 import { createAdminRoute } from './routes/admin.ts';
 import { createArticlesRoute } from './routes/articles.ts';
 import { createFriendsRoute } from './routes/friends.ts';
@@ -12,12 +14,15 @@ import { createGalleryRoute } from './routes/gallery.ts';
 import { healthRoute } from './routes/health.ts';
 import { createHomeRoute } from './routes/home.ts';
 import { createProjectsRoute } from './routes/projects.ts';
+import { createUploadsRoute } from './routes/uploads.ts';
 
 export interface AppConfig {
   readonly corsOrigin: string;
   readonly nodeEnv: 'development' | 'test' | 'production';
   readonly adminPassword: string;
   readonly repository: SiteRepository;
+  readonly uploadStorage?: UploadStorage;
+  readonly fetchImpl?: FetchLike;
 }
 
 function parseCorsOrigins(raw: string): string | string[] {
@@ -36,7 +41,13 @@ export function createApp(config: AppConfig) {
   const baseApp = new Hono<{ Variables: RequestIdVariables }>();
 
   baseApp.use('*', requestId());
-  baseApp.use('*', secureHeaders());
+  baseApp.use('*', secureHeaders({ crossOriginResourcePolicy: false }));
+  baseApp.use('*', async (c, next) => {
+    await next();
+    if (!c.res.headers.has('Cross-Origin-Resource-Policy')) {
+      c.res.headers.set('Cross-Origin-Resource-Policy', 'same-origin');
+    }
+  });
 
   if (config.nodeEnv !== 'test') {
     baseApp.use('*', logger());
@@ -70,6 +81,8 @@ export function createApp(config: AppConfig) {
     return c.json(body, 500);
   });
 
+  const uploadStorage = config.uploadStorage ?? createMemoryUploadStorage();
+
   return baseApp
     .basePath('/api/v1')
     .route('/health', healthRoute)
@@ -78,7 +91,11 @@ export function createApp(config: AppConfig) {
     .route('/gallery', createGalleryRoute(config.repository))
     .route('/projects', createProjectsRoute(config.repository))
     .route('/friends', createFriendsRoute(config.repository))
-    .route('/admin', createAdminRoute(config.repository, config.adminPassword));
+    .route('/uploads', createUploadsRoute(uploadStorage))
+    .route(
+      '/admin',
+      createAdminRoute(config.repository, config.adminPassword, uploadStorage, config.fetchImpl),
+    );
 }
 
 export type AppType = ReturnType<typeof createApp>;

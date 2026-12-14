@@ -1,6 +1,7 @@
 import { type FriendLink, type SiteProfile } from '@xiey/shared';
 import type { ReactElement } from 'react';
 import { SectionHeader } from '@/features/home/SectionHeader';
+import { resolveMediaUrl } from '@/lib/api';
 
 interface FriendsSectionProps {
   readonly subtitle: string;
@@ -90,25 +91,27 @@ export function FriendsSection({ subtitle, friends, profile }: FriendsSectionPro
 
       <div className="group flex flex-col items-center gap-5 border border-dashed border-slate-400/80 bg-white/90 p-5 shadow-[4px_4px_0_0_#e5e9f0] transition-colors hover:border-slate-700 sm:flex-row sm:justify-between">
         <div className="flex items-center gap-4">
-          <div className="relative h-24 w-24 shrink-0 overflow-hidden">
-            <span
-              aria-hidden="true"
-              className="animate-zzz-1 pointer-events-none absolute right-2 top-1 z-10 font-mono text-[11px] font-bold text-[#55a9dc]"
-            >
-              z
-            </span>
-            <span
-              aria-hidden="true"
-              className="animate-zzz-2 pointer-events-none absolute right-0 top-0 z-10 font-mono text-xs font-bold text-[#ea7c9c]"
-            >
-              Z
-            </span>
-            <img
-              src="/art/cat-terminal.jpg"
-              alt="二次元彩铅极客猫"
-              className="sketch-blend animate-cat-breathe h-full w-full object-contain"
-            />
-          </div>
+          {profile.display.friendsImageUrl !== '' ? (
+            <div className="relative h-24 w-24 shrink-0 overflow-hidden">
+              <span
+                aria-hidden="true"
+                className="animate-zzz-1 pointer-events-none absolute right-2 top-1 z-10 font-mono text-[11px] font-bold text-[#55a9dc]"
+              >
+                z
+              </span>
+              <span
+                aria-hidden="true"
+                className="animate-zzz-2 pointer-events-none absolute right-0 top-0 z-10 font-mono text-xs font-bold text-[#ea7c9c]"
+              >
+                Z
+              </span>
+              <img
+                src={resolveMediaUrl(profile.display.friendsImageUrl)}
+                alt={profile.siteName}
+                className="sketch-blend animate-cat-breathe h-full w-full object-contain"
+              />
+            </div>
+          ) : null}
           <div className="space-y-1">
             <p className="text-sm font-semibold text-slate-900">
               <span className="pencil-mark-amber px-1">想交换友情链接？</span>

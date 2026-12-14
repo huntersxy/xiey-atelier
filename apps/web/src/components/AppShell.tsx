@@ -1,6 +1,6 @@
 import { DEFAULT_SITE_NAME, siteProfileSchema, type SiteProfile } from '@xiey/shared';
 import { ProfileContext } from '@/lib/profile';
-import { apiClient } from '@/lib/api';
+import { apiClient, resolveMediaUrl } from '@/lib/api';
 import { Link, useLocation } from '@tanstack/react-router';
 import { type ReactElement, type ReactNode, useEffect, useState } from 'react';
 
@@ -99,6 +99,9 @@ export function AppShell({ children }: AppShellProps): ReactElement {
               : siteName}
         </title>
       )}
+      {display?.logoUrl !== undefined && display.logoUrl.length > 0 ? (
+        <link rel="icon" href={resolveMediaUrl(display.logoUrl)} />
+      ) : null}
       <div className="flex min-h-screen flex-col wrap-anywhere">
         <header className="sticky top-0 z-30 border-b border-slate-300/80 bg-white/90 shadow-[0_3px_0_0_rgba(226,232,240,0.85)] backdrop-blur-md">
           <div
@@ -112,8 +115,16 @@ export function AppShell({ children }: AppShellProps): ReactElement {
               to="/"
               className="group flex min-w-0 max-w-full items-center gap-2.5 text-slate-900 transition-colors"
             >
-              <span className="flex shrink-0 h-7 w-7 items-center justify-center border border-slate-800 bg-white font-mono text-xs font-bold text-slate-900 shadow-[2px_2px_0_0_#cbd5e1] transition-transform duration-200 group-hover:-translate-x-0.5 group-hover:-translate-y-0.5 group-hover:-rotate-3">
-                {Array.from(siteName)[0]?.toUpperCase()}
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden border border-slate-800 bg-white font-mono text-xs font-bold text-slate-900 shadow-[2px_2px_0_0_#cbd5e1] transition-transform duration-200 group-hover:-translate-x-0.5 group-hover:-translate-y-0.5 group-hover:-rotate-3">
+                {display?.logoUrl !== undefined && display.logoUrl.length > 0 ? (
+                  <img
+                    src={resolveMediaUrl(display.logoUrl)}
+                    alt={`${siteName} logo`}
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  Array.from(siteName)[0]?.toUpperCase()
+                )}
               </span>
               <span className="flex min-w-0 flex-col leading-tight">
                 <span className="truncate font-mono text-base font-semibold tracking-tight text-slate-900">

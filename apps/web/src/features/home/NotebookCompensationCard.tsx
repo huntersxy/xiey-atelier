@@ -2,6 +2,7 @@ import { type HomeFeed } from '@xiey/shared';
 import { Link } from '@tanstack/react-router';
 import { type ReactElement, useMemo } from 'react';
 import { CornerMarks, PencilSparkle, WashiTape } from '@/components/PencilDecor';
+import { resolveMediaUrl } from '@/lib/api';
 
 interface DigestItem {
   readonly key: string;
@@ -178,7 +179,9 @@ export function NotebookCompensationCard({
 
         <div
           className={
-            isFullMode ? 'grid items-center gap-6 md:grid-cols-[1.25fr_0.85fr]' : 'space-y-4'
+            isFullMode && feed.profile.display.notebookImageUrl !== ''
+              ? 'grid items-center gap-6 md:grid-cols-[1.25fr_0.85fr]'
+              : 'space-y-4'
           }
         >
           <div className="space-y-4">
@@ -231,11 +234,11 @@ export function NotebookCompensationCard({
             ) : null}
           </div>
 
-          {isFullMode ? (
+          {isFullMode && feed.profile.display.notebookImageUrl !== '' ? (
             <div className="flex flex-col items-center gap-2.5">
               <div className="w-full max-w-[240px] overflow-hidden border border-slate-200 bg-white p-2 shadow-[3px_3px_0_0_#e5e9f0] transition-transform duration-300 group-hover:-rotate-1">
                 <img
-                  src="/art/notebook-doodle.jpg"
+                  src={resolveMediaUrl(feed.profile.display.notebookImageUrl)}
                   alt={feed.profile.siteName}
                   className="sketch-blend aspect-[4/3] w-full object-cover"
                 />

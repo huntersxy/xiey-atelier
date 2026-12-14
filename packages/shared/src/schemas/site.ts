@@ -1,6 +1,31 @@
 import { z } from 'zod';
 
 export const DEFAULT_SITE_NAME = '我的小站';
+export const DEFAULT_HERO_IMAGE_URL = '/art/hero-desk.jpg';
+export const DEFAULT_NOTEBOOK_IMAGE_URL = '/art/notebook-doodle.jpg';
+export const DEFAULT_FRIENDS_IMAGE_URL = '/art/cat-terminal.jpg';
+
+const safeImageUrlSchema = z
+  .string()
+  .trim()
+  .max(500)
+  .refine(
+    (value) => {
+      if (value === '') {
+        return true;
+      }
+      if (value.startsWith('/') && !value.startsWith('//')) {
+        return true;
+      }
+      try {
+        const parsed = new URL(value);
+        return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+      } catch {
+        return false;
+      }
+    },
+    { error: 'Image URL must be a root-relative path (/...) or an http(s) URL' },
+  );
 
 export const healthResponseSchema = z.object({
   status: z.literal('ok'),
@@ -20,6 +45,10 @@ export type ApiError = z.infer<typeof apiErrorSchema>;
 export const displaySchema = z.object({
   tabTitle: z.string().trim().max(100).default(''),
   headerNote: z.string().trim().max(40).default('PERSONAL SITE'),
+  logoUrl: safeImageUrlSchema.default(''),
+  heroImageUrl: safeImageUrlSchema.default(DEFAULT_HERO_IMAGE_URL),
+  notebookImageUrl: safeImageUrlSchema.default(DEFAULT_NOTEBOOK_IMAGE_URL),
+  friendsImageUrl: safeImageUrlSchema.default(DEFAULT_FRIENDS_IMAGE_URL),
   footerNote: z.string().trim().max(120).default('记录生活，分享所见。'),
   footerCredit: z.string().trim().max(80).default(''),
   articlesIntro: z.string().trim().max(160).default('分享文章、笔记与随笔。'),
@@ -177,3 +206,50 @@ export type ProjectItemInput = z.infer<typeof projectItemInputSchema>;
 
 export const friendLinkInputSchema = friendLinkSchema.omit({ id: true });
 export type FriendLinkInput = z.infer<typeof friendLinkInputSchema>;
+
+export const githubImportRequestSchema = z.object({
+  source: z.string().trim().min(1).max(200),
+  token: z.string().trim().max(256).optional(),
+  useSavedToken: z.boolean().default(true),
+  limit: z.number().int().min(1).max(30).default(12),
+  includeForks: z.boolean().default(false),
+});
+export type GithubImportRequest = z.infer<typeof githubImportRequestSchema>;
+
+export const githubTokenSaveRequestSchema = z.object({
+  token: z.string().trim().min(1).max(256),
+});
+export type GithubTokenSaveRequest = z.infer<typeof githubTokenSaveRequestSchema>;
+
+export const githubTokenStatusSchema = z.object({
+  configured: z.boolean(),
+  maskedToken: z.string().nullable(),
+  updatedAt: z.iso.datetime().nullable(),
+});
+export type GithubTokenStatus = z.infer<typeof githubTokenStatusSchema>;
+
+export const uploadedImageResponseSchema = z.object({
+  url: z.string().min(1),
+  filename: z.string().min(1),
+  contentType: z.string().min(1),
+  size: z.number().int().positive(),
+});
+export type UploadedImageResponse = z.infer<typeof uploadedImageResponseSchema>;
+
+export const githubImportCandidateSchema = z.object({
+  fullName: z.string().min(1),
+  stars: z.number().int().nonnegative(),
+  forks: z.number().int().nonnegative(),
+  archived: z.boolean(),
+  isPrivate: z.boolean(),
+  alreadyExists: z.boolean(),
+  project: projectItemInputSchema,
+});
+export type GithubImportCandidate = z.infer<typeof githubImportCandidateSchema>;
+
+export const githubImportResponseSchema = z.object({
+  mode: z.enum(['repo', 'user']),
+  target: z.string().min(1),
+  candidates: z.array(githubImportCandidateSchema),
+});
+export type GithubImportResponse = z.infer<typeof githubImportResponseSchema>;

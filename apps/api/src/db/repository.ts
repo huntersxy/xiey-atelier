@@ -19,6 +19,11 @@ export interface AdminSessionRecord {
   readonly expiresAt: string;
 }
 
+export interface AdminSecretRecord {
+  readonly value: string;
+  readonly updatedAt: string;
+}
+
 export interface SiteRepository {
   getProfile(): SiteProfile;
   updateProfile(input: SiteProfile): SiteProfile;
@@ -49,6 +54,10 @@ export interface SiteRepository {
   findSession(token: string): AdminSessionRecord | undefined;
   deleteSession(token: string): void;
   purgeExpiredSessions(nowIso: string): void;
+
+  getSecret(key: string): AdminSecretRecord | undefined;
+  setSecret(key: string, value: string): { readonly updatedAt: string };
+  deleteSecret(key: string): boolean;
 }
 
 export class ConflictError extends Error {

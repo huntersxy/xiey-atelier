@@ -105,7 +105,7 @@ export function ArticlesSection({
             visibleArticles.map((article, idx) => (
               <article
                 key={article.id}
-                style={{ animationDelay: `${String(idx * 55)}ms` }}
+                style={{ animationDelay: `${String(Math.min(idx, 6) * 45)}ms` }}
                 className="animate-item-pop group relative transition-colors hover:bg-slate-50/90"
               >
                 <span

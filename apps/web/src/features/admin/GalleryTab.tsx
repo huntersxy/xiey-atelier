@@ -4,7 +4,8 @@ import {
   type GalleryItem,
   type GalleryItemInput,
 } from '@xiey/shared';
-import { type ReactElement, type SyntheticEvent, useState } from 'react';
+import { type ChangeEvent, type ReactElement, type SyntheticEvent, useState } from 'react';
+import { resolveMediaUrl } from '@/lib/api';
 import { adminApi } from './adminApi';
 
 interface GalleryTabProps {
@@ -35,6 +36,26 @@ export function GalleryTab({ token, items, onReload, onNotify }: GalleryTabProps
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState<GalleryItemInput>(emptyGalleryForm);
   const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
+
+  async function handleUploadImage(event: ChangeEvent<HTMLInputElement>): Promise<void> {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (file === undefined) {
+      return;
+    }
+
+    setUploading(true);
+    try {
+      const uploaded = await adminApi.uploadImage(token, file);
+      setForm((prev) => ({ ...prev, imageUrl: uploaded.url }));
+      onNotify('success', '图片已上传到本地，保存作品后生效');
+    } catch (err: unknown) {
+      onNotify('error', err instanceof Error ? err.message : '图片上传失败');
+    } finally {
+      setUploading(false);
+    }
+  }
 
   function startNew(): void {
     setEditingId(null);
@@ -118,11 +139,18 @@ export function GalleryTab({ token, items, onReload, onNotify }: GalleryTabProps
                   editingId === item.id ? 'bg-[#eaf6fd]/60' : 'bg-white'
                 }`}
               >
-                <div className="min-w-0 space-y-1">
-                  <p className="truncate text-sm font-semibold text-slate-900">{item.title}</p>
-                  <p className="font-mono text-[11px] text-slate-500">
-                    {item.category} · {item.takenAt}
-                  </p>
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <img
+                    src={resolveMediaUrl(item.imageUrl)}
+                    alt={item.title}
+                    className="h-10 w-10 shrink-0 border border-slate-200 bg-slate-50 object-cover"
+                  />
+                  <div className="min-w-0 space-y-1">
+                    <p className="truncate text-sm font-semibold text-slate-900">{item.title}</p>
+                    <p className="font-mono text-[11px] text-slate-500">
+                      {item.category} · {item.takenAt}
+                    </p>
+                  </div>
                 </div>
                 <div className="flex shrink-0 items-center gap-1.5">
                   <button
@@ -259,9 +287,36 @@ export function GalleryTab({ token, items, onReload, onNotify }: GalleryTabProps
           </label>
         </div>
 
-        <div className="grid gap-3 sm:grid-cols-2">
-          <label className="space-y-1 text-xs font-medium text-slate-700">
-            <span className="font-mono">IMAGE URL</span>
+        <div className="space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <span className="font-mono text-xs font-medium text-slate-700">
+              IMAGE URL（支持外链或本地上传）
+            </span>
+            <label
+              className={`cursor-pointer border border-slate-800 bg-white px-2.5 py-1 font-mono text-xs text-slate-900 hover:bg-slate-900 hover:text-white ${
+                uploading ? 'pointer-events-none opacity-60' : ''
+              }`}
+            >
+              {uploading ? '上传中...' : '上传本地图片'}
+              <input
+                type="file"
+                accept="image/png,image/jpeg,image/webp,image/gif,image/x-icon"
+                disabled={uploading}
+                onChange={(e) => {
+                  void handleUploadImage(e);
+                }}
+                className="sr-only"
+              />
+            </label>
+          </div>
+          <div className="flex items-center gap-3">
+            {form.imageUrl.trim() !== '' ? (
+              <img
+                src={resolveMediaUrl(form.imageUrl)}
+                alt={form.title !== '' ? form.title : '画廊预览'}
+                className="h-12 w-12 shrink-0 border border-slate-300 bg-slate-50 object-cover"
+              />
+            ) : null}
             <input
               type="text"
               required
@@ -269,25 +324,25 @@ export function GalleryTab({ token, items, onReload, onNotify }: GalleryTabProps
               onChange={(e) => {
                 setForm({ ...form, imageUrl: e.target.value });
               }}
-              placeholder="/art/gallery-01.jpg 或 https://..."
-              className="w-full border border-slate-300 bg-white px-3 py-1.5 font-mono text-xs text-slate-900 outline-none focus:border-slate-900"
+              placeholder="/art/gallery-01.jpg 或 https://... 或点击右上角上传"
+              className="min-w-0 flex-1 border border-slate-300 bg-white px-3 py-1.5 font-mono text-xs text-slate-900 outline-none focus:border-slate-900"
             />
-          </label>
-
-          <label className="space-y-1 text-xs font-medium text-slate-700">
-            <span className="font-mono">CAMERA NOTE</span>
-            <input
-              type="text"
-              required
-              value={form.cameraNote}
-              onChange={(e) => {
-                setForm({ ...form, cameraNote: e.target.value });
-              }}
-              placeholder="Ricoh GR IIIx · 40mm"
-              className="w-full border border-slate-300 bg-white px-3 py-1.5 font-mono text-xs text-slate-900 outline-none focus:border-slate-900"
-            />
-          </label>
+          </div>
         </div>
+
+        <label className="block space-y-1 text-xs font-medium text-slate-700">
+          <span className="font-mono">CAMERA NOTE</span>
+          <input
+            type="text"
+            required
+            value={form.cameraNote}
+            onChange={(e) => {
+              setForm({ ...form, cameraNote: e.target.value });
+            }}
+            placeholder="Ricoh GR IIIx · 40mm"
+            className="w-full border border-slate-300 bg-white px-3 py-1.5 font-mono text-xs text-slate-900 outline-none focus:border-slate-900"
+          />
+        </label>
 
         <div className="flex justify-end">
           <button

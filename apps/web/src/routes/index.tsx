@@ -8,7 +8,7 @@ import { ArticlesSection } from '@/features/home/ArticlesSection';
 import { FriendsSection } from '@/features/home/FriendsSection';
 import { GallerySection } from '@/features/home/GallerySection';
 import { ProjectsSection } from '@/features/home/ProjectsSection';
-import { apiClient } from '@/lib/api';
+import { apiClient, resolveMediaUrl } from '@/lib/api';
 
 type LoadState =
   | { readonly status: 'loading' }
@@ -188,7 +188,13 @@ function HomePage(): ReactElement {
         <WashiTape tone="sky" className="absolute -top-2.5 left-8 -rotate-2" />
         <PencilSparkle tone="pink" className="absolute right-5 top-5 hidden sm:block" />
 
-        <div className="grid items-center gap-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.9fr)] xl:gap-14">
+        <div
+          className={
+            feed.profile.display.heroImageUrl !== ''
+              ? 'grid items-center gap-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.9fr)] xl:gap-14'
+              : 'grid items-center gap-8'
+          }
+        >
           <div className="space-y-6">
             <div className="space-y-4">
               <h1 className="text-4xl font-bold tracking-tight leading-tight text-slate-900 sm:text-5xl xl:text-6xl">
@@ -231,22 +237,24 @@ function HomePage(): ReactElement {
               <span className="text-slate-400">/</span> ONLINE
             </div>
           </div>
-          <div className="animate-sketch-float relative mx-auto w-full max-w-md lg:max-w-none">
-            <WashiTape tone="amber" className="absolute -top-2.5 right-6 z-10 rotate-3" />
-            <div className="border border-slate-300 bg-white p-3 shadow-[6px_6px_0_0_#e2e8f0] transition-transform duration-300 hover:-rotate-1 hover:shadow-[8px_8px_0_0_#d5dce7]">
-              <div className="overflow-hidden border border-slate-200 bg-white">
-                <img
-                  src="/art/hero-desk.jpg"
-                  alt="二次元铅笔彩绘极客书桌主视觉"
-                  className="sketch-blend aspect-[4/3] w-full object-cover transition-transform duration-500 hover:scale-[1.03]"
-                />
-              </div>
-              <div className="mt-2.5 flex items-center justify-between font-mono text-[10px] tracking-wider text-slate-400">
-                <span>FIG.00 // DESK SKETCH</span>
-                <span>GRAPHITE + COLORED PENCIL</span>
+          {feed.profile.display.heroImageUrl !== '' ? (
+            <div className="animate-sketch-float relative mx-auto w-full max-w-md lg:max-w-none">
+              <WashiTape tone="amber" className="absolute -top-2.5 right-6 z-10 rotate-3" />
+              <div className="border border-slate-300 bg-white p-3 shadow-[6px_6px_0_0_#e2e8f0] transition-transform duration-300 hover:-rotate-1 hover:shadow-[8px_8px_0_0_#d5dce7]">
+                <div className="overflow-hidden border border-slate-200 bg-white">
+                  <img
+                    src={resolveMediaUrl(feed.profile.display.heroImageUrl)}
+                    alt={feed.profile.siteName}
+                    className="sketch-blend aspect-[4/3] w-full object-cover transition-transform duration-500 hover:scale-[1.03]"
+                  />
+                </div>
+                <div className="mt-2.5 flex items-center justify-between font-mono text-[10px] tracking-wider text-slate-400">
+                  <span>FIG.00 // {feed.profile.siteName}</span>
+                  <span>{feed.profile.location}</span>
+                </div>
               </div>
             </div>
-          </div>
+          ) : null}
         </div>
       </section>
 
@@ -258,7 +266,7 @@ function HomePage(): ReactElement {
       </div>
 
       <div className="relative space-y-16 xl:grid xl:grid-cols-[minmax(0,1.25fr)_minmax(0,0.9fr)] xl:items-stretch xl:gap-12 xl:space-y-0 2xl:grid-cols-[minmax(0,1.38fr)_minmax(0,0.82fr)] 2xl:gap-14">
-        <Reveal className="h-full">
+        <Reveal immediate className="h-full">
           <ArticlesSection
             subtitle={feed.profile.display.articlesIntro}
             feed={feed}
@@ -271,7 +279,7 @@ function HomePage(): ReactElement {
           <PencilDivider code="SECTION 02 // GALLERY" />
         </div>
 
-        <Reveal delayMs={90} className="h-full">
+        <Reveal immediate delayMs={90} className="h-full">
           <GallerySection
             subtitle={feed.profile.display.galleryIntro}
             items={feed.gallery}

@@ -4,19 +4,24 @@ import {
   adminSessionSchema,
   apiErrorSchema,
   articleDetailSchema,
+  githubImportResponseSchema,
+  githubTokenStatusSchema,
   healthResponseSchema,
   homeFeedSchema,
+  uploadedImageResponseSchema,
 } from '@xiey/shared';
 import { createApp } from '../src/app.ts';
 import { createSqliteRepository } from '../src/db/sqlite.ts';
+import type { FetchLike } from '../src/lib/github.ts';
 
-function createTestApp() {
+function createTestApp(fetchImpl?: FetchLike) {
   const repository = createSqliteRepository(':memory:');
   return createApp({
     corsOrigin: 'http://localhost:5173',
     nodeEnv: 'test',
     adminPassword: 'test-password',
     repository,
+    ...(fetchImpl !== undefined ? { fetchImpl } : {}),
   });
 }
 
@@ -232,5 +237,327 @@ describe('@xiey/api HTTP contract with SQLite & Admin', () => {
       headers: { Origin: 'https://evil.example' },
     });
     expect(blockedRes.headers.get('access-control-allow-origin')).toBeNull();
+  });
+
+  it('persists custom logo and homepage images and rejects unsafe image URLs', async () => {
+    const app = createTestApp();
+    const token = await loginAsAdmin(app);
+    const authHeaders = {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+    };
+
+    const badRes = await app.request('/api/v1/admin/profile', {
+      method: 'PUT',
+      headers: authHeaders,
+      body: JSON.stringify({
+        siteName: 'xiey.dev',
+        display: { logoUrl: 'javascript:alert(1)' },
+        authorName: 'Xiey',
+        role: 'Builder',
+        tagline: 'Safe URLs only',
+        location: 'Shanghai',
+        email: 'hi@xiey.dev',
+      }),
+    });
+    expect(badRes.status).toBe(400);
+
+    const okRes = await app.request('/api/v1/admin/profile', {
+      method: 'PUT',
+      headers: authHeaders,
+      body: JSON.stringify({
+        siteName: 'xiey.dev',
+        display: {
+          logoUrl: 'https://cdn.example.com/logo.png',
+          heroImageUrl: '/gallery/mist-ridge.jpg',
+          notebookImageUrl: '',
+          friendsImageUrl: 'https://cdn.example.com/cat.png',
+        },
+        authorName: 'Xiey',
+        role: 'Builder',
+        tagline: 'Custom imagery',
+        location: 'Shanghai',
+        email: 'hi@xiey.dev',
+      }),
+    });
+    expect(okRes.status).toBe(200);
+
+    const homeRes = await app.request('/api/v1/home');
+    const feed = homeFeedSchema.parse(await homeRes.json());
+    expect(feed.profile.display.logoUrl).toBe('https://cdn.example.com/logo.png');
+    expect(feed.profile.display.heroImageUrl).toBe('/gallery/mist-ridge.jpg');
+    expect(feed.profile.display.notebookImageUrl).toBe('');
+    expect(feed.profile.display.friendsImageUrl).toBe('https://cdn.example.com/cat.png');
+  });
+
+  it('imports GitHub projects by repo or username with optional token and enforces admin auth', async () => {
+    const seenHeaders: Record<string, string | null> = {};
+    const mockFetch: FetchLike = (input, init) => {
+      const url =
+        typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+      const headers = new Headers(init?.headers);
+      seenHeaders[url] = headers.get('Authorization');
+
+      if (url === 'https://api.github.com/repos/octocat/hello-world') {
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({
+              name: 'hello-world',
+              full_name: 'octocat/hello-world',
+              description: 'My first repository on GitHub!',
+              html_url: 'https://github.com/octocat/hello-world',
+              homepage: 'https://octocat.github.io/hello-world',
+              language: 'TypeScript',
+              topics: ['react', 'hono'],
+              stargazers_count: 42,
+              forks_count: 7,
+              fork: false,
+              archived: false,
+              private: false,
+              pushed_at: '2026-12-10T00:00:00Z',
+              license: { spdx_id: 'MIT' },
+            }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } },
+          ),
+        );
+      }
+
+      if (url === 'https://api.github.com/repos/octocat/hello-world/languages') {
+        return Promise.resolve(
+          new Response(JSON.stringify({ TypeScript: 12000, CSS: 3000 }), {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' },
+          }),
+        );
+      }
+
+      if (url === 'https://api.github.com/user') {
+        return Promise.resolve(
+          new Response(JSON.stringify({ login: 'octocat' }), {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' },
+          }),
+        );
+      }
+
+      if (url.startsWith('https://api.github.com/user/repos?')) {
+        return Promise.resolve(
+          new Response(
+            JSON.stringify([
+              {
+                name: 'hello-world',
+                full_name: 'octocat/hello-world',
+                description: 'My first repository on GitHub!',
+                html_url: 'https://github.com/octocat/hello-world',
+                homepage: '',
+                language: 'TypeScript',
+                topics: ['bun'],
+                stargazers_count: 42,
+                forks_count: 7,
+                fork: false,
+                archived: false,
+                private: false,
+                pushed_at: '2026-12-10T00:00:00Z',
+              },
+              {
+                name: 'forked-repo',
+                full_name: 'octocat/forked-repo',
+                description: 'A fork',
+                html_url: 'https://github.com/octocat/forked-repo',
+                homepage: null,
+                language: 'JavaScript',
+                topics: [],
+                stargazers_count: 1,
+                forks_count: 0,
+                fork: true,
+                archived: false,
+                private: false,
+                pushed_at: '2026-12-01T00:00:00Z',
+              },
+            ]),
+            { status: 200, headers: { 'Content-Type': 'application/json' } },
+          ),
+        );
+      }
+
+      return Promise.resolve(new Response('Not Found', { status: 404 }));
+    };
+
+    const app = createTestApp(mockFetch);
+
+    const unauthRes = await app.request('/api/v1/admin/projects/github-import', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ source: 'octocat/hello-world' }),
+    });
+    expect(unauthRes.status).toBe(401);
+
+    const token = await loginAsAdmin(app);
+    const authHeaders = {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+    };
+
+    const invalidRes = await app.request('/api/v1/admin/projects/github-import', {
+      method: 'POST',
+      headers: authHeaders,
+      body: JSON.stringify({ source: 'https://evil.example/octocat/hello-world' }),
+    });
+    expect(invalidRes.status).toBe(400);
+
+    const repoRes = await app.request('/api/v1/admin/projects/github-import', {
+      method: 'POST',
+      headers: authHeaders,
+      body: JSON.stringify({
+        source: 'https://github.com/octocat/hello-world',
+      }),
+    });
+    expect(repoRes.status).toBe(200);
+    const repoBody = githubImportResponseSchema.parse(await repoRes.json());
+    expect(repoBody.mode).toBe('repo');
+    expect(repoBody.candidates).toHaveLength(1);
+    expect(repoBody.candidates[0]?.project.name).toBe('hello-world');
+    expect(repoBody.candidates[0]?.project.liveUrl).toBe('https://octocat.github.io/hello-world');
+    expect(repoBody.candidates[0]?.project.techStack).toContain('CSS');
+    expect(seenHeaders['https://api.github.com/repos/octocat/hello-world']).toBeNull();
+
+    const userRes = await app.request('/api/v1/admin/projects/github-import', {
+      method: 'POST',
+      headers: authHeaders,
+      body: JSON.stringify({
+        source: 'octocat',
+        token: 'test-github-token',
+      }),
+    });
+    expect(userRes.status).toBe(200);
+    const userBody = githubImportResponseSchema.parse(await userRes.json());
+    expect(userBody.mode).toBe('user');
+    expect(userBody.candidates).toHaveLength(1);
+    expect(seenHeaders['https://api.github.com/user']).toBe('Bearer test-github-token');
+  });
+
+  it('manually saves, uses, masks, and deletes encrypted GitHub token', async () => {
+    const observedAuthHeaders: (string | null)[] = [];
+    const mockFetch: FetchLike = (input, init) => {
+      const url =
+        typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+      observedAuthHeaders.push(new Headers(init?.headers).get('Authorization'));
+
+      if (url === 'https://api.github.com/repos/octocat/private-demo') {
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({
+              name: 'private-demo',
+              full_name: 'octocat/private-demo',
+              description: 'Private demo repo',
+              html_url: 'https://github.com/octocat/private-demo',
+              homepage: null,
+              language: 'TypeScript',
+              topics: [],
+              stargazers_count: 3,
+              forks_count: 0,
+              fork: false,
+              archived: false,
+              private: true,
+              pushed_at: '2026-12-12T00:00:00Z',
+            }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } },
+          ),
+        );
+      }
+      return Promise.resolve(new Response('Not Found', { status: 404 }));
+    };
+
+    const app = createTestApp(mockFetch);
+    const token = await loginAsAdmin(app);
+    const authHeaders = {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+    };
+
+    const initialStatus = githubTokenStatusSchema.parse(
+      await (
+        await app.request('/api/v1/admin/integrations/github', { headers: authHeaders })
+      ).json(),
+    );
+    expect(initialStatus.configured).toBe(false);
+
+    const saveRes = await app.request('/api/v1/admin/integrations/github', {
+      method: 'PUT',
+      headers: authHeaders,
+      body: JSON.stringify({ token: 'saved-secret-token-9876' }),
+    });
+    expect(saveRes.status).toBe(200);
+    const savedStatus = githubTokenStatusSchema.parse(await saveRes.json());
+    expect(savedStatus.configured).toBe(true);
+    expect(savedStatus.maskedToken).toBe('••••9876');
+    expect(savedStatus.maskedToken).not.toContain('saved-secret');
+
+    const importRes = await app.request('/api/v1/admin/projects/github-import', {
+      method: 'POST',
+      headers: authHeaders,
+      body: JSON.stringify({ source: 'octocat/private-demo' }),
+    });
+    expect(importRes.status).toBe(200);
+    expect(observedAuthHeaders.length).toBeGreaterThan(0);
+    expect(observedAuthHeaders.every((header) => header === 'Bearer saved-secret-token-9876')).toBe(
+      true,
+    );
+
+    const deleteRes = await app.request('/api/v1/admin/integrations/github', {
+      method: 'DELETE',
+      headers: authHeaders,
+    });
+    expect(deleteRes.status).toBe(200);
+    const clearedStatus = githubTokenStatusSchema.parse(await deleteRes.json());
+    expect(clearedStatus.configured).toBe(false);
+    expect(clearedStatus.maskedToken).toBeNull();
+  });
+
+  it('uploads and serves valid local images while rejecting unauthenticated or non-image files', async () => {
+    const app = createTestApp();
+    const token = await loginAsAdmin(app);
+
+    const pngBytes = new Uint8Array([
+      0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d,
+    ]);
+
+    const unauthForm = new FormData();
+    unauthForm.append('file', new File([pngBytes], 'logo.png', { type: 'image/png' }));
+    const unauthRes = await app.request('/api/v1/admin/uploads/image', {
+      method: 'POST',
+      body: unauthForm,
+    });
+    expect(unauthRes.status).toBe(401);
+
+    const badForm = new FormData();
+    badForm.append('file', new File(['<svg><script>alert(1)</script></svg>'], 'evil.svg'));
+    const badRes = await app.request('/api/v1/admin/uploads/image', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+      body: badForm,
+    });
+    expect(badRes.status).toBe(400);
+
+    const okForm = new FormData();
+    okForm.append('file', new File([pngBytes], 'hero.png', { type: 'image/png' }));
+    const uploadRes = await app.request('/api/v1/admin/uploads/image', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+      body: okForm,
+    });
+    expect(uploadRes.status).toBe(201);
+    const uploaded = uploadedImageResponseSchema.parse(await uploadRes.json());
+    expect(uploaded.url.startsWith('/api/v1/uploads/img-')).toBe(true);
+    expect(uploaded.contentType).toBe('image/png');
+
+    const fetchRes = await app.request(uploaded.url);
+    expect(fetchRes.status).toBe(200);
+    expect(fetchRes.headers.get('content-type')).toBe('image/png');
+    expect(fetchRes.headers.get('cross-origin-resource-policy')).toBe('cross-origin');
+    expect(new Uint8Array(await fetchRes.arrayBuffer())).toEqual(pngBytes);
+
+    const traversalRes = await app.request('/api/v1/uploads/..%2Fpackage.json');
+    expect(traversalRes.status).toBe(404);
   });
 });

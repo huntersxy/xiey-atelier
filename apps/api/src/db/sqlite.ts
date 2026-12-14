@@ -24,7 +24,12 @@ import {
   type SiteProfile,
 } from '@xiey/shared';
 import { z } from 'zod';
-import { type AdminSessionRecord, ConflictError, type SiteRepository } from './repository.ts';
+import {
+  type AdminSecretRecord,
+  type AdminSessionRecord,
+  ConflictError,
+  type SiteRepository,
+} from './repository.ts';
 
 const stringArraySchema = z.array(z.string());
 const sectionsArraySchema = z.array(articleSectionSchema);
@@ -100,6 +105,11 @@ interface FriendRow {
 interface SessionRow {
   readonly token: string;
   readonly expires_at: string;
+}
+
+interface SecretRow {
+  readonly value: string;
+  readonly updated_at: string;
 }
 
 function toArticleRecord(row: ArticleRow): ArticleRecord {
@@ -273,6 +283,14 @@ function initSchema(db: Database): void {
       token TEXT PRIMARY KEY,
       expires_at TEXT NOT NULL,
       created_at TEXT NOT NULL
+    );
+  `);
+
+  db.run(`
+    CREATE TABLE IF NOT EXISTS admin_secrets (
+      key TEXT PRIMARY KEY,
+      value TEXT NOT NULL,
+      updated_at TEXT NOT NULL
     );
   `);
 
@@ -736,6 +754,35 @@ export function createSqliteRepository(dbPath: string): SiteRepository {
 
     purgeExpiredSessions(nowIso: string): void {
       db.query('DELETE FROM admin_sessions WHERE expires_at <= ?').run(nowIso);
+    },
+
+    getSecret(key: string): AdminSecretRecord | undefined {
+      const row = db
+        .query<SecretRow, [string]>('SELECT value, updated_at FROM admin_secrets WHERE key = ?')
+        .get(key);
+      if (row === null) {
+        return undefined;
+      }
+      return { value: row.value, updatedAt: row.updated_at };
+    },
+
+    setSecret(key: string, value: string): { readonly updatedAt: string } {
+      const updatedAt = new Date().toISOString();
+      db.query(
+        `
+        INSERT INTO admin_secrets (key, value, updated_at)
+        VALUES (?, ?, ?)
+        ON CONFLICT(key) DO UPDATE SET
+          value = excluded.value,
+          updated_at = excluded.updated_at
+        `,
+      ).run(key, value, updatedAt);
+      return { updatedAt };
+    },
+
+    deleteSecret(key: string): boolean {
+      const result = db.query('DELETE FROM admin_secrets WHERE key = ?').run(key);
+      return result.changes > 0;
     },
   };
 }
