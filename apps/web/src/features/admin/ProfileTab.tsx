@@ -12,7 +12,9 @@ import {
   useState,
 } from 'react';
 import { resolveMediaUrl } from '@/lib/api';
+import { type AspectPreset, fetchImageUrlAsFile, formatBytes } from '@/lib/imageProcessor';
 import { adminApi } from './adminApi';
+import { ImageCropUploadModal } from './ImageCropUploadModal';
 
 const groups = [
   {
@@ -51,38 +53,61 @@ const groups = [
   },
 ] as const;
 
-const imageFields = [
+interface ProfileImageFieldConfig {
+  readonly key: 'logoUrl' | 'heroImageUrl' | 'notebookImageUrl' | 'friendsImageUrl';
+  readonly label: string;
+  readonly hint: string;
+  readonly placeholder: string;
+  readonly defaultValue: string;
+  readonly defaultAspect: AspectPreset;
+  readonly defaultMaxEdge: number;
+}
+
+const imageFields: readonly ProfileImageFieldConfig[] = [
   {
     key: 'logoUrl',
     label: '站点 Logo / Favicon',
     hint: '显示在顶栏左上角与浏览器标签图标，留空时自动显示站点首字母。',
     placeholder: '/art/logo.png 或 https://...',
     defaultValue: '',
+    defaultAspect: '1:1',
+    defaultMaxEdge: 512,
   },
   {
     key: 'heroImageUrl',
     label: '首页主视觉图片',
-    hint: '显示在首页顶部右侧插画框，留空则隐藏该图片区域。',
+    hint: '显示在首页顶部右侧插画框（推荐 4:3），留空则隐藏该图片区域。',
     placeholder: DEFAULT_HERO_IMAGE_URL,
     defaultValue: DEFAULT_HERO_IMAGE_URL,
+    defaultAspect: '4:3',
+    defaultMaxEdge: 1600,
   },
   {
     key: 'notebookImageUrl',
     label: '首页平衡卡片插图',
-    hint: '显示在文章区平衡卡片右侧，留空则仅展示动态摘要与热力图。',
+    hint: '显示在文章区平衡卡片右侧（推荐 4:3），留空则仅展示动态摘要与热力图。',
     placeholder: DEFAULT_NOTEBOOK_IMAGE_URL,
     defaultValue: DEFAULT_NOTEBOOK_IMAGE_URL,
+    defaultAspect: '4:3',
+    defaultMaxEdge: 1200,
   },
   {
     key: 'friendsImageUrl',
     label: '友链区插图',
-    hint: '显示在首页底部友链交换横幅左侧，留空则隐藏插图。',
+    hint: '显示在首页底部友链交换横幅左侧（推荐 1:1），留空则隐藏插图。',
     placeholder: DEFAULT_FRIENDS_IMAGE_URL,
     defaultValue: DEFAULT_FRIENDS_IMAGE_URL,
+    defaultAspect: '1:1',
+    defaultMaxEdge: 800,
   },
-] as const;
+];
 
-type ImageFieldKey = (typeof imageFields)[number]['key'];
+type ImageFieldKey = ProfileImageFieldConfig['key'];
+
+interface PendingCropTask {
+  readonly field: ProfileImageFieldConfig;
+  readonly file: File;
+}
 
 interface ProfileTabProps {
   readonly token: string;
@@ -95,31 +120,66 @@ export function ProfileTab({ token, profile, onUpdated, onNotify }: ProfileTabPr
   const [form, setForm] = useState<SiteProfile>(profile);
   const [saving, setSaving] = useState(false);
   const [uploadingKey, setUploadingKey] = useState<ImageFieldKey | null>(null);
+  const [pendingCrop, setPendingCrop] = useState<PendingCropTask | null>(null);
 
   useEffect(() => {
     setForm(profile);
   }, [profile]);
 
-  async function handleUploadImage(
-    key: ImageFieldKey,
+  function handleSelectImageFile(
+    field: ProfileImageFieldConfig,
     event: ChangeEvent<HTMLInputElement>,
-  ): Promise<void> {
+  ): void {
     const file = event.target.files?.[0];
     event.target.value = '';
     if (file === undefined) {
       return;
     }
+    setPendingCrop({ field, file });
+  }
 
-    setUploadingKey(key);
+  async function handleRecropExisting(field: ProfileImageFieldConfig): Promise<void> {
+    const rawUrl = form.display[field.key].trim();
+    if (rawUrl === '') {
+      return;
+    }
+    setUploadingKey(field.key);
     try {
-      const uploaded = await adminApi.uploadImage(token, file);
+      const file = await fetchImageUrlAsFile(resolveMediaUrl(rawUrl), field.key);
+      setPendingCrop({ field, file });
+    } catch (err: unknown) {
+      onNotify(
+        'error',
+        err instanceof Error ? err.message : '无法读取当前图片进行裁剪，请重新选择本地文件',
+      );
+    } finally {
+      setUploadingKey(null);
+    }
+  }
+
+  async function handleConfirmCropUpload(
+    field: ProfileImageFieldConfig,
+    processedFile: File,
+    meta: {
+      readonly originalBytes: number;
+      readonly finalBytes: number;
+      readonly width: number;
+      readonly height: number;
+      readonly convertedToWebp: boolean;
+    },
+  ): Promise<void> {
+    setUploadingKey(field.key);
+    try {
+      const uploaded = await adminApi.uploadImage(token, processedFile);
       setForm((prev) => ({
         ...prev,
-        display: { ...prev.display, [key]: uploaded.url },
+        display: { ...prev.display, [field.key]: uploaded.url },
       }));
-      onNotify('success', '图片已上传到本地，点击「保存站点设置」后生效');
-    } catch (err: unknown) {
-      onNotify('error', err instanceof Error ? err.message : '图片上传失败');
+      setPendingCrop(null);
+      const summary = meta.convertedToWebp
+        ? `已裁剪并压缩为 WebP（${String(meta.width)}×${String(meta.height)} · ${formatBytes(meta.finalBytes)}），点击「保存站点设置」后生效`
+        : `图片已上传到本地（${formatBytes(meta.finalBytes)}），点击「保存站点设置」后生效`;
+      onNotify('success', summary);
     } finally {
       setUploadingKey(null);
     }
@@ -149,8 +209,8 @@ export function ProfileTab({ token, profile, onUpdated, onNotify }: ProfileTabPr
       <div>
         <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100">站点设置</h2>
         <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-          标签页标题留空时使用站点名称。Logo、首页图片支持填写链接或直接上传至服务端本地保存（PNG /
-          JPG / WebP / GIF / ICO，单张不超过 5MB）。
+          标签页标题留空时使用站点名称。Logo
+          与首页图片支持外链或本地上传，上传时支持手动框选裁剪并自动压缩为 WebP。
         </p>
       </div>
 
@@ -188,6 +248,18 @@ export function ProfileTab({ token, profile, onUpdated, onNotify }: ProfileTabPr
                       {field.label}
                     </span>
                     <div className="flex shrink-0 items-center gap-1.5">
+                      {currentValue.trim() !== '' ? (
+                        <button
+                          type="button"
+                          disabled={uploadingKey !== null}
+                          onClick={() => {
+                            void handleRecropExisting(field);
+                          }}
+                          className="border border-slate-300 bg-white px-1.5 py-0.5 font-mono text-[10px] text-[#5b5bd6] hover:border-[#5b5bd6] hover:bg-[#5b5bd6]/5 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-[#a5b4fc] dark:hover:border-[#818cf8]"
+                        >
+                          裁剪
+                        </button>
+                      ) : null}
                       {field.defaultValue !== '' && currentValue !== field.defaultValue ? (
                         <button
                           type="button"
@@ -242,13 +314,13 @@ export function ProfileTab({ token, profile, onUpdated, onNotify }: ProfileTabPr
                     uploadingKey !== null ? 'pointer-events-none opacity-60' : ''
                   }`}
                 >
-                  {isUploading ? '上传中...' : '上传本地'}
+                  {isUploading ? '处理中...' : '上传 / 裁剪'}
                   <input
                     type="file"
-                    accept="image/png,image/jpeg,image/webp,image/gif,image/x-icon"
+                    accept="image/*"
                     disabled={uploadingKey !== null}
                     onChange={(e) => {
-                      void handleUploadImage(field.key, e);
+                      handleSelectImageFile(field, e);
                     }}
                     className="sr-only"
                   />
@@ -258,6 +330,21 @@ export function ProfileTab({ token, profile, onUpdated, onNotify }: ProfileTabPr
           );
         })}
       </fieldset>
+
+      {pendingCrop !== null ? (
+        <ImageCropUploadModal
+          file={pendingCrop.file}
+          title={pendingCrop.field.label}
+          defaultAspect={pendingCrop.field.defaultAspect}
+          defaultMaxEdge={pendingCrop.field.defaultMaxEdge}
+          onCancel={() => {
+            setPendingCrop(null);
+          }}
+          onConfirm={(processedFile, meta) =>
+            handleConfirmCropUpload(pendingCrop.field, processedFile, meta)
+          }
+        />
+      ) : null}
 
       {groups.map((group) => (
         <fieldset

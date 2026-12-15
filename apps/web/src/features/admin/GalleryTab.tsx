@@ -6,7 +6,9 @@ import {
 } from '@xiey/shared';
 import { type ChangeEvent, type ReactElement, type SyntheticEvent, useState } from 'react';
 import { resolveMediaUrl } from '@/lib/api';
+import { type AspectPreset, fetchImageUrlAsFile, formatBytes } from '@/lib/imageProcessor';
 import { adminApi } from './adminApi';
+import { ImageCropUploadModal } from './ImageCropUploadModal';
 
 interface GalleryTabProps {
   readonly token: string;
@@ -37,21 +39,65 @@ export function GalleryTab({ token, items, onReload, onNotify }: GalleryTabProps
   const [form, setForm] = useState<GalleryItemInput>(emptyGalleryForm);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [pendingCropFile, setPendingCropFile] = useState<File | null>(null);
 
-  async function handleUploadImage(event: ChangeEvent<HTMLInputElement>): Promise<void> {
+  function galleryAspectToPreset(aspect: GalleryAspect): AspectPreset {
+    if (aspect === 'portrait') {
+      return '3:4';
+    }
+    if (aspect === 'square') {
+      return '1:1';
+    }
+    return '4:3';
+  }
+
+  function handleSelectImageFile(event: ChangeEvent<HTMLInputElement>): void {
     const file = event.target.files?.[0];
     event.target.value = '';
     if (file === undefined) {
       return;
     }
+    setPendingCropFile(file);
+  }
 
+  async function handleRecropExisting(): Promise<void> {
+    const rawUrl = form.imageUrl.trim();
+    if (rawUrl === '') {
+      return;
+    }
     setUploading(true);
     try {
-      const uploaded = await adminApi.uploadImage(token, file);
-      setForm((prev) => ({ ...prev, imageUrl: uploaded.url }));
-      onNotify('success', '图片已上传到本地，保存作品后生效');
+      const file = await fetchImageUrlAsFile(resolveMediaUrl(rawUrl), 'gallery');
+      setPendingCropFile(file);
     } catch (err: unknown) {
-      onNotify('error', err instanceof Error ? err.message : '图片上传失败');
+      onNotify(
+        'error',
+        err instanceof Error ? err.message : '无法读取当前图片进行裁剪，请重新选择本地文件',
+      );
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  async function handleConfirmCropUpload(
+    processedFile: File,
+    meta: {
+      readonly originalBytes: number;
+      readonly finalBytes: number;
+      readonly width: number;
+      readonly height: number;
+      readonly convertedToWebp: boolean;
+    },
+  ): Promise<void> {
+    setUploading(true);
+    try {
+      const uploaded = await adminApi.uploadImage(token, processedFile);
+      setForm((prev) => ({ ...prev, imageUrl: uploaded.url }));
+      setPendingCropFile(null);
+      const summary = meta.convertedToWebp
+        ? `已裁剪并压缩为 WebP（${String(meta.width)}×${String(meta.height)} · ${formatBytes(meta.finalBytes)}），保存作品后生效`
+        : `图片已上传到本地（${formatBytes(meta.finalBytes)}），保存作品后生效`;
+      onNotify('success', summary);
     } finally {
       setUploading(false);
     }
@@ -296,24 +342,36 @@ export function GalleryTab({ token, items, onReload, onNotify }: GalleryTabProps
         <div className="space-y-2">
           <div className="flex items-center justify-between gap-2">
             <span className="font-mono text-xs font-medium text-slate-700 dark:text-slate-300">
-              IMAGE URL（支持外链或本地上传）
+              IMAGE URL（支持外链或本地裁剪转 WebP）
             </span>
-            <label
-              className={`cursor-pointer border border-slate-800 bg-white px-2.5 py-1 font-mono text-xs text-slate-900 hover:bg-slate-900 hover:text-white dark:border-slate-500 dark:bg-slate-800 dark:text-slate-100 dark:hover:border-slate-200 dark:hover:bg-slate-100 dark:hover:text-slate-950 ${
-                uploading ? 'pointer-events-none opacity-60' : ''
-              }`}
-            >
-              {uploading ? '上传中...' : '上传本地图片'}
-              <input
-                type="file"
-                accept="image/png,image/jpeg,image/webp,image/gif,image/x-icon"
-                disabled={uploading}
-                onChange={(e) => {
-                  void handleUploadImage(e);
-                }}
-                className="sr-only"
-              />
-            </label>
+            <div className="flex items-center gap-1.5">
+              {form.imageUrl.trim() !== '' ? (
+                <button
+                  type="button"
+                  disabled={uploading}
+                  onClick={() => {
+                    void handleRecropExisting();
+                  }}
+                  className="border border-slate-300 bg-white px-2 py-1 font-mono text-xs text-[#5b5bd6] hover:border-[#5b5bd6] disabled:opacity-50 dark:border-slate-600 dark:bg-slate-800 dark:text-[#a5b4fc] dark:hover:border-[#818cf8]"
+                >
+                  裁剪当前
+                </button>
+              ) : null}
+              <label
+                className={`cursor-pointer border border-slate-800 bg-white px-2.5 py-1 font-mono text-xs text-slate-900 hover:bg-slate-900 hover:text-white dark:border-slate-500 dark:bg-slate-800 dark:text-slate-100 dark:hover:border-slate-200 dark:hover:bg-slate-100 dark:hover:text-slate-950 ${
+                  uploading ? 'pointer-events-none opacity-60' : ''
+                }`}
+              >
+                {uploading ? '处理中...' : '上传 / 裁剪'}
+                <input
+                  type="file"
+                  accept="image/*"
+                  disabled={uploading}
+                  onChange={handleSelectImageFile}
+                  className="sr-only"
+                />
+              </label>
+            </div>
           </div>
           <div className="flex items-center gap-3">
             {form.imageUrl.trim() !== '' ? (
@@ -360,6 +418,19 @@ export function GalleryTab({ token, items, onReload, onNotify }: GalleryTabProps
           </button>
         </div>
       </form>
+
+      {pendingCropFile !== null ? (
+        <ImageCropUploadModal
+          file={pendingCropFile}
+          title={form.title.trim() !== '' ? `画廊作品 · ${form.title}` : '画廊作品图片'}
+          defaultAspect={galleryAspectToPreset(form.aspect)}
+          defaultMaxEdge={1920}
+          onCancel={() => {
+            setPendingCropFile(null);
+          }}
+          onConfirm={handleConfirmCropUpload}
+        />
+      ) : null}
     </div>
   );
 }

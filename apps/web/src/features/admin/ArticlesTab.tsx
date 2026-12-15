@@ -25,7 +25,9 @@ import {
   useState,
 } from 'react';
 import { MarkdownBlock } from '@/features/articles/MarkdownContent';
+import { formatBytes } from '@/lib/imageProcessor';
 import { adminApi } from './adminApi';
+import { ImageCropUploadModal } from './ImageCropUploadModal';
 
 interface ArticlesTabProps {
   readonly token: string;
@@ -106,6 +108,7 @@ export function ArticlesTab({
   const [isDirty, setIsDirty] = useState(false);
   const [saving, setSaving] = useState(false);
   const [uploadingImage, setUploadingImage] = useState(false);
+  const [pendingCropFile, setPendingCropFile] = useState<File | null>(null);
 
   // List filters & inline confirmations
   const [searchQuery, setSearchQuery] = useState('');
@@ -285,27 +288,38 @@ export function ArticlesTab({
     }
   }
 
-  async function uploadAndInsertImage(file: File): Promise<void> {
+  async function uploadAndInsertImage(
+    file: File,
+    meta?: {
+      readonly finalBytes: number;
+      readonly width: number;
+      readonly height: number;
+      readonly convertedToWebp: boolean;
+    },
+  ): Promise<void> {
     setUploadingImage(true);
     try {
       const uploaded = await adminApi.uploadImage(token, file);
       const alt = file.name.replace(/\.[^.]+$/, '').trim() || '文章插图';
       insertMarkdownSnippet(`![${alt}](${uploaded.url})\n\n`, '', '', true);
-      onNotify('success', '图片已上传至本地并插入正文');
-    } catch (err: unknown) {
-      onNotify('error', err instanceof Error ? err.message : '图片上传失败');
+      setPendingCropFile(null);
+      const summary =
+        meta?.convertedToWebp === true
+          ? `图片已裁剪并压缩为 WebP（${String(meta.width)}×${String(meta.height)} · ${formatBytes(meta.finalBytes)}）并插入正文`
+          : '图片已上传至本地并插入正文';
+      onNotify('success', summary);
     } finally {
       setUploadingImage(false);
     }
   }
 
-  async function handleImageFileInput(event: ChangeEvent<HTMLInputElement>): Promise<void> {
+  function handleImageFileInput(event: ChangeEvent<HTMLInputElement>): void {
     const file = event.target.files?.[0];
     event.target.value = '';
     if (file === undefined) {
       return;
     }
-    await uploadAndInsertImage(file);
+    setPendingCropFile(file);
   }
 
   function handleEditorPaste(event: ClipboardEvent<HTMLTextAreaElement>): void {
@@ -315,7 +329,7 @@ export function ArticlesTab({
         const file = item.getAsFile();
         if (file !== null) {
           event.preventDefault();
-          void uploadAndInsertImage(file);
+          setPendingCropFile(file);
           return;
         }
       }
@@ -1073,11 +1087,9 @@ export function ArticlesTab({
                   {uploadingImage ? '图片上传中...' : '插入本地图片'}
                   <input
                     type="file"
-                    accept="image/png,image/jpeg,image/webp,image/gif,image/x-icon"
+                    accept="image/*"
                     disabled={uploadingImage}
-                    onChange={(e) => {
-                      void handleImageFileInput(e);
-                    }}
+                    onChange={handleImageFileInput}
                     className="sr-only"
                   />
                 </label>
@@ -1593,6 +1605,19 @@ export function ArticlesTab({
           </>
         ) : null}
       </div>
+
+      {pendingCropFile !== null ? (
+        <ImageCropUploadModal
+          file={pendingCropFile}
+          title="文章插图裁剪与 WebP 压缩"
+          defaultAspect="free"
+          defaultMaxEdge={1920}
+          onCancel={() => {
+            setPendingCropFile(null);
+          }}
+          onConfirm={(processedFile, meta) => uploadAndInsertImage(processedFile, meta)}
+        />
+      ) : null}
     </form>
   );
 }
