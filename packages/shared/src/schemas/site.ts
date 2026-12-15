@@ -42,8 +42,29 @@ export const apiErrorSchema = z.object({
 });
 export type ApiError = z.infer<typeof apiErrorSchema>;
 
+const safeSiteUrlSchema = z
+  .string()
+  .trim()
+  .max(240)
+  .refine(
+    (value) => {
+      if (value === '') {
+        return true;
+      }
+      try {
+        const parsed = new URL(value);
+        return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+      } catch {
+        return false;
+      }
+    },
+    { error: 'Site URL must be empty or a valid http(s) URL' },
+  )
+  .transform((value) => (value === '' ? '' : value.replace(/\/+$/, '')));
+
 export const displaySchema = z.object({
   tabTitle: z.string().trim().max(100).default(''),
+  siteUrl: safeSiteUrlSchema.default(''),
   headerNote: z.string().trim().max(40).default('PERSONAL SITE'),
   logoUrl: safeImageUrlSchema.default(''),
   heroImageUrl: safeImageUrlSchema.default(DEFAULT_HERO_IMAGE_URL),
@@ -172,6 +193,16 @@ export const homeFeedSchema = z.object({
   updatedAt: z.iso.datetime(),
 });
 export type HomeFeed = z.infer<typeof homeFeedSchema>;
+
+export const rssFeedTypeSchema = z.enum(['all', 'articles', 'gallery', 'projects']);
+export type RssFeedType = z.infer<typeof rssFeedTypeSchema>;
+
+export const rssQuerySchema = z.object({
+  type: rssFeedTypeSchema.default('all'),
+  tag: z.string().trim().min(1).max(24).optional(),
+  limit: z.coerce.number().int().min(1).max(100).default(50),
+});
+export type RssQuery = z.infer<typeof rssQuerySchema>;
 
 export const adminLoginRequestSchema = z.object({
   password: z.string().min(1),

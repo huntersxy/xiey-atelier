@@ -28,6 +28,7 @@ import {
   type AdminSecretRecord,
   type AdminSessionRecord,
   ConflictError,
+  type RssFeedSnapshot,
   type SiteRepository,
 } from './repository.ts';
 
@@ -54,6 +55,10 @@ interface ProfileRow {
   readonly email: string;
 }
 
+interface ProfileRowWithMeta extends ProfileRow {
+  readonly updated_at: string;
+}
+
 interface ArticleRow {
   readonly id: string;
   readonly slug: string;
@@ -65,6 +70,11 @@ interface ArticleRow {
   readonly reading_minutes: number;
   readonly featured: number;
   readonly sections_json: string;
+}
+
+interface ArticleRowWithMeta extends ArticleRow {
+  readonly created_at: string;
+  readonly updated_at: string;
 }
 
 interface GalleryRow {
@@ -79,6 +89,11 @@ interface GalleryRow {
   readonly camera_note: string;
 }
 
+interface GalleryRowWithMeta extends GalleryRow {
+  readonly created_at: string;
+  readonly updated_at: string;
+}
+
 interface ProjectRow {
   readonly id: string;
   readonly name: string;
@@ -90,6 +105,11 @@ interface ProjectRow {
   readonly highlights_json: string;
   readonly repo_url: string | null;
   readonly live_url: string | null;
+}
+
+interface ProjectRowWithMeta extends ProjectRow {
+  readonly created_at: string;
+  readonly updated_at: string;
 }
 
 interface FriendRow {
@@ -371,6 +391,65 @@ export function createSqliteRepository(dbPath: string): SiteRepository {
         new Date().toISOString(),
       );
       return input;
+    },
+
+    getRssFeedSnapshot(): RssFeedSnapshot {
+      const profileRow = db
+        .query<ProfileRowWithMeta, []>(
+          'SELECT display_json, site_name, author_name, role, tagline, location, email, updated_at FROM site_profile WHERE id = 1',
+        )
+        .get();
+      const profile: SiteProfile =
+        profileRow === null
+          ? DEFAULT_PROFILE
+          : {
+              display: displaySchema.parse(JSON.parse(profileRow.display_json)),
+              siteName: profileRow.site_name,
+              authorName: profileRow.author_name,
+              role: profileRow.role,
+              tagline: profileRow.tagline,
+              location: profileRow.location,
+              email: profileRow.email,
+            };
+      const profileUpdatedAt = profileRow?.updated_at ?? new Date(0).toISOString();
+
+      const articleRows = db
+        .query<ArticleRowWithMeta, []>(
+          'SELECT id, slug, title, excerpt, category, tags_json, published_at, reading_minutes, featured, sections_json, created_at, updated_at FROM articles ORDER BY published_at DESC, created_at DESC',
+        )
+        .all();
+
+      const galleryRows = db
+        .query<GalleryRowWithMeta, []>(
+          'SELECT id, title, caption, location, taken_at, category, aspect, image_url, camera_note, created_at, updated_at FROM gallery_items ORDER BY taken_at DESC, created_at DESC',
+        )
+        .all();
+
+      const projectRows = db
+        .query<ProjectRowWithMeta, []>(
+          'SELECT id, name, tagline, description, year, status, tech_stack_json, highlights_json, repo_url, live_url, created_at, updated_at FROM projects ORDER BY updated_at DESC, year DESC, created_at DESC',
+        )
+        .all();
+
+      return {
+        profile,
+        profileUpdatedAt,
+        articles: articleRows.map((row) => ({
+          item: toArticleRecord(row),
+          createdAt: row.created_at,
+          updatedAt: row.updated_at,
+        })),
+        gallery: galleryRows.map((row) => ({
+          item: toGalleryItem(row),
+          createdAt: row.created_at,
+          updatedAt: row.updated_at,
+        })),
+        projects: projectRows.map((row) => ({
+          item: toProjectItem(row),
+          createdAt: row.created_at,
+          updatedAt: row.updated_at,
+        })),
+      };
     },
 
     listArticles(tag?: string): ArticleSummary[] {

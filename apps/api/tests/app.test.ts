@@ -13,6 +13,7 @@ import {
 import { createApp } from '../src/app.ts';
 import { createSqliteRepository } from '../src/db/sqlite.ts';
 import type { FetchLike } from '../src/lib/github.ts';
+import { wrapCdata } from '../src/lib/rss.ts';
 
 function createTestApp(fetchImpl?: FetchLike) {
   const repository = createSqliteRepository(':memory:');
@@ -559,5 +560,197 @@ describe('@xiey/api HTTP contract with SQLite & Admin', () => {
 
     const traversalRes = await app.request('/api/v1/uploads/..%2Fpackage.json');
     expect(traversalRes.status).toBe(404);
+  });
+
+  it('serves a valid RSS 2.0 feed on /api/v1/rss.xml and /rss.xml using admin-configured siteUrl with ETag caching', async () => {
+    const repository = createSqliteRepository(':memory:');
+    const app = createApp({
+      corsOrigin: 'http://localhost:5173',
+      nodeEnv: 'test',
+      adminPassword: 'test-password',
+      repository,
+    });
+    const token = await loginAsAdmin(app);
+    const authHeaders = {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+    };
+
+    const badSiteUrlRes = await app.request('/api/v1/admin/profile', {
+      method: 'PUT',
+      headers: authHeaders,
+      body: JSON.stringify({
+        siteName: 'xiey.work',
+        display: { siteUrl: 'javascript:alert(1)' },
+        authorName: 'Xiey',
+        role: 'Builder',
+        tagline: 'Safe URLs only',
+        location: 'Shanghai',
+        email: 'hi@xiey.work',
+      }),
+    });
+    expect(badSiteUrlRes.status).toBe(400);
+
+    const saveSiteUrlRes = await app.request('/api/v1/admin/profile', {
+      method: 'PUT',
+      headers: authHeaders,
+      body: JSON.stringify({
+        siteName: 'xiey.work',
+        display: { siteUrl: 'https://xiey.work/' },
+        authorName: 'Xiey',
+        role: 'Builder',
+        tagline: 'Admin-managed RSS domain',
+        location: 'Shanghai',
+        email: 'hi@xiey.work',
+      }),
+    });
+    expect(saveSiteUrlRes.status).toBe(200);
+
+    const res = await app.request('/api/v1/rss.xml', {
+      headers: { Host: 'evil.example' },
+    });
+    expect(res.status).toBe(200);
+    expect(res.headers.get('content-type')).toBe('application/rss+xml; charset=utf-8');
+    expect(res.headers.get('cross-origin-resource-policy')).toBe('cross-origin');
+    const etag = res.headers.get('etag');
+    expect(etag).toBeTruthy();
+
+    const xml = await res.text();
+    expect(xml).toContain('<?xml version="1.0" encoding="UTF-8"?>');
+    expect(xml).toContain('<rss version="2.0"');
+    expect(xml).toContain('<link>https://xiey.work/</link>');
+    expect(xml).toContain(
+      '<atom:link href="https://xiey.work/api/v1/rss.xml" rel="self" type="application/rss+xml" />',
+    );
+    expect(xml).not.toContain('evil.example');
+
+    const notModifiedRes = await app.request('/api/v1/rss.xml', {
+      headers: { 'If-None-Match': etag ?? '' },
+    });
+    expect(notModifiedRes.status).toBe(304);
+
+    const aliasRes = await app.request('/rss.xml');
+    expect(aliasRes.status).toBe(200);
+    const aliasXml = await aliasRes.text();
+    expect(aliasXml).toContain(
+      '<atom:link href="https://xiey.work/rss.xml" rel="self" type="application/rss+xml" />',
+    );
+  });
+
+  it('syndicates articles, gallery, and projects with filtering and safe XML/CDATA escaping', async () => {
+    const repository = createSqliteRepository(':memory:');
+    const app = createApp({
+      corsOrigin: 'https://xiey.work',
+      nodeEnv: 'test',
+      adminPassword: 'test-password',
+      repository,
+    });
+    const token = await loginAsAdmin(app);
+    const authHeaders = {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+    };
+
+    await app.request('/api/v1/admin/profile', {
+      method: 'PUT',
+      headers: authHeaders,
+      body: JSON.stringify({
+        siteName: 'Xiey & Friends',
+        display: { logoUrl: '/art/logo.png' },
+        authorName: 'Xiey',
+        role: 'Builder',
+        tagline: 'Notes <Engineering> & Art',
+        location: 'Shanghai',
+        email: 'hi@xiey.work',
+      }),
+    });
+
+    await app.request('/api/v1/admin/articles', {
+      method: 'POST',
+      headers: authHeaders,
+      body: JSON.stringify({
+        slug: 'rss-launch',
+        title: 'RSS <Feed> & Syndication',
+        excerpt: 'Syndicate articles & site updates safely.',
+        category: '工程',
+        tags: ['RSS', 'Hono'],
+        publishedAt: '2026-12-14',
+        readingMinutes: 5,
+        featured: true,
+        sections: [
+          {
+            id: 'intro',
+            heading: '设计 & 安全',
+            paragraphs: [
+              'Safe [docs](https://xiey.work/docs) and blocked [xss](javascript:alert(1)).',
+              'Escape CDATA end ]]> safely and render `inline` **bold**.',
+            ],
+          },
+        ],
+      }),
+    });
+
+    await app.request('/api/v1/admin/gallery', {
+      method: 'POST',
+      headers: authHeaders,
+      body: JSON.stringify({
+        title: '雾岭晨光',
+        caption: '清晨山谷薄雾',
+        location: 'Hangzhou',
+        takenAt: '2026-12-12',
+        category: 'landscape',
+        aspect: 'landscape',
+        imageUrl: '/gallery/mist.jpg',
+        cameraNote: 'GR IIIx',
+      }),
+    });
+
+    await app.request('/api/v1/admin/projects', {
+      method: 'POST',
+      headers: authHeaders,
+      body: JSON.stringify({
+        name: 'xiey-rss',
+        tagline: 'RSS syndication engine',
+        description: 'Zero-dependency RSS 2.0 generator.',
+        year: 2026,
+        status: 'shipped',
+        techStack: ['Hono', 'TypeScript'],
+        highlights: ['Validates query params', 'Escapes XML & CDATA'],
+        repoUrl: 'https://github.com/example/xiey-rss',
+      }),
+    });
+
+    const fullRes = await app.request('/api/v1/rss.xml');
+    expect(fullRes.status).toBe(200);
+    const fullXml = await fullRes.text();
+    expect(fullXml).toContain('<title>Xiey &amp; Friends</title>');
+    expect(fullXml).toContain('<description>Notes &lt;Engineering&gt; &amp; Art</description>');
+    expect(fullXml).toContain('<url>https://xiey.work/art/logo.png</url>');
+    expect(fullXml).toContain('<title>RSS &lt;Feed&gt; &amp; Syndication</title>');
+    expect(fullXml).toContain('<link>https://xiey.work/articles/rss-launch</link>');
+    expect(fullXml).toContain('<a href="https://xiey.work/docs">docs</a>');
+    expect(fullXml).not.toContain('javascript:alert(1)');
+    expect(fullXml).toContain(']]&gt;');
+    expect(wrapCdata('safe ]]> breakout')).toBe('<![CDATA[safe ]]]]><![CDATA[> breakout]]>');
+    expect(fullXml).toContain('<title>[画廊] 雾岭晨光</title>');
+    expect(fullXml).toContain('https://xiey.work/gallery/mist.jpg');
+    expect(fullXml).toContain('<title>[项目] xiey-rss — RSS syndication engine</title>');
+    expect(fullXml).toContain('<link>https://github.com/example/xiey-rss</link>');
+
+    const articlesOnlyRes = await app.request('/api/v1/rss.xml?type=articles&tag=Hono&limit=5');
+    expect(articlesOnlyRes.status).toBe(200);
+    const articlesOnlyXml = await articlesOnlyRes.text();
+    expect(articlesOnlyXml).toContain('<title>RSS &lt;Feed&gt; &amp; Syndication</title>');
+    expect(articlesOnlyXml).not.toContain('[画廊]');
+    expect(articlesOnlyXml).not.toContain('[项目]');
+    expect(articlesOnlyXml).toContain('type=articles&amp;tag=Hono&amp;limit=5');
+
+    const badTypeRes = await app.request('/api/v1/rss.xml?type=invalid');
+    expect(badTypeRes.status).toBe(400);
+    expect(apiErrorSchema.safeParse(await badTypeRes.json()).success).toBe(true);
+
+    const badLimitRes = await app.request('/api/v1/rss.xml?limit=999');
+    expect(badLimitRes.status).toBe(400);
+    expect(apiErrorSchema.safeParse(await badLimitRes.json()).success).toBe(true);
   });
 });

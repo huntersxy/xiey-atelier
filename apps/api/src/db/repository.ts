@@ -24,9 +24,24 @@ export interface AdminSecretRecord {
   readonly updatedAt: string;
 }
 
+export interface TimestampedFeedItem<T> {
+  readonly item: T;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+}
+
+export interface RssFeedSnapshot {
+  readonly profile: SiteProfile;
+  readonly profileUpdatedAt: string;
+  readonly articles: readonly TimestampedFeedItem<ArticleRecord>[];
+  readonly gallery: readonly TimestampedFeedItem<GalleryItem>[];
+  readonly projects: readonly TimestampedFeedItem<ProjectItem>[];
+}
+
 export interface SiteRepository {
   getProfile(): SiteProfile;
   updateProfile(input: SiteProfile): SiteProfile;
+  getRssFeedSnapshot(): RssFeedSnapshot;
 
   listArticles(tag?: string): ArticleSummary[];
   listArticleRecords(): ArticleRecord[];

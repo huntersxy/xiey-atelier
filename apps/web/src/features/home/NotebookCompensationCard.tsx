@@ -6,8 +6,8 @@ import { resolveMediaUrl } from '@/lib/api';
 
 interface DigestItem {
   readonly key: string;
-  readonly badge: string;
-  readonly badgeClass: string;
+  readonly tag: string;
+  readonly tagClass: string;
   readonly label: string;
   readonly detail: string;
   readonly articleSlug?: string;
@@ -23,10 +23,10 @@ const CADENCE_DAYS = 56;
 const FULL_MODE_MIN_HEIGHT = 360;
 
 const LEVEL_CLASSES: readonly string[] = [
-  'border-slate-200 bg-slate-50 dark:border-slate-800 dark:bg-slate-800/50',
-  'border-[#f4b6c8] bg-[#fdecf1] dark:border-[#ea7c9c]/45 dark:bg-[#ea7c9c]/25',
-  'border-[#8bc8ec] bg-[#dcf0fb] dark:border-[#55a9dc]/55 dark:bg-[#55a9dc]/35',
-  'border-[#ea7c9c] bg-[#f6a5be] dark:border-[#ea7c9c]/80 dark:bg-[#ea7c9c]/65',
+  'border-[#7c4dff]/15 bg-[#f5f3ff] dark:border-[#a78bfa]/15 dark:bg-[#171932]',
+  'border-[#c4b5fd] bg-[#ddd6fe] dark:border-[#7c4dff]/55 dark:bg-[#7c4dff]/35',
+  'border-[#22d3ee] bg-[#a5f3fc] dark:border-[#38e8ff]/65 dark:bg-[#06b6d4]/45',
+  'border-[#ec4899] bg-[#f472b6] dark:border-[#f472b6]/85 dark:bg-[#ec4899]/75',
 ];
 
 function formatSyncDate(iso: string): string {
@@ -75,10 +75,9 @@ function buildDigestItems(feed: HomeFeed): readonly DigestItem[] {
   if (latestArticle !== undefined) {
     items.push({
       key: `article-${latestArticle.id}`,
-      badge: 'POST',
-      badgeClass:
-        'border-[#ea7c9c]/60 bg-[#fdecf1] text-[#b54569] dark:border-[#ea7c9c]/45 dark:bg-[#ea7c9c]/15 dark:text-[#f3a0b8]',
-      label: '最新文章',
+      tag: '文章',
+      tagClass: 'text-[#be185d] dark:text-[#f472b6]',
+      label: '最新更新',
       detail: `${latestArticle.title}（${latestArticle.publishedAt}）`,
       articleSlug: latestArticle.slug,
     });
@@ -88,10 +87,9 @@ function buildDigestItems(feed: HomeFeed): readonly DigestItem[] {
   if (latestGallery !== undefined) {
     items.push({
       key: `gallery-${latestGallery.id}`,
-      badge: 'SHOT',
-      badgeClass:
-        'border-[#55a9dc]/60 bg-[#eaf6fd] text-[#236996] dark:border-[#55a9dc]/45 dark:bg-[#55a9dc]/15 dark:text-[#84c8f0]',
-      label: '最新画廊',
+      tag: '画廊',
+      tagClass: 'text-[#0e7490] dark:text-[#38e8ff]',
+      label: '最新影像',
       detail: `${latestGallery.title} · ${latestGallery.location}（${latestGallery.takenAt}）`,
     });
   }
@@ -101,10 +99,9 @@ function buildDigestItems(feed: HomeFeed): readonly DigestItem[] {
   if (activeProject !== undefined) {
     items.push({
       key: `project-${activeProject.id}`,
-      badge: 'PROJ',
-      badgeClass:
-        'border-[#59b285]/60 bg-[#eaf7f0] text-[#28754f] dark:border-[#59b285]/45 dark:bg-[#59b285]/15 dark:text-[#7ed3a6]',
-      label: activeProject.status === 'active' ? '进行中项目' : '近期项目',
+      tag: '项目',
+      tagClass: 'text-[#047857] dark:text-[#34d399]',
+      label: activeProject.status === 'active' ? '进行中' : '近期作品',
       detail: `${activeProject.name} — ${activeProject.tagline}`,
     });
   }
@@ -115,20 +112,18 @@ function buildDigestItems(feed: HomeFeed): readonly DigestItem[] {
     const featuredCount = feed.articles.filter((article) => article.featured).length;
     items.push({
       key: 'archive-stats',
-      badge: 'STAT',
-      badgeClass:
-        'border-[#df9f3d]/60 bg-[#fdf5e6] text-[#946218] dark:border-[#df9f3d]/45 dark:bg-[#df9f3d]/15 dark:text-[#efc173]',
-      label: '写作归档',
+      tag: '归档',
+      tagClass: 'text-[#5b21b6] dark:text-[#c4b5fd]',
+      label: '写作统计',
       detail: `${String(categories.size)} 个分类 · 累计 ${String(totalMinutes)} 分钟阅读 · ${String(featuredCount)} 篇精选`,
     });
   } else if (feed.gallery.length > 0) {
     const locations = new Set(feed.gallery.map((item) => item.location));
     items.push({
       key: 'gallery-stats',
-      badge: 'STAT',
-      badgeClass:
-        'border-[#df9f3d]/60 bg-[#fdf5e6] text-[#946218] dark:border-[#df9f3d]/45 dark:bg-[#df9f3d]/15 dark:text-[#efc173]',
-      label: '画廊归档',
+      tag: '归档',
+      tagClass: 'text-[#5b21b6] dark:text-[#c4b5fd]',
+      label: '画廊统计',
       detail: `共 ${String(feed.gallery.length)} 件作品 · 覆盖 ${String(locations.size)} 处地点`,
     });
   }
@@ -136,10 +131,9 @@ function buildDigestItems(feed: HomeFeed): readonly DigestItem[] {
   if (items.length < 4 && feed.friends.length > 0) {
     items.push({
       key: 'friends-count',
-      badge: 'LINK',
-      badgeClass:
-        'border-slate-300 bg-slate-100 text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300',
-      label: '友情链接',
+      tag: '友链',
+      tagClass: 'text-slate-600 dark:text-slate-300',
+      label: '邻居站点',
       detail: `已收录 ${String(feed.friends.length)} 个站点`,
     });
   }
@@ -165,21 +159,18 @@ export function NotebookCompensationCard({
   const displayedItems = isFullMode ? digestItems : digestItems.slice(0, 3);
 
   return (
-    <aside className="geek-panel hud-corners group relative flex flex-1 flex-col justify-between p-6">
+    <aside className="geek-panel hud-corners holo-sheen group relative flex flex-1 flex-col justify-between p-6">
       <CornerMarks />
-      <WashiTape tone="mint" className="absolute -top-2.5 right-10 rotate-2" />
-      <PencilSparkle tone="amber" className="absolute bottom-4 right-4 hidden sm:block" />
+      <WashiTape tone="amber" className="absolute -top-2.5 right-10 rotate-2" />
+      <PencilSparkle tone="sky" className="absolute bottom-4 right-4 hidden sm:block" />
 
       <div className="space-y-5">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3 dark:border-slate-800">
-          <div className="flex items-center gap-2 font-mono text-[11px] tracking-[0.16em] text-slate-500 dark:text-slate-400">
-            <span className="h-2 w-2 rounded-full bg-[#59b285]" />
-            <span className="font-semibold text-slate-800 dark:text-slate-200">
-              SITE DIGEST // {feed.profile.siteName}
-            </span>
-          </div>
-          <span className="font-mono text-[10px] tracking-widest text-slate-400 dark:text-slate-500">
-            SYNC · {syncDate}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#7c4dff]/20 pb-3 dark:border-[#a78bfa]/20">
+          <span className="font-mono text-xs font-semibold tracking-wider text-[#5b21b6] dark:text-[#c4b5fd]">
+            站点动态摘要 · {feed.profile.siteName}
+          </span>
+          <span className="font-mono text-[11px] tabular-nums text-slate-500 dark:text-slate-400">
+            更新于 {syncDate}
           </span>
         </div>
 
@@ -197,19 +188,20 @@ export function NotebookCompensationCard({
                   key={item.key}
                   className="flex items-baseline gap-2.5 text-xs leading-relaxed text-slate-600 dark:text-slate-300"
                 >
-                  <span
-                    className={`w-14 shrink-0 border px-1.5 py-0.5 text-center font-mono text-[10px] font-semibold ${item.badgeClass}`}
-                  >
-                    {item.badge}
+                  <span className={`shrink-0 font-mono font-bold ${item.tagClass}`}>
+                    {item.tag}
                   </span>
-                  <span className="shrink-0 font-medium text-slate-800 dark:text-slate-200">
+                  <span aria-hidden="true" className="text-slate-400">
+                    ·
+                  </span>
+                  <span className="shrink-0 font-medium text-[#1a1830] dark:text-[#eef0ff]">
                     {item.label}
                   </span>
                   {item.articleSlug !== undefined ? (
                     <Link
                       to="/articles/$slug"
                       params={{ slug: item.articleSlug }}
-                      className="truncate text-slate-600 underline decoration-slate-300 underline-offset-2 transition-colors hover:text-[#b54569] hover:decoration-[#ea7c9c] dark:text-slate-300 dark:decoration-slate-600 dark:hover:text-[#f29eb6]"
+                      className="truncate text-slate-600 underline decoration-[#7c4dff]/35 underline-offset-2 transition-colors hover:text-[#be185d] hover:decoration-[#ec4899] dark:text-slate-300 dark:hover:text-[#f472b6]"
                     >
                       {item.detail}
                     </Link>
@@ -223,10 +215,10 @@ export function NotebookCompensationCard({
             </ul>
 
             {isFullMode ? (
-              <div className="space-y-2 border-t border-slate-100 pt-3.5 dark:border-slate-800">
-                <div className="flex items-center justify-between font-mono text-[10px] text-slate-400 dark:text-slate-500">
-                  <span>ACTIVITY CADENCE // 近 56 天更新记录</span>
-                  <span>{cadence.totalInWindow} ENTRIES</span>
+              <div className="space-y-2 border-t border-[#7c4dff]/15 pt-3.5 dark:border-[#a78bfa]/15">
+                <div className="flex items-center justify-between font-mono text-[11px] text-slate-500 dark:text-slate-400">
+                  <span>近 56 天更新节律</span>
+                  <span className="tabular-nums">{cadence.totalInWindow} 条记录</span>
                 </div>
                 <div className="inline-grid grid-cols-14 gap-1.5">
                   {cadence.cells.map((cell) => {
@@ -245,12 +237,13 @@ export function NotebookCompensationCard({
           </div>
 
           {isFullMode && feed.profile.display.notebookImageUrl !== '' ? (
-            <div className="flex flex-col items-center gap-2.5">
-              <div className="w-full max-w-[240px] overflow-hidden border border-slate-200 bg-white p-2 shadow-[3px_3px_0_0_#e5e9f0] transition-transform duration-300 group-hover:-rotate-1 dark:border-slate-700/80 dark:bg-[#dce2ec] dark:shadow-[3px_3px_0_0_#070a0f]">
+            <div className="animate-sketch-float flex flex-col items-center gap-2.5">
+              <div className="w-full max-w-[240px] overflow-hidden rounded-xl border border-[#7c4dff]/30 bg-white/60 p-1.5 shadow-[0_14px_30px_-14px_rgba(124,77,255,0.34)] backdrop-blur-md transition-transform duration-300 group-hover:-rotate-1 dark:border-[#38e8ff]/35 dark:bg-[#141730]/75 dark:shadow-[0_14px_30px_-14px_rgba(56,232,255,0.26)]">
                 <img
                   src={resolveMediaUrl(feed.profile.display.notebookImageUrl)}
                   alt={feed.profile.siteName}
-                  className="sketch-blend aspect-[4/3] w-full object-cover dark:brightness-[0.92]"
+                  referrerPolicy="no-referrer"
+                  className="aspect-[4/3] w-full rounded-lg object-cover"
                 />
               </div>
               <p className="line-clamp-2 text-center font-mono text-[11px] text-slate-500 dark:text-slate-400">
@@ -261,19 +254,19 @@ export function NotebookCompensationCard({
         </div>
       </div>
 
-      <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-dashed border-slate-200 pt-3 font-mono text-[10px] tracking-wider text-slate-400 dark:border-slate-800 dark:text-slate-500">
-        <span>
-          SHOWING {String(visibleArticles).padStart(2, '0')} /{' '}
-          {String(feed.articles.length).padStart(2, '0')} ARTICLES
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-dashed border-[#7c4dff]/20 pt-3 font-mono text-[11px] text-slate-500 dark:border-[#a78bfa]/20 dark:text-slate-400">
+        <span className="tabular-nums">
+          当前展示 {String(visibleArticles).padStart(2, '0')} /{' '}
+          {String(feed.articles.length).padStart(2, '0')} 篇文章
         </span>
         {feed.articles.length > 0 ? (
-          <span>CLICK ANY LOG TO OPEN READER →</span>
+          <span>点击任意文章标题进入阅读 →</span>
         ) : (
           <Link
             to="/admin"
-            className="text-slate-600 transition-colors hover:text-slate-900 dark:text-slate-300 dark:hover:text-slate-100"
+            className="font-semibold text-[#5b21b6] transition-colors hover:text-[#ec4899] dark:text-[#38e8ff] dark:hover:text-[#f472b6]"
           >
-            OPEN ADMIN PANEL →
+            前往后台管理 →
           </Link>
         )}
       </div>

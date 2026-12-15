@@ -27,7 +27,7 @@ const CATEGORY_ORDER: readonly FilterCategory[] = [
   'minimal',
   'studio',
 ];
-const TAPE_TONES: readonly PencilTone[] = ['sky', 'pink', 'mint', 'amber'];
+const TAPE_TONES: readonly PencilTone[] = ['sky', 'pink', 'amber', 'mint'];
 
 export function GallerySection({ subtitle, items, sectionRef }: GallerySectionProps): ReactElement {
   const [category, setCategory] = useState<FilterCategory>('all');
@@ -71,7 +71,7 @@ export function GallerySection({ subtitle, items, sectionRef }: GallerySectionPr
     <section ref={sectionRef} id="gallery" className="scroll-mt-24 space-y-8">
       <SectionHeader
         index="02"
-        jpTag="画廊 // GALLERY"
+        jpTag="画廊 · GALLERY"
         title="画廊"
         subtitle={subtitle}
         count={visibleItems.length}
@@ -89,8 +89,8 @@ export function GallerySection({ subtitle, items, sectionRef }: GallerySectionPr
                 }}
                 className={
                   category === key
-                    ? 'geek-btn border border-slate-900 bg-slate-900 px-3 py-1 font-mono text-xs font-medium text-white shadow-[2px_2px_0_0_#cbd5e1] dark:border-slate-200 dark:bg-slate-100 dark:text-slate-950 dark:shadow-[2px_2px_0_0_#070a0f]'
-                    : 'geek-btn border border-slate-300 bg-white px-3 py-1 font-mono text-xs text-slate-600 shadow-[2px_2px_0_0_#e5e9f0] hover:border-slate-800 hover:text-slate-950 dark:border-slate-700 dark:bg-slate-900/90 dark:text-slate-300 dark:shadow-[2px_2px_0_0_#070a0f] dark:hover:border-slate-400 dark:hover:text-slate-100'
+                    ? 'geek-btn whitespace-nowrap border border-[#06b6d4] bg-[#06b6d4] px-3 py-1 font-mono text-xs font-semibold text-white shadow-[2px_2px_0_0_rgba(124,77,255,0.4)] dark:border-[#38e8ff] dark:bg-[#0891b2] dark:text-white'
+                    : 'geek-btn whitespace-nowrap border border-[#7c4dff]/25 bg-white/90 px-3 py-1 font-mono text-xs text-slate-600 shadow-[2px_2px_0_0_rgba(124,77,255,0.12)] hover:border-[#06b6d4] hover:text-[#0e7490] dark:border-[#a78bfa]/25 dark:bg-[#14162c]/90 dark:text-slate-300 dark:hover:border-[#38e8ff] dark:hover:text-[#38e8ff]'
                 }
               >
                 {CATEGORY_LABELS[key]}
@@ -102,7 +102,7 @@ export function GallerySection({ subtitle, items, sectionRef }: GallerySectionPr
 
       {visibleItems.length === 0 ? (
         <div className="geek-panel p-6">
-          <p className="font-mono text-xs text-slate-400 dark:text-slate-500">EMPTY // GALLERY</p>
+          <p className="font-mono text-xs text-[#0e7490] dark:text-[#38e8ff]">暂无作品</p>
           <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
             画廊暂无作品，前往后台管理面板即可添加图片与拍摄手记。
           </p>
@@ -116,7 +116,7 @@ export function GallerySection({ subtitle, items, sectionRef }: GallerySectionPr
               <figure
                 key={item.id}
                 style={{ animationDelay: `${String(idx * 65)}ms` }}
-                className="geek-card animate-item-pop group relative pt-2"
+                className="geek-card holo-sheen animate-item-pop group relative pt-2"
               >
                 <WashiTape
                   tone={tapeTone}
@@ -129,28 +129,33 @@ export function GallerySection({ subtitle, items, sectionRef }: GallerySectionPr
                   }}
                   className="block w-full text-left"
                 >
-                  <div className="mx-3 mt-2 overflow-hidden border border-slate-200 bg-slate-50 dark:border-slate-700/80 dark:bg-slate-900">
+                  <div className="mx-3 mt-2 overflow-hidden border border-[#7c4dff]/20 bg-[#f5f3ff] dark:border-[#a78bfa]/25 dark:bg-[#0f1124]">
                     <div className="relative aspect-[4/3] overflow-hidden">
                       <img
                         src={resolveMediaUrl(item.imageUrl)}
                         alt={item.title}
                         loading="lazy"
-                        className="h-full w-full object-cover transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.06]"
+                        referrerPolicy="no-referrer"
+                        className="h-full w-full object-cover transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.07]"
                       />
-                      <span className="absolute bottom-2 left-2 border border-slate-300/90 bg-white/92 px-2 py-0.5 font-mono text-[10px] font-medium text-slate-700 shadow-[2px_2px_0_0_rgba(148,163,184,0.35)] transition-transform duration-200 group-hover:-translate-y-0.5 dark:border-slate-600/90 dark:bg-[#111620]/90 dark:text-slate-200 dark:shadow-[2px_2px_0_0_rgba(0,0,0,0.6)]">
-                        FIG.{String(idx + 1).padStart(2, '0')} · {CATEGORY_LABELS[item.category]}
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-[#090a16]/75 via-[#090a16]/25 to-transparent"
+                      />
+                      <span className="absolute bottom-2 left-2.5 font-mono text-[11px] font-medium text-white/95">
+                        {String(idx + 1).padStart(2, '0')} · {CATEGORY_LABELS[item.category]}
                       </span>
                     </div>
                   </div>
 
                   <figcaption className="space-y-1.5 p-4">
                     <div className="flex items-baseline justify-between gap-2">
-                      <h3 className="text-base font-semibold text-slate-900 transition-colors group-hover:text-[#2a7bb3] dark:text-slate-100 dark:group-hover:text-[#7cc4f0]">
+                      <h3 className="font-display text-base font-bold text-[#1a1830] transition-colors group-hover:text-[#0e7490] dark:text-[#f8f9ff] dark:group-hover:text-[#38e8ff]">
                         {item.title}
                       </h3>
                       <time
                         dateTime={item.takenAt}
-                        className="font-mono text-[11px] tabular-nums text-slate-400 dark:text-slate-500"
+                        className="font-mono text-[11px] tabular-nums text-slate-500 dark:text-slate-400"
                       >
                         {item.takenAt}
                       </time>
@@ -158,10 +163,10 @@ export function GallerySection({ subtitle, items, sectionRef }: GallerySectionPr
                     <p className="line-clamp-2 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
                       {item.caption}
                     </p>
-                    <div className="flex items-center justify-between pt-1.5 font-mono text-[10px] text-slate-400 dark:text-slate-500">
+                    <div className="flex items-center justify-between pt-1.5 font-mono text-[11px] text-slate-500 dark:text-slate-400">
                       <span>{item.location}</span>
-                      <span className="transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-slate-900 dark:group-hover:text-slate-100">
-                        VIEW ↗
+                      <span className="font-semibold text-[#7c4dff] transition-transform duration-200 group-hover:translate-x-1 dark:text-[#38e8ff]">
+                        放大 ↗
                       </span>
                     </div>
                   </figcaption>
@@ -177,25 +182,25 @@ export function GallerySection({ subtitle, items, sectionRef }: GallerySectionPr
           role="dialog"
           aria-modal="true"
           aria-label={activeItem.title}
-          className="animate-modal-backdrop fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 p-4 backdrop-blur-xs sm:p-8 dark:bg-black/75"
+          className="animate-modal-backdrop fixed inset-0 z-50 flex items-center justify-center bg-[#090a16]/60 p-4 backdrop-blur-sm sm:p-8 dark:bg-[#050610]/85"
           onClick={() => {
             setActiveIndex(null);
           }}
         >
           <div
-            className="animate-modal-sheet w-full max-w-4xl overflow-hidden border border-slate-400 bg-white shadow-[8px_8px_0_0_rgba(148,163,184,0.65)] dark:border-slate-700 dark:bg-[#131822] dark:shadow-[8px_8px_0_0_rgba(5,7,11,0.85)]"
+            className="animate-modal-sheet w-full max-w-4xl overflow-hidden border border-[#7c4dff]/50 bg-white shadow-[10px_10px_0_0_rgba(124,77,255,0.38)] dark:border-[#38e8ff]/50 dark:bg-[#12142a] dark:shadow-[10px_10px_0_0_rgba(56,232,255,0.28)]"
             onClick={(event) => {
               event.stopPropagation();
             }}
           >
-            <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-5 py-3 dark:border-slate-800 dark:bg-[#0f141d]">
-              <div className="flex items-center gap-3 font-mono text-xs text-slate-500 dark:text-slate-400">
-                <span className="font-semibold text-slate-800 dark:text-slate-200">
+            <div className="flex items-center justify-between border-b border-[#7c4dff]/20 bg-[#f7f5ff] px-5 py-3 dark:border-[#a78bfa]/20 dark:bg-[#0e1022]">
+              <div className="flex items-center gap-2.5 font-mono text-xs text-slate-600 dark:text-slate-300">
+                <span className="font-semibold text-[#5b21b6] dark:text-[#38e8ff]">
                   {CATEGORY_LABELS[activeItem.category]}
                 </span>
-                <span>//</span>
+                <span aria-hidden="true">·</span>
                 <span>{activeItem.location}</span>
-                <span>·</span>
+                <span aria-hidden="true">·</span>
                 <time dateTime={activeItem.takenAt} className="tabular-nums">
                   {activeItem.takenAt}
                 </time>
@@ -205,7 +210,7 @@ export function GallerySection({ subtitle, items, sectionRef }: GallerySectionPr
                 onClick={() => {
                   setActiveIndex(null);
                 }}
-                className="geek-btn border border-slate-300 bg-white px-2.5 py-1 font-mono text-xs text-slate-600 shadow-[2px_2px_0_0_#e2e8f0] hover:border-slate-900 hover:text-slate-950 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:shadow-[2px_2px_0_0_#070a0f] dark:hover:border-slate-400 dark:hover:text-slate-100"
+                className="geek-btn border border-[#7c4dff]/35 bg-white px-2.5 py-1 font-mono text-xs text-[#5b21b6] shadow-[2px_2px_0_0_rgba(124,77,255,0.2)] hover:border-[#ec4899] hover:text-[#be185d] dark:border-[#38e8ff]/40 dark:bg-[#191c38] dark:text-[#38e8ff]"
               >
                 ESC 关闭
               </button>
@@ -216,17 +221,18 @@ export function GallerySection({ subtitle, items, sectionRef }: GallerySectionPr
                 key={activeItem.id}
                 src={resolveMediaUrl(activeItem.imageUrl)}
                 alt={activeItem.title}
-                className="animate-lightbox-swap max-h-[56vh] w-auto border border-slate-300 bg-white p-1.5 shadow-[5px_5px_0_0_#dce2ec] dark:border-slate-700 dark:bg-[#1a2230] dark:shadow-[5px_5px_0_0_#05070b]"
+                referrerPolicy="no-referrer"
+                className="animate-lightbox-swap max-h-[56vh] w-auto border border-[#7c4dff]/35 bg-white p-1.5 shadow-[6px_6px_0_0_rgba(124,77,255,0.25)] dark:border-[#38e8ff]/40 dark:bg-[#191c38] dark:shadow-[6px_6px_0_0_rgba(56,232,255,0.2)]"
               />
             </div>
 
-            <div className="flex flex-col gap-4 border-t border-slate-200 bg-white p-5 sm:flex-row sm:items-center sm:justify-between dark:border-slate-800 dark:bg-[#131822]">
+            <div className="flex flex-col gap-4 border-t border-[#7c4dff]/20 bg-white p-5 sm:flex-row sm:items-center sm:justify-between dark:border-[#a78bfa]/20 dark:bg-[#12142a]">
               <div key={`${activeItem.id}-meta`} className="animate-lightbox-swap space-y-1">
-                <h3 className="text-lg font-semibold text-slate-900 dark:text-slate-100">
+                <h3 className="font-display text-lg font-bold text-[#1a1830] dark:text-[#f8f9ff]">
                   {activeItem.title}
                 </h3>
                 <p className="text-sm text-slate-600 dark:text-slate-300">{activeItem.caption}</p>
-                <p className="font-mono text-xs text-slate-400 dark:text-slate-500">
+                <p className="font-mono text-xs text-slate-500 dark:text-slate-400">
                   {activeItem.cameraNote}
                 </p>
               </div>
@@ -241,7 +247,7 @@ export function GallerySection({ subtitle, items, sectionRef }: GallerySectionPr
                         : (prev - 1 + visibleItems.length) % visibleItems.length,
                     );
                   }}
-                  className="geek-btn border border-slate-300 bg-white px-3 py-1.5 font-mono text-xs text-slate-700 shadow-[2px_2px_0_0_#e2e8f0] hover:border-slate-900 hover:text-slate-950 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:shadow-[2px_2px_0_0_#070a0f] dark:hover:border-slate-400 dark:hover:text-slate-100"
+                  className="geek-btn border border-[#7c4dff]/35 bg-white px-3 py-1.5 font-mono text-xs text-[#5b21b6] shadow-[2px_2px_0_0_rgba(124,77,255,0.2)] hover:border-[#7c4dff] dark:border-[#38e8ff]/40 dark:bg-[#191c38] dark:text-[#38e8ff]"
                 >
                   ← 上一张
                 </button>
@@ -254,7 +260,7 @@ export function GallerySection({ subtitle, items, sectionRef }: GallerySectionPr
                         : (prev + 1) % visibleItems.length,
                     );
                   }}
-                  className="geek-btn border border-slate-300 bg-white px-3 py-1.5 font-mono text-xs text-slate-700 shadow-[2px_2px_0_0_#e2e8f0] hover:border-slate-900 hover:text-slate-950 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:shadow-[2px_2px_0_0_#070a0f] dark:hover:border-slate-400 dark:hover:text-slate-100"
+                  className="geek-btn border border-[#7c4dff]/35 bg-white px-3 py-1.5 font-mono text-xs text-[#5b21b6] shadow-[2px_2px_0_0_rgba(124,77,255,0.2)] hover:border-[#7c4dff] dark:border-[#38e8ff]/40 dark:bg-[#191c38] dark:text-[#38e8ff]"
                 >
                   下一张 →
                 </button>

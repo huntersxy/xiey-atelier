@@ -14,6 +14,7 @@ import { createGalleryRoute } from './routes/gallery.ts';
 import { healthRoute } from './routes/health.ts';
 import { createHomeRoute } from './routes/home.ts';
 import { createProjectsRoute } from './routes/projects.ts';
+import { createRssRoute } from './routes/rss.ts';
 import { createUploadsRoute } from './routes/uploads.ts';
 
 export interface AppConfig {
@@ -83,6 +84,8 @@ export function createApp(config: AppConfig) {
 
   const uploadStorage = config.uploadStorage ?? createMemoryUploadStorage();
 
+  baseApp.route('/rss.xml', createRssRoute(config.repository, config.corsOrigin, '/rss.xml'));
+
   return baseApp
     .basePath('/api/v1')
     .route('/health', healthRoute)
@@ -91,6 +94,7 @@ export function createApp(config: AppConfig) {
     .route('/gallery', createGalleryRoute(config.repository))
     .route('/projects', createProjectsRoute(config.repository))
     .route('/friends', createFriendsRoute(config.repository))
+    .route('/rss.xml', createRssRoute(config.repository, config.corsOrigin, '/api/v1/rss.xml'))
     .route('/uploads', createUploadsRoute(uploadStorage))
     .route(
       '/admin',

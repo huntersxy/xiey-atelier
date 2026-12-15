@@ -294,6 +294,40 @@ export function ProfileTab({ token, profile, onUpdated, onNotify }: ProfileTabPr
               </label>
             );
           })}
+          {group.title === '站点与浏览器' ? (
+            <div className="space-y-1 text-sm text-slate-700 dark:text-slate-300">
+              <div className="flex items-center justify-between gap-2">
+                <label htmlFor="profile-site-url">站点访问地址（RSS 链接域名）</label>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setForm((prev) => ({
+                      ...prev,
+                      display: { ...prev.display, siteUrl: window.location.origin },
+                    }));
+                  }}
+                  className="border border-slate-300 bg-white px-1.5 py-0.5 font-mono text-[10px] text-slate-600 hover:border-slate-900 hover:text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:border-slate-400 dark:hover:text-white"
+                >
+                  填入当前域名
+                </button>
+              </div>
+              <input
+                id="profile-site-url"
+                type="url"
+                maxLength={240}
+                placeholder="https://example.com（留空则自动回退默认地址）"
+                value={form.display.siteUrl}
+                onChange={(e) => {
+                  const value = e.target.value;
+                  setForm((prev) => ({
+                    ...prev,
+                    display: { ...prev.display, siteUrl: value },
+                  }));
+                }}
+                className="block w-full border border-slate-300 bg-white px-3 py-2 font-mono text-xs text-slate-900 outline-none focus:border-slate-900 dark:border-slate-700 dark:bg-[#0f141d] dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-slate-400"
+              />
+            </div>
+          ) : null}
         </fieldset>
       ))}
       <div className="flex justify-end">
