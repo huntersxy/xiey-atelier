@@ -70,8 +70,8 @@ export function Reveal({
     <div
       ref={ref}
       style={{ transitionDelay: `${String(delayMs)}ms` }}
-      className={`transition-[transform,opacity] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-        visible ? 'translate-y-0 opacity-100' : 'translate-y-5 opacity-0'
+      className={`transition-[transform,opacity] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+        visible ? 'translate-y-0 scale-100 opacity-100' : 'translate-y-4 scale-[0.992] opacity-0'
       } ${className}`}
     >
       {children}
@@ -85,63 +85,104 @@ interface HoloTiltFrameProps {
 }
 
 export function HoloTiltFrame({ children, className = '' }: HoloTiltFrameProps): ReactElement {
-  const [tilt, setTilt] = useState<{
-    readonly rotateX: number;
-    readonly rotateY: number;
-    readonly glareX: number;
-    readonly glareY: number;
-    readonly active: boolean;
-  }>({
-    rotateX: 0,
-    rotateY: 0,
-    glareX: 50,
-    glareY: 50,
-    active: false,
-  });
+  const frameRef = useRef<HTMLDivElement | null>(null);
+  const glareRef = useRef<HTMLDivElement | null>(null);
+  const rafRef = useRef<number | null>(null);
+  const targetRef = useRef({ rx: 0, ry: 0, gx: 50, gy: 50, active: false });
+  const currentRef = useRef({ rx: 0, ry: 0, gx: 50, gy: 50 });
+  const reducedMotionRef = useRef(false);
+
+  useEffect(() => {
+    reducedMotionRef.current =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    return () => {
+      if (rafRef.current !== null) {
+        window.cancelAnimationFrame(rafRef.current);
+      }
+    };
+  }, []);
+
+  const scheduleTick = (): void => {
+    if (rafRef.current !== null) {
+      return;
+    }
+    const tick = (): void => {
+      const target = targetRef.current;
+      const cur = currentRef.current;
+      const ease = target.active ? 0.08 : 0.06;
+
+      cur.rx += (target.rx - cur.rx) * ease;
+      cur.ry += (target.ry - cur.ry) * ease;
+      cur.gx += (target.gx - cur.gx) * ease;
+      cur.gy += (target.gy - cur.gy) * ease;
+
+      const frame = frameRef.current;
+      if (frame !== null) {
+        frame.style.transform = `perspective(1050px) rotateX(${cur.rx.toFixed(2)}deg) rotateY(${cur.ry.toFixed(2)}deg)`;
+      }
+      const glare = glareRef.current;
+      if (glare !== null) {
+        glare.style.opacity = target.active ? '0.22' : '0';
+        glare.style.background = `radial-gradient(circle at ${cur.gx.toFixed(1)}% ${cur.gy.toFixed(1)}%, rgba(255,255,255,0.22), rgba(148,163,184,0.06) 44%, transparent 72%)`;
+      }
+
+      const settled =
+        Math.abs(target.rx - cur.rx) < 0.02 &&
+        Math.abs(target.ry - cur.ry) < 0.02 &&
+        Math.abs(target.gx - cur.gx) < 0.2 &&
+        Math.abs(target.gy - cur.gy) < 0.2;
+
+      if (settled && !target.active) {
+        if (frame !== null) {
+          frame.style.transform = 'perspective(1050px) rotateX(0deg) rotateY(0deg)';
+        }
+        rafRef.current = null;
+        return;
+      }
+      rafRef.current = window.requestAnimationFrame(tick);
+    };
+    rafRef.current = window.requestAnimationFrame(tick);
+  };
 
   const handleMouseMove = (event: MouseEvent<HTMLDivElement>): void => {
+    if (reducedMotionRef.current) {
+      return;
+    }
     const rect = event.currentTarget.getBoundingClientRect();
     if (rect.width === 0 || rect.height === 0) {
       return;
     }
     const px = (event.clientX - rect.left) / rect.width;
     const py = (event.clientY - rect.top) / rect.height;
-    setTilt({
-      rotateX: (0.5 - py) * 9,
-      rotateY: (px - 0.5) * 11,
-      glareX: Math.round(px * 100),
-      glareY: Math.round(py * 100),
+    targetRef.current = {
+      rx: (0.5 - py) * 5,
+      ry: (px - 0.5) * 6,
+      gx: px * 100,
+      gy: py * 100,
       active: true,
-    });
+    };
+    scheduleTick();
   };
 
   const handleMouseLeave = (): void => {
-    setTilt({
-      rotateX: 0,
-      rotateY: 0,
-      glareX: 50,
-      glareY: 50,
-      active: false,
-    });
+    targetRef.current = { rx: 0, ry: 0, gx: 50, gy: 50, active: false };
+    scheduleTick();
   };
 
   return (
     <div
+      ref={frameRef}
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
-      style={{
-        transform: `perspective(900px) rotateX(${tilt.rotateX.toFixed(2)}deg) rotateY(${tilt.rotateY.toFixed(2)}deg)`,
-      }}
-      className={`relative transition-transform duration-200 ease-out will-change-transform ${className}`}
+      className={`relative will-change-transform ${className}`}
     >
       {children}
       <div
+        ref={glareRef}
         aria-hidden="true"
-        style={{
-          opacity: tilt.active ? 0.32 : 0,
-          background: `radial-gradient(circle at ${String(tilt.glareX)}% ${String(tilt.glareY)}%, rgba(56,232,255,0.16), rgba(124,77,255,0.07) 42%, transparent 72%)`,
-        }}
-        className="pointer-events-none absolute inset-0 rounded-2xl transition-opacity duration-300"
+        style={{ opacity: 0 }}
+        className="pointer-events-none absolute inset-0 rounded-2xl transition-opacity duration-500"
       />
     </div>
   );

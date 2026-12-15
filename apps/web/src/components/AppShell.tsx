@@ -12,34 +12,13 @@ interface SectionAnchor {
   readonly label: string;
   readonly hash: SectionId;
   readonly index: string;
-  readonly accentClass: string;
 }
 
 const SECTION_ANCHORS: readonly SectionAnchor[] = [
-  {
-    index: '01',
-    label: '文章',
-    hash: 'articles',
-    accentClass: 'text-[#ec4899] dark:text-[#f472b6]',
-  },
-  {
-    index: '02',
-    label: '画廊',
-    hash: 'gallery',
-    accentClass: 'text-[#06b6d4] dark:text-[#38e8ff]',
-  },
-  {
-    index: '03',
-    label: '项目集',
-    hash: 'projects',
-    accentClass: 'text-[#10b981] dark:text-[#34d399]',
-  },
-  {
-    index: '04',
-    label: '友链',
-    hash: 'friends',
-    accentClass: 'text-[#7c4dff] dark:text-[#a78bfa]',
-  },
+  { index: '01', label: '文章', hash: 'articles' },
+  { index: '02', label: '画廊', hash: 'gallery' },
+  { index: '03', label: '项目集', hash: 'projects' },
+  { index: '04', label: '友链', hash: 'friends' },
 ];
 
 interface AppShellProps {
@@ -131,31 +110,32 @@ export function AppShell({ children }: AppShellProps): ReactElement {
       <AetherBackdrop />
 
       <div className="relative flex min-h-screen flex-col wrap-anywhere">
-        <header className="vt-header sticky top-0 z-30 border-b border-[#7c4dff]/20 bg-white/86 shadow-[0_4px_20px_-10px_rgba(124,77,255,0.22)] backdrop-blur-md dark:border-[#a78bfa]/20 dark:bg-[#0e1022]/88 dark:shadow-[0_6px_26px_-10px_rgba(0,0,0,0.85)]">
-          {/* Continuous subtle quantum shimmer hairline along the top edge */}
-          <div aria-hidden="true" className="pointer-events-none h-[2px] w-full overflow-hidden">
-            <div className="animate-quantum-bar h-full w-[200%] bg-gradient-to-r from-[#7c4dff] via-[#22d3ee] via-[#ec4899] to-[#7c4dff]" />
-          </div>
-
+        <header className="vt-header sticky top-0 z-30 border-b border-slate-900/[0.08] bg-white/80 backdrop-blur-xl dark:border-slate-400/[0.12] dark:bg-[#0c0e16]/82">
           <div
             aria-hidden="true"
-            className={`pointer-events-none absolute inset-x-0 bottom-0 h-[2px] overflow-hidden transition-opacity duration-200 ${
+            className="pointer-events-none absolute inset-x-0 -bottom-px h-px overflow-hidden"
+          >
+            <div className="animate-rim-glint-slow h-full w-1/4 bg-gradient-to-r from-transparent via-[#5b5bd6]/55 to-transparent dark:via-[#818cf8]/60" />
+          </div>
+          <div
+            aria-hidden="true"
+            className={`pointer-events-none absolute inset-x-0 bottom-0 h-[1.5px] overflow-hidden transition-opacity duration-200 ${
               isRouteLoading ? 'opacity-100 delay-100' : 'opacity-0 delay-0'
             }`}
           >
             <div
-              className={`h-full w-1/2 bg-gradient-to-r from-transparent via-[#22d3ee] to-[#ec4899] ${
+              className={`h-full w-1/2 bg-gradient-to-r from-transparent via-[#5b5bd6] to-transparent dark:via-[#818cf8] ${
                 isRouteLoading ? 'animate-route-progress' : ''
               }`}
             />
           </div>
 
-          <div className="mx-auto flex w-full max-w-[1720px] items-center justify-between gap-4 px-5 py-3 sm:px-8 lg:px-10 2xl:px-14">
+          <div className="mx-auto flex w-full max-w-[1720px] items-center justify-between gap-4 px-5 py-3.5 sm:px-8 lg:px-10 2xl:px-14">
             <Link
               to="/"
-              className="group flex min-w-0 shrink-0 items-center gap-2.5 text-[#1a1830] transition-colors dark:text-[#eef0ff]"
+              className="group flex min-w-0 shrink-0 items-center gap-2.5 text-[#11131a] transition-colors dark:text-[#eceef4]"
             >
-              <span className="relative flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden border border-[#7c4dff] bg-gradient-to-br from-[#ede9fe] via-white to-[#cffafe] font-mono text-xs font-bold text-[#5b21b6] shadow-[2px_2px_0_0_rgba(124,77,255,0.35)] transition-transform duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:-translate-y-0.5 group-hover:-rotate-6 group-hover:scale-105 dark:border-[#38e8ff] dark:from-[#1f1c42] dark:via-[#14162d] dark:to-[#132b3a] dark:text-[#38e8ff] dark:shadow-[2px_2px_0_0_rgba(124,77,255,0.5)]">
+              <span className="relative flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-slate-900/12 bg-white font-mono text-xs font-semibold text-[#11131a] shadow-xs transition-colors group-hover:border-[#5b5bd6]/50 group-hover:text-[#5b5bd6] dark:border-slate-400/20 dark:bg-[#141724] dark:text-[#eceef4] dark:group-hover:border-[#818cf8]/50 dark:group-hover:text-[#a5b4fc]">
                 {display?.logoUrl !== undefined && display.logoUrl.length > 0 ? (
                   <img
                     src={resolveMediaUrl(display.logoUrl)}
@@ -167,7 +147,7 @@ export function AppShell({ children }: AppShellProps): ReactElement {
                   Array.from(siteName)[0]?.toUpperCase()
                 )}
               </span>
-              <span className="font-display truncate whitespace-nowrap text-base font-bold tracking-tight text-[#1a1830] transition-colors group-hover:text-[#7c4dff] dark:text-[#eef0ff] dark:group-hover:text-[#38e8ff]">
+              <span className="font-display truncate whitespace-nowrap text-[15px] font-semibold tracking-tight text-[#11131a] transition-colors group-hover:text-[#5b5bd6] dark:text-[#eceef4] dark:group-hover:text-[#a5b4fc]">
                 {siteName}
               </span>
             </Link>
@@ -180,21 +160,25 @@ export function AppShell({ children }: AppShellProps): ReactElement {
                     key={item.hash}
                     to="/"
                     hash={item.hash}
-                    className={`group/nav relative flex shrink-0 items-center gap-1.5 whitespace-nowrap px-2 py-1.5 text-xs font-semibold transition-colors sm:px-2.5 sm:text-sm ${
+                    className={`group/nav relative flex shrink-0 items-center gap-1.5 whitespace-nowrap px-2.5 py-1.5 text-xs font-medium transition-colors sm:text-sm ${
                       isActive
-                        ? 'text-[#5b21b6] dark:text-[#38e8ff]'
-                        : 'text-slate-600 hover:text-[#1a1830] dark:text-slate-300 dark:hover:text-white'
+                        ? 'text-[#11131a] dark:text-white'
+                        : 'text-slate-600 hover:text-[#11131a] dark:text-slate-400 dark:hover:text-[#eceef4]'
                     }`}
                   >
                     <span
-                      className={`hidden font-mono text-[10px] font-bold md:inline ${item.accentClass}`}
+                      className={`hidden font-mono text-[10px] md:inline ${
+                        isActive
+                          ? 'text-[#5b5bd6] dark:text-[#818cf8]'
+                          : 'text-slate-400 transition-colors group-hover/nav:text-[#5b5bd6] dark:text-slate-500 dark:group-hover/nav:text-[#818cf8]'
+                      }`}
                     >
                       {item.index}
                     </span>
                     <span>{item.label}</span>
                     <span
                       aria-hidden="true"
-                      className={`pointer-events-none absolute inset-x-1.5 bottom-0 h-[2px] origin-left bg-gradient-to-r from-[#7c4dff] via-[#22d3ee] to-[#ec4899] transition-transform duration-200 ${
+                      className={`pointer-events-none absolute inset-x-2.5 bottom-0 h-[1.5px] origin-left bg-[#5b5bd6] transition-transform duration-200 dark:bg-[#818cf8] ${
                         isActive ? 'scale-x-100' : 'scale-x-0 group-hover/nav:scale-x-100'
                       }`}
                     />
@@ -211,14 +195,14 @@ export function AppShell({ children }: AppShellProps): ReactElement {
                 }}
                 aria-label={theme === 'dark' ? '切换为日间模式' : '切换为夜间模式'}
                 title={theme === 'dark' ? '切换为日间模式' : '切换为夜间模式'}
-                className="geek-btn group/theme flex h-9 w-9 shrink-0 items-center justify-center border border-[#7c4dff]/35 bg-white text-[#5b21b6] shadow-[2px_2px_0_0_rgba(124,77,255,0.22)] hover:border-[#7c4dff] hover:text-[#ec4899] dark:border-[#38e8ff]/40 dark:bg-[#161933] dark:text-[#38e8ff] dark:shadow-[2px_2px_0_0_rgba(124,77,255,0.4)] dark:hover:border-[#f472b6] dark:hover:text-[#f472b6]"
+                className="geek-btn group/theme flex h-9 w-9 shrink-0 items-center justify-center border border-slate-900/10 bg-white/80 text-slate-600 shadow-xs hover:border-[#5b5bd6]/40 hover:text-[#11131a] dark:border-slate-400/16 dark:bg-[#141724]/85 dark:text-slate-300 dark:hover:border-[#818cf8]/45 dark:hover:text-white"
               >
                 {theme === 'dark' ? (
                   <svg
                     viewBox="0 0 24 24"
                     fill="none"
                     stroke="currentColor"
-                    strokeWidth="1.9"
+                    strokeWidth="1.75"
                     strokeLinecap="round"
                     strokeLinejoin="round"
                     aria-hidden="true"
@@ -232,7 +216,7 @@ export function AppShell({ children }: AppShellProps): ReactElement {
                     viewBox="0 0 24 24"
                     fill="none"
                     stroke="currentColor"
-                    strokeWidth="1.9"
+                    strokeWidth="1.75"
                     strokeLinecap="round"
                     strokeLinejoin="round"
                     aria-hidden="true"
@@ -244,7 +228,7 @@ export function AppShell({ children }: AppShellProps): ReactElement {
               </button>
               <Link
                 to="/admin"
-                className="geek-btn holo-sheen flex h-9 shrink-0 items-center whitespace-nowrap border border-[#7c4dff] bg-[#7c4dff] px-3.5 font-mono text-xs font-semibold text-white shadow-[3px_3px_0_0_rgba(6,182,212,0.45)] hover:bg-[#6d28d9] dark:border-[#38e8ff] dark:bg-[#7c4dff] dark:text-white dark:shadow-[3px_3px_0_0_rgba(56,232,255,0.45)] dark:hover:bg-[#8b5cf6]"
+                className="geek-btn flex h-9 shrink-0 items-center whitespace-nowrap border border-[#11131a] bg-[#11131a] px-3.5 font-mono text-xs font-medium text-white shadow-xs hover:border-[#5b5bd6] hover:bg-[#5b5bd6] dark:border-slate-200/15 dark:bg-[#eceef4] dark:text-[#0a0c12] dark:hover:border-[#818cf8] dark:hover:bg-[#818cf8] dark:hover:text-white"
               >
                 <span>后台</span>
               </Link>
@@ -256,14 +240,14 @@ export function AppShell({ children }: AppShellProps): ReactElement {
           {children}
         </main>
 
-        <footer className="vt-footer border-t border-[#7c4dff]/20 bg-white/80 py-7 backdrop-blur-md dark:border-[#a78bfa]/20 dark:bg-[#0e1022]/85">
-          <div className="mx-auto flex w-full max-w-[1720px] flex-col items-start justify-between gap-3 px-5 font-mono text-xs text-slate-600 sm:flex-row sm:items-center sm:px-8 lg:px-10 2xl:px-14 dark:text-slate-300">
+        <footer className="vt-footer border-t border-slate-900/[0.08] bg-white/75 py-7 backdrop-blur-md dark:border-slate-400/[0.12] dark:bg-[#0c0e16]/80">
+          <div className="mx-auto flex w-full max-w-[1720px] flex-col items-start justify-between gap-3 px-5 font-mono text-xs text-slate-500 sm:flex-row sm:items-center sm:px-8 lg:px-10 2xl:px-14 dark:text-slate-400">
             <span className="flex flex-wrap items-center gap-2">
-              <span className="font-semibold text-[#5b21b6] dark:text-[#c4b5fd]">{siteName}</span>
+              <span className="font-semibold text-[#11131a] dark:text-[#eceef4]">{siteName}</span>
               {display?.footerNote ? (
                 <>
-                  <span aria-hidden="true" className="text-[#06b6d4] dark:text-[#38e8ff]">
-                    ✦
+                  <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">
+                    /
                   </span>
                   <span>{display.footerNote}</span>
                 </>
@@ -275,17 +259,17 @@ export function AppShell({ children }: AppShellProps): ReactElement {
                 href={resolveMediaUrl('/api/v1/rss.xml')}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="geek-btn inline-flex items-center gap-1.5 border border-[#7c4dff]/35 bg-white px-2.5 py-1 text-[11px] font-semibold text-[#5b21b6] shadow-[2px_2px_0_0_rgba(124,77,255,0.2)] hover:border-[#ec4899] hover:text-[#be185d] dark:border-[#38e8ff]/40 dark:bg-[#161933] dark:text-[#38e8ff] dark:shadow-[2px_2px_0_0_rgba(124,77,255,0.35)] dark:hover:border-[#f472b6] dark:hover:text-[#f472b6]"
+                className="geek-btn inline-flex items-center gap-1.5 border border-slate-900/10 bg-white/85 px-2.5 py-1 text-[11px] font-medium text-slate-600 shadow-xs hover:border-[#5b5bd6]/45 hover:text-[#5b5bd6] dark:border-slate-400/16 dark:bg-[#141724]/85 dark:text-slate-300 dark:hover:border-[#818cf8]/50 dark:hover:text-[#a5b4fc]"
               >
                 <svg
                   viewBox="0 0 24 24"
                   fill="none"
                   stroke="currentColor"
-                  strokeWidth="2.1"
+                  strokeWidth="2"
                   strokeLinecap="round"
                   strokeLinejoin="round"
                   aria-hidden="true"
-                  className="h-3 w-3 text-[#ec4899] dark:text-[#f472b6]"
+                  className="h-3 w-3 text-[#5b5bd6] dark:text-[#818cf8]"
                 >
                   <path d="M4 11a9 9 0 0 1 9 9" />
                   <path d="M4 4a16 16 0 0 1 16 16" />

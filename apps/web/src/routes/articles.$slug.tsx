@@ -2,25 +2,19 @@ import { ProfileContext } from '@/lib/profile';
 import { DEFAULT_SITE_NAME } from '@xiey/shared';
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { useContext, type ReactElement, useEffect, useState } from 'react';
-import {
-  CornerMarks,
-  PencilDivider,
-  PencilSparkle,
-  PencilUnderline,
-  WashiTape,
-} from '@/components/PencilDecor';
+import { CornerMarks, PencilDivider, PencilUnderline } from '@/components/PencilDecor';
 import { MarkdownBlock } from '@/features/articles/MarkdownContent';
 import { loadArticleData } from '@/lib/routeData';
 
 function ArticlePending(): ReactElement {
   return (
     <div className="mx-auto max-w-5xl space-y-8">
-      <div className="h-9 border-b border-[#7c4dff]/20 pb-4 dark:border-[#a78bfa]/20" />
+      <div className="h-9 border-b border-slate-900/[0.08] pb-4 dark:border-slate-400/[0.12]" />
       <div className="geek-panel space-y-5 p-8">
-        <div className="h-5 w-40 animate-pulse bg-[#ede9fe] dark:bg-[#1e1f3a]" />
-        <div className="h-9 w-3/4 animate-pulse bg-[#ede9fe] dark:bg-[#1e1f3a]" />
-        <div className="h-4 w-full animate-pulse bg-[#ede9fe] dark:bg-[#1e1f3a]" />
-        <div className="h-4 w-5/6 animate-pulse bg-[#ede9fe] dark:bg-[#1e1f3a]" />
+        <div className="h-5 w-40 animate-pulse rounded bg-slate-200/70 dark:bg-slate-800" />
+        <div className="h-9 w-3/4 animate-pulse rounded bg-slate-200/70 dark:bg-slate-800" />
+        <div className="h-4 w-full animate-pulse rounded bg-slate-200/70 dark:bg-slate-800" />
+        <div className="h-4 w-5/6 animate-pulse rounded bg-slate-200/70 dark:bg-slate-800" />
       </div>
     </div>
   );
@@ -76,25 +70,25 @@ function ArticleDetailPage(): ReactElement {
       </title>
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed inset-x-0 top-0 z-40 h-[3px] bg-transparent"
+        className="pointer-events-none fixed inset-x-0 top-0 z-40 h-[2px] bg-transparent"
       >
         <div
           style={{ transform: `scaleX(${String(readProgress)})` }}
-          className="h-full origin-left bg-gradient-to-r from-[#7c4dff] via-[#22d3ee] to-[#ec4899] transition-transform duration-100 ease-out"
+          className="h-full origin-left bg-[#5b5bd6] transition-transform duration-100 ease-out dark:bg-[#818cf8]"
         />
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#7c4dff]/20 pb-4 dark:border-[#a78bfa]/20">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-900/[0.08] pb-4 dark:border-slate-400/[0.12]">
         <Link
           to="/"
           hash="articles"
-          className="geek-btn group inline-flex items-center gap-2 whitespace-nowrap border border-[#7c4dff]/35 bg-white px-3.5 py-1.5 font-mono text-xs font-semibold text-[#5b21b6] shadow-[2px_2px_0_0_rgba(124,77,255,0.2)] hover:border-[#7c4dff] hover:text-[#ec4899] dark:border-[#38e8ff]/40 dark:bg-[#14162c] dark:text-[#38e8ff] dark:hover:border-[#f472b6] dark:hover:text-[#f472b6]"
+          className="geek-btn group inline-flex items-center gap-2 whitespace-nowrap border border-slate-900/10 bg-white/85 px-3.5 py-1.5 font-mono text-xs font-medium text-slate-600 hover:border-[#5b5bd6]/45 hover:text-[#11131a] dark:border-slate-400/16 dark:bg-[#141724] dark:text-slate-300 dark:hover:border-[#818cf8]/45 dark:hover:text-white"
         >
-          <span className="transition-transform duration-200 group-hover:-translate-x-1">←</span>
+          <span className="transition-transform duration-200 group-hover:-translate-x-0.5">←</span>
           <span>返回首页文章区</span>
         </Link>
 
-        <span className="font-mono text-xs text-slate-500 dark:text-slate-400">
+        <span className="font-mono text-xs text-slate-400 dark:text-slate-500">
           /articles/{slug}
         </span>
       </div>
@@ -102,15 +96,15 @@ function ArticleDetailPage(): ReactElement {
       {state.status === 'not_found' ? (
         <section className="geek-panel hud-corners relative max-w-xl space-y-4 p-8">
           <CornerMarks />
-          <p className="font-mono text-xs tracking-widest text-[#be185d] dark:text-[#f472b6]">
+          <p className="font-mono text-xs tracking-widest text-[#5b5bd6] dark:text-[#818cf8]">
             404 · 未找到文章
           </p>
-          <h1 className="font-display text-2xl font-bold text-[#1a1830] dark:text-[#f8f9ff]">
+          <h1 className="font-display text-2xl font-bold text-[#11131a] dark:text-[#f4f6fb]">
             未找到这篇文章
           </h1>
-          <p className="text-sm text-slate-600 dark:text-slate-300">
+          <p className="text-sm text-slate-600 dark:text-slate-400">
             链接{' '}
-            <code className="border border-[#7c4dff]/25 bg-[#f5f3ff] px-1.5 py-0.5 text-[#5b21b6] dark:border-[#a78bfa]/30 dark:bg-[#191c38] dark:text-[#c4b5fd]">
+            <code className="rounded border border-slate-900/10 bg-slate-100 px-1.5 py-0.5 text-[#11131a] dark:border-slate-400/20 dark:bg-[#191d2d] dark:text-[#c7d2fe]">
               {slug}
             </code>{' '}
             对应的文章不存在或已迁移。
@@ -118,7 +112,7 @@ function ArticleDetailPage(): ReactElement {
           <Link
             to="/"
             hash="articles"
-            className="geek-btn inline-flex border border-[#7c4dff] bg-[#7c4dff] px-4 py-2 font-mono text-xs font-semibold text-white shadow-[3px_3px_0_0_rgba(6,182,212,0.4)] hover:bg-[#6d28d9]"
+            className="geek-btn inline-flex border border-[#11131a] bg-[#11131a] px-4 py-2 font-mono text-xs font-medium text-white hover:border-[#5b5bd6] hover:bg-[#5b5bd6] dark:border-slate-200/15 dark:bg-[#eceef4] dark:text-[#0a0c12]"
           >
             回到文章列表
           </Link>
@@ -128,13 +122,13 @@ function ArticleDetailPage(): ReactElement {
       {state.status === 'error' ? (
         <section className="geek-panel hud-corners relative max-w-xl space-y-3 p-8">
           <CornerMarks />
-          <p className="font-mono text-xs tracking-widest text-[#be185d] dark:text-[#f472b6]">
+          <p className="font-mono text-xs tracking-widest text-[#5b5bd6] dark:text-[#818cf8]">
             加载失败
           </p>
-          <h1 className="font-display text-2xl font-bold text-[#1a1830] dark:text-[#f8f9ff]">
+          <h1 className="font-display text-2xl font-bold text-[#11131a] dark:text-[#f4f6fb]">
             文章加载失败
           </h1>
-          <p className="text-sm text-slate-600 dark:text-slate-300">{state.message}</p>
+          <p className="text-sm text-slate-600 dark:text-slate-400">{state.message}</p>
         </section>
       ) : null}
 
@@ -142,38 +136,36 @@ function ArticleDetailPage(): ReactElement {
         <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_236px]">
           <article className="geek-panel hud-corners group relative p-6 sm:p-10">
             <CornerMarks />
-            <WashiTape tone="pink" className="absolute -top-2.5 left-8 -rotate-2" />
-            <PencilSparkle tone="sky" className="absolute right-5 top-5 hidden sm:block" />
 
-            <header className="space-y-4 border-b border-[#7c4dff]/20 pb-7 dark:border-[#a78bfa]/20">
-              <div className="flex flex-wrap items-center gap-2 font-mono text-xs text-slate-500 dark:text-slate-400">
-                <span className="font-semibold text-[#5b21b6] dark:text-[#38e8ff]">
+            <header className="space-y-4 border-b border-slate-900/[0.08] pb-7 dark:border-slate-400/[0.12]">
+              <div className="flex flex-wrap items-center gap-2 font-mono text-xs text-slate-400 dark:text-slate-500">
+                <span className="font-semibold text-[#5b5bd6] dark:text-[#a5b4fc]">
                   {state.article.category}
                 </span>
                 {state.article.featured ? (
                   <>
-                    <span aria-hidden="true">·</span>
-                    <span className="font-semibold text-[#be185d] dark:text-[#f472b6]">✦ 精选</span>
+                    <span aria-hidden="true">/</span>
+                    <span className="font-medium text-[#11131a] dark:text-[#eceef4]">精选</span>
                   </>
                 ) : null}
-                <span aria-hidden="true">·</span>
+                <span aria-hidden="true">/</span>
                 <time dateTime={state.article.publishedAt} className="tabular-nums">
                   {state.article.publishedAt}
                 </time>
-                <span aria-hidden="true">·</span>
+                <span aria-hidden="true">/</span>
                 <span>约 {state.article.readingMinutes} 分钟阅读</span>
               </div>
 
-              <h1 className="font-display text-balance text-2xl font-extrabold leading-snug tracking-tight text-[#1a1830] sm:text-4xl sm:leading-tight dark:text-[#f8f9ff]">
+              <h1 className="font-display text-balance text-2xl font-bold leading-snug tracking-tight text-[#11131a] sm:text-4xl sm:leading-tight dark:text-[#f4f6fb]">
                 {state.article.title}
               </h1>
-              <PencilUnderline tone="pink" className="w-44" />
+              <PencilUnderline tone="pink" />
 
-              <p className="border border-[#7c4dff]/20 bg-[#f7f5ff]/85 px-4 py-3 text-sm leading-relaxed text-slate-600 dark:border-[#a78bfa]/25 dark:bg-[#171932]/85 dark:text-slate-300">
+              <p className="rounded-xl border border-slate-900/[0.07] bg-slate-50/80 px-4 py-3 text-sm leading-relaxed text-slate-600 dark:border-slate-400/12 dark:bg-[#151828]/80 dark:text-slate-300">
                 {state.article.excerpt}
               </p>
 
-              <p className="font-mono text-xs text-slate-500 dark:text-slate-400">
+              <p className="font-mono text-xs text-slate-400 dark:text-slate-500">
                 {state.article.tags.join(' · ')}
               </p>
             </header>
@@ -181,13 +173,13 @@ function ArticleDetailPage(): ReactElement {
             <div className="space-y-10 pt-8">
               {state.article.sections.map((section, idx) => (
                 <section key={section.id} id={section.id} className="scroll-mt-24 space-y-4">
-                  <h2 className="font-display flex items-baseline gap-2.5 text-lg font-bold tracking-tight text-[#1a1830] sm:text-xl dark:text-[#f8f9ff]">
-                    <span className="font-mono text-xs font-bold text-[#ec4899] dark:text-[#f472b6]">
+                  <h2 className="font-display flex items-baseline gap-2.5 text-lg font-semibold tracking-tight text-[#11131a] sm:text-xl dark:text-[#f4f6fb]">
+                    <span className="font-mono text-xs font-semibold text-[#5b5bd6] dark:text-[#818cf8]">
                       {String(idx + 1).padStart(2, '0')}.
                     </span>
                     <span>{section.heading}</span>
                   </h2>
-                  <div className="space-y-4 text-[15px] leading-8 text-slate-700 sm:text-base sm:leading-8 dark:text-slate-200">
+                  <div className="space-y-4 text-[15px] leading-8 text-slate-700 sm:text-base sm:leading-8 dark:text-slate-300">
                     {section.paragraphs.map((paragraph, pIdx) => (
                       <MarkdownBlock key={`${section.id}-${String(pIdx)}`} content={paragraph} />
                     ))}
@@ -197,7 +189,7 @@ function ArticleDetailPage(): ReactElement {
             </div>
 
             <div className="mt-12 space-y-6">
-              <PencilDivider code="END OF ARTICLE · PUNKLORDE ARCHIVE" />
+              <PencilDivider code="END OF ARTICLE" />
 
               <nav aria-label="上下篇文章导航" className="grid gap-4 sm:grid-cols-2">
                 {state.article.prev !== null ? (
@@ -206,18 +198,18 @@ function ArticleDetailPage(): ReactElement {
                     params={{ slug: state.article.prev.slug }}
                     className="geek-card holo-sheen group/nav block p-4"
                   >
-                    <span className="inline-block font-mono text-[11px] font-semibold text-[#7c4dff] transition-transform duration-200 group-hover/nav:-translate-x-1 dark:text-[#38e8ff]">
+                    <span className="inline-block font-mono text-[11px] font-medium text-[#5b5bd6] transition-transform duration-200 group-hover/nav:-translate-x-0.5 dark:text-[#818cf8]">
                       ← 上一篇
                     </span>
-                    <p className="font-display mt-1.5 text-sm font-bold text-[#1a1830] group-hover/nav:text-[#be185d] dark:text-[#f8f9ff] dark:group-hover/nav:text-[#f472b6]">
+                    <p className="font-display mt-1.5 text-sm font-semibold text-[#11131a] group-hover/nav:text-[#5b5bd6] dark:text-[#f4f6fb] dark:group-hover/nav:text-[#a5b4fc]">
                       {state.article.prev.title}
                     </p>
-                    <p className="mt-1 font-mono text-[11px] tabular-nums text-slate-500 dark:text-slate-400">
+                    <p className="mt-1 font-mono text-[11px] tabular-nums text-slate-400 dark:text-slate-500">
                       {state.article.prev.publishedAt}
                     </p>
                   </Link>
                 ) : (
-                  <div className="border border-dashed border-[#7c4dff]/25 bg-white/50 p-4 font-mono text-xs text-slate-500 dark:border-[#a78bfa]/20 dark:bg-[#14162c]/50 dark:text-slate-400">
+                  <div className="rounded-xl border border-slate-900/[0.07] bg-slate-50/50 p-4 font-mono text-xs text-slate-400 dark:border-slate-400/10 dark:bg-[#131623]/50 dark:text-slate-500">
                     已是最新一篇
                   </div>
                 )}
@@ -228,18 +220,18 @@ function ArticleDetailPage(): ReactElement {
                     params={{ slug: state.article.next.slug }}
                     className="geek-card holo-sheen group/nav block p-4 sm:text-right"
                   >
-                    <span className="inline-block font-mono text-[11px] font-semibold text-[#7c4dff] transition-transform duration-200 group-hover/nav:translate-x-1 dark:text-[#38e8ff]">
+                    <span className="inline-block font-mono text-[11px] font-medium text-[#5b5bd6] transition-transform duration-200 group-hover/nav:translate-x-0.5 dark:text-[#818cf8]">
                       下一篇 →
                     </span>
-                    <p className="font-display mt-1.5 text-sm font-bold text-[#1a1830] group-hover/nav:text-[#be185d] dark:text-[#f8f9ff] dark:group-hover/nav:text-[#f472b6]">
+                    <p className="font-display mt-1.5 text-sm font-semibold text-[#11131a] group-hover/nav:text-[#5b5bd6] dark:text-[#f4f6fb] dark:group-hover/nav:text-[#a5b4fc]">
                       {state.article.next.title}
                     </p>
-                    <p className="mt-1 font-mono text-[11px] tabular-nums text-slate-500 dark:text-slate-400">
+                    <p className="mt-1 font-mono text-[11px] tabular-nums text-slate-400 dark:text-slate-500">
                       {state.article.next.publishedAt}
                     </p>
                   </Link>
                 ) : (
-                  <div className="border border-dashed border-[#7c4dff]/25 bg-white/50 p-4 font-mono text-xs text-slate-500 sm:text-right dark:border-[#a78bfa]/20 dark:bg-[#14162c]/50 dark:text-slate-400">
+                  <div className="rounded-xl border border-slate-900/[0.07] bg-slate-50/50 p-4 font-mono text-xs text-slate-400 sm:text-right dark:border-slate-400/10 dark:bg-[#131623]/50 dark:text-slate-500">
                     已是最后一篇
                   </div>
                 )}
@@ -249,9 +241,9 @@ function ArticleDetailPage(): ReactElement {
 
           <aside className="hidden space-y-5 lg:sticky lg:top-24 lg:block">
             <div className="geek-panel p-4">
-              <div className="flex items-center justify-between border-b border-[#7c4dff]/20 pb-2 font-mono text-xs dark:border-[#a78bfa]/20">
-                <span className="font-semibold text-[#5b21b6] dark:text-[#c4b5fd]">文章目录</span>
-                <span className="tabular-nums text-[#0e7490] dark:text-[#38e8ff]">
+              <div className="flex items-center justify-between border-b border-slate-900/[0.08] pb-2 font-mono text-xs dark:border-slate-400/[0.12]">
+                <span className="font-semibold text-[#11131a] dark:text-[#eceef4]">文章目录</span>
+                <span className="tabular-nums text-[#5b5bd6] dark:text-[#a5b4fc]">
                   {String(Math.round(readProgress * 100))}%
                 </span>
               </div>
@@ -264,15 +256,15 @@ function ArticleDetailPage(): ReactElement {
                         href={`#${section.id}`}
                         className={`group flex items-baseline gap-2 py-0.5 transition-all duration-200 ${
                           isCurrent
-                            ? 'translate-x-1 font-semibold text-[#5b21b6] dark:text-[#38e8ff]'
-                            : 'text-slate-600 hover:translate-x-0.5 hover:text-[#1a1830] dark:text-slate-400 dark:hover:text-white'
+                            ? 'translate-x-0.5 font-semibold text-[#11131a] dark:text-white'
+                            : 'text-slate-500 hover:text-[#11131a] dark:text-slate-400 dark:hover:text-[#eceef4]'
                         }`}
                       >
                         <span
                           className={`font-mono text-[10px] ${
                             isCurrent
-                              ? 'text-[#ec4899] dark:text-[#f472b6]'
-                              : 'text-slate-400 group-hover:text-[#7c4dff] dark:text-slate-500 dark:group-hover:text-[#38e8ff]'
+                              ? 'text-[#5b5bd6] dark:text-[#818cf8]'
+                              : 'text-slate-400 group-hover:text-[#5b5bd6] dark:text-slate-500 dark:group-hover:text-[#818cf8]'
                           }`}
                         >
                           {String(idx + 1).padStart(2, '0')}
@@ -286,25 +278,25 @@ function ArticleDetailPage(): ReactElement {
             </div>
 
             <div className="geek-panel space-y-3 p-4">
-              <p className="border-b border-[#7c4dff]/20 pb-2 font-mono text-xs font-semibold text-[#5b21b6] dark:border-[#a78bfa]/20 dark:text-[#c4b5fd]">
+              <p className="border-b border-slate-900/[0.08] pb-2 font-mono text-xs font-semibold text-[#11131a] dark:border-slate-400/[0.12] dark:text-[#eceef4]">
                 文章档案
               </p>
               <dl className="space-y-2 font-mono text-xs">
                 <div className="flex justify-between gap-2">
-                  <dt className="text-slate-500 dark:text-slate-400">发布日期</dt>
-                  <dd className="tabular-nums text-[#1a1830] dark:text-[#eef0ff]">
+                  <dt className="text-slate-400 dark:text-slate-500">发布日期</dt>
+                  <dd className="tabular-nums text-[#11131a] dark:text-[#eceef4]">
                     {state.article.publishedAt}
                   </dd>
                 </div>
                 <div className="flex justify-between gap-2">
-                  <dt className="text-slate-500 dark:text-slate-400">阅读时长</dt>
-                  <dd className="tabular-nums text-[#1a1830] dark:text-[#eef0ff]">
+                  <dt className="text-slate-400 dark:text-slate-500">阅读时长</dt>
+                  <dd className="tabular-nums text-[#11131a] dark:text-[#eceef4]">
                     {state.article.readingMinutes} 分钟
                   </dd>
                 </div>
                 <div className="flex justify-between gap-2">
-                  <dt className="text-slate-500 dark:text-slate-400">章节数量</dt>
-                  <dd className="tabular-nums text-[#1a1830] dark:text-[#eef0ff]">
+                  <dt className="text-slate-400 dark:text-slate-500">章节数量</dt>
+                  <dd className="tabular-nums text-[#11131a] dark:text-[#eceef4]">
                     {String(state.article.sections.length).padStart(2, '0')}
                   </dd>
                 </div>
@@ -314,7 +306,7 @@ function ArticleDetailPage(): ReactElement {
                 onClick={() => {
                   window.scrollTo({ top: 0, behavior: 'smooth' });
                 }}
-                className="geek-btn w-full border border-[#7c4dff]/35 bg-white py-1.5 font-mono text-xs font-semibold text-[#5b21b6] shadow-[2px_2px_0_0_rgba(124,77,255,0.2)] hover:border-[#7c4dff] hover:bg-[#7c4dff] hover:text-white dark:border-[#38e8ff]/40 dark:bg-[#191c38] dark:text-[#38e8ff] dark:hover:bg-[#38e8ff] dark:hover:text-[#090a16]"
+                className="geek-btn w-full border border-slate-900/10 bg-white py-1.5 font-mono text-xs font-medium text-slate-600 hover:border-[#5b5bd6]/45 hover:text-[#5b5bd6] dark:border-slate-400/16 dark:bg-[#171b2b] dark:text-slate-300 dark:hover:border-[#818cf8]/45 dark:hover:text-[#a5b4fc]"
               >
                 ↑ 回到顶部
               </button>

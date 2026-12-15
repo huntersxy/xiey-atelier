@@ -1,170 +1,10 @@
-import { type CSSProperties, type ReactElement, useEffect, useState } from 'react';
-
-interface FloatingParticle {
-  readonly id: string;
-  readonly left: string;
-  readonly top: string;
-  readonly size: number;
-  readonly duration: string;
-  readonly delay: string;
-  readonly kind: 'cube' | 'star' | 'heart' | 'cross' | 'diamond';
-  readonly colorClass: string;
-}
-
-const AMBIENT_PARTICLES: readonly FloatingParticle[] = [
-  {
-    id: 'p1',
-    left: '4%',
-    top: '78%',
-    size: 11,
-    duration: '38s',
-    delay: '-6s',
-    kind: 'star',
-    colorClass: 'text-[#7c4dff]/40 dark:text-[#a78bfa]/48',
-  },
-  {
-    id: 'p2',
-    left: '10%',
-    top: '90%',
-    size: 9,
-    duration: '46s',
-    delay: '-22s',
-    kind: 'cube',
-    colorClass: 'text-[#06b6d4]/38 dark:text-[#38e8ff]/45',
-  },
-  {
-    id: 'p3',
-    left: '16%',
-    top: '66%',
-    size: 10,
-    duration: '42s',
-    delay: '-14s',
-    kind: 'heart',
-    colorClass: 'text-[#ec4899]/35 dark:text-[#f472b6]/42',
-  },
-  {
-    id: 'p4',
-    left: '25%',
-    top: '86%',
-    size: 9,
-    duration: '52s',
-    delay: '-31s',
-    kind: 'diamond',
-    colorClass: 'text-[#7c4dff]/28 dark:text-[#c084fc]/34',
-  },
-  {
-    id: 'p5',
-    left: '75%',
-    top: '84%',
-    size: 9,
-    duration: '50s',
-    delay: '-18s',
-    kind: 'cross',
-    colorClass: 'text-[#06b6d4]/28 dark:text-[#22d3ee]/34',
-  },
-  {
-    id: 'p6',
-    left: '84%',
-    top: '72%',
-    size: 11,
-    duration: '40s',
-    delay: '-9s',
-    kind: 'star',
-    colorClass: 'text-[#ec4899]/35 dark:text-[#f472b6]/44',
-  },
-  {
-    id: 'p7',
-    left: '90%',
-    top: '88%',
-    size: 10,
-    duration: '44s',
-    delay: '-27s',
-    kind: 'diamond',
-    colorClass: 'text-[#06b6d4]/40 dark:text-[#38e8ff]/48',
-  },
-  {
-    id: 'p8',
-    left: '95%',
-    top: '62%',
-    size: 9,
-    duration: '36s',
-    delay: '-12s',
-    kind: 'cross',
-    colorClass: 'text-[#7c4dff]/38 dark:text-[#a78bfa]/46',
-  },
-];
-
-interface ClickSpark {
-  readonly id: number;
-  readonly x: number;
-  readonly y: number;
-  readonly dx: number;
-  readonly dy: number;
-  readonly color: string;
-  readonly size: number;
-}
-
-const SPARK_COLORS: readonly string[] = ['#7c4dff', '#22d3ee', '#ec4899', '#a78bfa', '#34d399'];
-
-function ParticleShape({
-  kind,
-  size,
-}: {
-  readonly kind: FloatingParticle['kind'];
-  readonly size: number;
-}): ReactElement {
-  if (kind === 'star') {
-    return (
-      <svg width={size} height={size} viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
-        <path d="M8 0L9.8 6.2L16 8L9.8 9.8L8 16L6.2 9.8L0 8L6.2 6.2Z" />
-      </svg>
-    );
-  }
-  if (kind === 'heart') {
-    return (
-      <svg width={size} height={size} viewBox="0 0 14 12" fill="currentColor" aria-hidden="true">
-        <path d="M2 0h3v2h2v2H7V2h2V0h3v2h2v4h-2v2h-2v2H8v2H6v-2H4V8H2V6H0V2h2V0z" />
-      </svg>
-    );
-  }
-  if (kind === 'cross') {
-    return (
-      <svg width={size} height={size} viewBox="0 0 12 12" fill="currentColor" aria-hidden="true">
-        <path d="M5 0h2v5h5v2H7v5H5V7H0V5h5V0z" />
-      </svg>
-    );
-  }
-  if (kind === 'diamond') {
-    return (
-      <svg
-        width={size}
-        height={size}
-        viewBox="0 0 14 14"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        aria-hidden="true"
-      >
-        <rect x="7" y="1.5" width="7.8" height="7.8" transform="rotate(45 7 1.5)" />
-      </svg>
-    );
-  }
-  return (
-    <svg width={size} height={size} viewBox="0 0 12 12" fill="currentColor" aria-hidden="true">
-      <rect x="1" y="1" width="10" height="10" />
-    </svg>
-  );
-}
+import { type ReactElement, useEffect, useRef, useState } from 'react';
 
 export function AetherBackdrop(): ReactElement {
-  const [sparks, setSparks] = useState<readonly ClickSpark[]>([]);
   const [scrollRatio, setScrollRatio] = useState(0);
+  const pointerHaloRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    const prefersReduced =
-      typeof window !== 'undefined' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
     const handleScroll = (): void => {
       const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
       setScrollRatio(maxScroll > 0 ? Math.min(1, Math.max(0, window.scrollY / maxScroll)) : 0);
@@ -172,92 +12,97 @@ export function AetherBackdrop(): ReactElement {
     handleScroll();
     window.addEventListener('scroll', handleScroll, { passive: true });
 
-    let nextId = 1;
-    const handlePointerDown = (event: PointerEvent): void => {
-      if (prefersReduced || event.button !== 0) {
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const isCoarsePointer =
+      typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches;
+
+    let rafId: number | null = null;
+    let active = false;
+    let targetX = window.innerWidth * 0.5;
+    let targetY = window.innerHeight * 0.25;
+    let currentX = targetX;
+    let currentY = targetY;
+
+    const tick = (): void => {
+      const node = pointerHaloRef.current;
+      currentX += (targetX - currentX) * 0.055;
+      currentY += (targetY - currentY) * 0.055;
+      if (node !== null) {
+        node.style.transform = `translate3d(${currentX.toFixed(1)}px, ${currentY.toFixed(1)}px, 0) translate(-50%, -50%)`;
+        node.style.opacity = active ? '1' : '0';
+      }
+      const settled = Math.abs(targetX - currentX) < 0.4 && Math.abs(targetY - currentY) < 0.4;
+      if (settled) {
+        rafId = null;
         return;
       }
-      const batch: ClickSpark[] = [];
-      const count = 6;
-      for (let i = 0; i < count; i += 1) {
-        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.45;
-        const distance = 24 + Math.random() * 26;
-        const color = SPARK_COLORS[i % SPARK_COLORS.length] ?? '#7c4dff';
-        batch.push({
-          id: nextId,
-          x: event.clientX,
-          y: event.clientY,
-          dx: Math.round(Math.cos(angle) * distance),
-          dy: Math.round(Math.sin(angle) * distance),
-          color,
-          size: i % 2 === 0 ? 7 : 5,
-        });
-        nextId += 1;
-      }
-
-      setSparks((prev) => [...prev.slice(-24), ...batch]);
-      const batchIds = new Set(batch.map((item) => item.id));
-      window.setTimeout(() => {
-        setSparks((prev) => prev.filter((item) => !batchIds.has(item.id)));
-      }, 580);
+      rafId = window.requestAnimationFrame(tick);
     };
 
-    window.addEventListener('pointerdown', handlePointerDown, { passive: true });
+    const schedule = (): void => {
+      rafId ??= window.requestAnimationFrame(tick);
+    };
+
+    const handlePointerMove = (event: PointerEvent): void => {
+      if (prefersReduced || isCoarsePointer) {
+        return;
+      }
+      targetX = event.clientX;
+      targetY = event.clientY;
+      active = true;
+      schedule();
+    };
+
+    const handlePointerLeave = (): void => {
+      active = false;
+      const node = pointerHaloRef.current;
+      if (node !== null) {
+        node.style.opacity = '0';
+      }
+    };
+
+    if (!prefersReduced && !isCoarsePointer) {
+      window.addEventListener('pointermove', handlePointerMove, { passive: true });
+      document.documentElement.addEventListener('mouseleave', handlePointerLeave);
+    }
 
     return () => {
       window.removeEventListener('scroll', handleScroll);
-      window.removeEventListener('pointerdown', handlePointerDown);
+      window.removeEventListener('pointermove', handlePointerMove);
+      document.documentElement.removeEventListener('mouseleave', handlePointerLeave);
+      if (rafId !== null) {
+        window.cancelAnimationFrame(rafId);
+      }
     };
   }, []);
 
-  const ringCircumference = 2 * Math.PI * 21;
+  const ringCircumference = 2 * Math.PI * 19;
   const ringOffset = ringCircumference * (1 - scrollRatio);
+  const showBackToTop = scrollRatio > 0.08;
 
   return (
     <>
+      {/* Slow, unobtrusive architectural cyber atmosphere */}
       <div
         aria-hidden="true"
         className="pointer-events-none fixed inset-0 -z-10 overflow-hidden select-none"
       >
-        <div className="animate-orb-1 absolute -left-24 top-12 h-80 w-80 rounded-full bg-[#7c4dff]/10 blur-3xl dark:bg-[#7c4dff]/18" />
-        <div className="animate-orb-2 absolute -right-20 top-1/4 h-96 w-96 rounded-full bg-[#22d3ee]/10 blur-3xl dark:bg-[#22d3ee]/14" />
-        <div className="animate-orb-3 absolute bottom-8 left-1/3 h-80 w-80 rounded-full bg-[#ec4899]/8 blur-3xl dark:bg-[#ec4899]/12" />
+        {/* Ultra-slow breathing zenith & flank atmospheric mist */}
+        <div className="animate-zenith-breathe absolute -top-40 left-1/2 h-[420px] w-[780px] rounded-full bg-[#5b5bd6]/[0.045] blur-3xl will-change-transform dark:bg-[#818cf8]/[0.075]" />
+        <div className="animate-zenith-drift absolute right-[8%] top-[28%] h-72 w-72 rounded-full bg-[#0284c7]/[0.03] blur-3xl will-change-transform dark:bg-[#38bdf8]/[0.05]" />
 
-        {AMBIENT_PARTICLES.map((particle) => {
-          const style = {
-            left: particle.left,
-            top: particle.top,
-            '--float-duration': particle.duration,
-            '--float-delay': particle.delay,
-          } as CSSProperties;
-          return (
-            <span
-              key={particle.id}
-              style={style}
-              className={`animate-pixel-rise absolute will-change-transform ${particle.colorClass}`}
-            >
-              <ParticleShape kind={particle.kind} size={particle.size} />
-            </span>
-          );
-        })}
+        {/* Whisper-quiet 1px architectural blueprint calibration scanline */}
+        <div className="animate-horizon-scan absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#5b5bd6]/35 to-transparent will-change-transform dark:via-[#818cf8]/40" />
+
+        {/* Damped silk pointer-following ambient light (0% CPU when still) */}
+        <div
+          ref={pointerHaloRef}
+          style={{ opacity: 0 }}
+          className="absolute left-0 top-0 h-[460px] w-[460px] rounded-full bg-[radial-gradient(circle,rgba(91,91,214,0.055)_0%,rgba(2,132,199,0.025)_38%,transparent_70%)] transition-opacity duration-700 will-change-transform dark:bg-[radial-gradient(circle,rgba(129,140,248,0.085)_0%,rgba(56,189,248,0.035)_38%,transparent_70%)]"
+        />
       </div>
-
-      {sparks.length > 0 ? (
-        <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-50 overflow-hidden">
-          {sparks.map((spark) => {
-            const style = {
-              left: `${String(spark.x)}px`,
-              top: `${String(spark.y)}px`,
-              width: `${String(spark.size)}px`,
-              height: `${String(spark.size)}px`,
-              backgroundColor: spark.color,
-              '--spark-x': `${String(spark.dx)}px`,
-              '--spark-y': `${String(spark.dy)}px`,
-            } as CSSProperties;
-            return <span key={spark.id} style={style} className="animate-click-spark absolute" />;
-          })}
-        </div>
-      ) : null}
 
       <button
         type="button"
@@ -266,47 +111,50 @@ export function AetherBackdrop(): ReactElement {
         }}
         aria-label="返回页面顶部"
         title="返回顶部"
-        className="animate-companion-float geek-btn fixed bottom-5 right-5 z-30 flex h-12 w-12 items-center justify-center rounded-sm border border-[#7c4dff]/50 bg-white/92 text-[#5b21b6] shadow-[4px_4px_0_0_rgba(124,77,255,0.28)] backdrop-blur-md hover:border-[#06b6d4] hover:text-[#0e7490] dark:border-[#38e8ff]/55 dark:bg-[#13152a]/92 dark:text-[#38e8ff] dark:shadow-[4px_4px_0_0_rgba(124,77,255,0.45)] dark:hover:border-[#f472b6] dark:hover:text-[#f472b6]"
+        className={`fixed bottom-6 right-6 z-30 flex h-11 w-11 items-center justify-center rounded-full border border-slate-900/10 bg-white/85 text-slate-700 shadow-[0_8px_24px_-10px_rgba(15,23,42,0.2)] backdrop-blur-md transition-all duration-300 hover:border-[#5b5bd6]/45 hover:text-[#5b5bd6] dark:border-slate-400/18 dark:bg-[#121521]/85 dark:text-slate-300 dark:shadow-[0_10px_28px_-10px_rgba(0,0,0,0.8)] dark:hover:border-[#818cf8]/50 dark:hover:text-[#a5b4fc] ${
+          showBackToTop
+            ? 'translate-y-0 opacity-100'
+            : 'pointer-events-none translate-y-3 opacity-0'
+        }`}
       >
         <svg
-          viewBox="0 0 48 48"
+          viewBox="0 0 44 44"
           className="pointer-events-none absolute inset-0 h-full w-full -rotate-90"
           aria-hidden="true"
         >
           <circle
-            cx="24"
-            cy="24"
-            r="21"
+            cx="22"
+            cy="22"
+            r="19"
             fill="none"
             stroke="currentColor"
-            strokeOpacity="0.14"
-            strokeWidth="2"
+            strokeOpacity="0.12"
+            strokeWidth="1.5"
           />
           <circle
-            cx="24"
-            cy="24"
-            r="21"
+            cx="22"
+            cy="22"
+            r="19"
             fill="none"
             stroke="currentColor"
-            strokeWidth="2.2"
+            strokeWidth="1.6"
             strokeDasharray={ringCircumference}
             strokeDashoffset={ringOffset}
-            className="transition-[stroke-dashoffset] duration-150 ease-out"
+            className="text-[#5b5bd6] transition-[stroke-dashoffset] duration-150 ease-out dark:text-[#818cf8]"
           />
         </svg>
         <svg
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
-          strokeWidth="2"
+          strokeWidth="1.8"
           strokeLinecap="round"
           strokeLinejoin="round"
           aria-hidden="true"
-          className="relative h-5 w-5"
+          className="relative h-4 w-4"
         >
-          <path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z" />
-          <path d="M12 12l8-4.5M12 12v9M12 12L4 7.5" />
-          <path d="M9.5 10.5L12 8l2.5 2.5" strokeWidth="2.2" />
+          <path d="M12 17V7" />
+          <path d="M7.5 11.5L12 7l4.5 4.5" />
         </svg>
       </button>
     </>

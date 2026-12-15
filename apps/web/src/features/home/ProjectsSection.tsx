@@ -15,15 +15,15 @@ const STATUS_META: Readonly<
 > = {
   active: {
     label: '进行中',
-    textClass: 'text-[#047857] dark:text-[#34d399]',
+    textClass: 'text-emerald-700 dark:text-emerald-400',
   },
   shipped: {
     label: '已发布',
-    textClass: 'text-[#0e7490] dark:text-[#38e8ff]',
+    textClass: 'text-sky-700 dark:text-sky-400',
   },
   experiment: {
     label: '实验中',
-    textClass: 'text-[#be185d] dark:text-[#f472b6]',
+    textClass: 'text-[#5b5bd6] dark:text-[#a5b4fc]',
   },
 };
 
@@ -64,8 +64,8 @@ export function ProjectsSection({ subtitle, projects }: ProjectsSectionProps): R
                 }}
                 className={
                   statusFilter === option.value
-                    ? 'geek-btn whitespace-nowrap border border-[#10b981] bg-[#10b981] px-3 py-1 font-mono text-xs font-semibold text-white shadow-[2px_2px_0_0_rgba(124,77,255,0.4)] dark:border-[#34d399] dark:bg-[#059669] dark:text-white'
-                    : 'geek-btn whitespace-nowrap border border-[#7c4dff]/25 bg-white/90 px-3 py-1 font-mono text-xs text-slate-600 shadow-[2px_2px_0_0_rgba(124,77,255,0.12)] hover:border-[#10b981] hover:text-[#047857] dark:border-[#a78bfa]/25 dark:bg-[#14162c]/90 dark:text-slate-300 dark:hover:border-[#34d399] dark:hover:text-[#34d399]'
+                    ? 'geek-btn whitespace-nowrap border border-[#11131a] bg-[#11131a] px-3 py-1 font-mono text-xs font-medium text-white dark:border-slate-200/20 dark:bg-[#eceef4] dark:text-[#0a0c12]'
+                    : 'geek-btn whitespace-nowrap border border-slate-900/10 bg-white/80 px-3 py-1 font-mono text-xs text-slate-600 hover:border-[#5b5bd6]/45 hover:text-[#11131a] dark:border-slate-400/16 dark:bg-[#141724]/80 dark:text-slate-400 dark:hover:border-[#818cf8]/45 dark:hover:text-[#eceef4]'
                 }
               >
                 {option.label}
@@ -77,58 +77,56 @@ export function ProjectsSection({ subtitle, projects }: ProjectsSectionProps): R
 
       {visibleProjects.length === 0 ? (
         <div className="geek-panel p-6">
-          <p className="font-mono text-xs text-[#047857] dark:text-[#34d399]">暂无项目</p>
-          <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
+          <p className="font-mono text-xs text-[#5b5bd6] dark:text-[#818cf8]">暂无项目</p>
+          <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
             暂无项目记录，前往后台管理面板添加你的项目集。
           </p>
         </div>
       ) : (
-        <div key={statusFilter} className="grid gap-6 md:grid-cols-2 2xl:grid-cols-4">
+        <div key={statusFilter} className="grid gap-5 md:grid-cols-2 2xl:grid-cols-4">
           {visibleProjects.map((project, idx) => {
             const statusMeta = STATUS_META[project.status];
             return (
               <article
                 key={project.id}
-                style={{ animationDelay: `${String(idx * 70)}ms` }}
+                style={{ animationDelay: `${String(idx * 60)}ms` }}
                 className="geek-card holo-sheen hud-corners animate-item-pop group relative flex flex-col justify-between p-6"
               >
                 <CornerMarks />
 
                 <div className="space-y-4">
-                  <div className="flex items-start justify-between gap-4">
-                    <div>
-                      <div className="flex items-center gap-2 font-mono text-xs text-slate-500 dark:text-slate-400">
-                        <span className="font-semibold text-[#7c4dff] dark:text-[#38e8ff]">
-                          {String(idx + 1).padStart(2, '0')}
-                        </span>
-                        <span aria-hidden="true">·</span>
-                        <span className="tabular-nums">{project.year}</span>
-                        <span aria-hidden="true">·</span>
-                        <span className={`font-semibold ${statusMeta.textClass}`}>
-                          {statusMeta.label}
-                        </span>
-                      </div>
-                      <h3 className="font-display mt-1.5 text-lg font-bold text-[#1a1830] transition-colors group-hover:text-[#7c4dff] dark:text-[#f8f9ff] dark:group-hover:text-[#38e8ff]">
-                        {project.name}
-                      </h3>
-                      <p className="mt-0.5 text-sm font-medium text-slate-700 dark:text-slate-300">
-                        {project.tagline}
-                      </p>
+                  <div>
+                    <div className="flex items-center gap-2 font-mono text-xs text-slate-400 dark:text-slate-500">
+                      <span className="font-semibold text-[#5b5bd6] dark:text-[#818cf8]">
+                        {String(idx + 1).padStart(2, '0')}
+                      </span>
+                      <span aria-hidden="true">/</span>
+                      <span className="tabular-nums">{project.year}</span>
+                      <span aria-hidden="true">/</span>
+                      <span className={`font-medium ${statusMeta.textClass}`}>
+                        {statusMeta.label}
+                      </span>
                     </div>
+                    <h3 className="font-display mt-2 text-lg font-semibold text-[#11131a] transition-colors group-hover:text-[#5b5bd6] dark:text-[#f4f6fb] dark:group-hover:text-[#a5b4fc]">
+                      {project.name}
+                    </h3>
+                    <p className="mt-0.5 text-sm font-medium text-slate-600 dark:text-slate-300">
+                      {project.tagline}
+                    </p>
                   </div>
 
-                  <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+                  <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-400">
                     {project.description}
                   </p>
 
-                  <ul className="space-y-1.5 border-t border-dashed border-[#7c4dff]/20 pt-3 text-xs text-slate-600 dark:border-[#a78bfa]/20 dark:text-slate-300">
+                  <ul className="space-y-1.5 border-t border-slate-900/[0.07] pt-3 text-xs text-slate-600 dark:border-slate-400/[0.1] dark:text-slate-400">
                     {project.highlights.map((highlight) => (
                       <li key={highlight} className="flex items-baseline gap-2">
                         <span
                           aria-hidden="true"
-                          className="font-mono text-[10px] text-[#06b6d4] dark:text-[#38e8ff]"
+                          className="font-mono text-[10px] text-[#5b5bd6]/75 dark:text-[#818cf8]/80"
                         >
-                          ✦
+                          —
                         </span>
                         <span>{highlight}</span>
                       </li>
@@ -136,18 +134,18 @@ export function ProjectsSection({ subtitle, projects }: ProjectsSectionProps): R
                   </ul>
                 </div>
 
-                <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-[#7c4dff]/15 pt-4 dark:border-[#a78bfa]/15">
-                  <p className="font-mono text-xs text-slate-500 dark:text-slate-400">
+                <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-slate-900/[0.07] pt-4 dark:border-slate-400/[0.1]">
+                  <p className="font-mono text-xs text-slate-400 dark:text-slate-500">
                     {project.techStack.join(' · ')}
                   </p>
 
-                  <div className="flex items-center gap-3 font-mono text-xs font-semibold">
+                  <div className="flex items-center gap-3 font-mono text-xs font-medium">
                     {project.repoUrl !== undefined ? (
                       <a
                         href={project.repoUrl}
                         target="_blank"
                         rel="noreferrer"
-                        className="text-slate-600 underline decoration-[#7c4dff]/40 underline-offset-4 transition-colors hover:text-[#5b21b6] dark:text-slate-300 dark:hover:text-[#c4b5fd]"
+                        className="text-slate-600 underline decoration-slate-300 underline-offset-4 transition-colors hover:border-[#5b5bd6] hover:text-[#5b5bd6] dark:text-slate-300 dark:decoration-slate-600 dark:hover:text-[#a5b4fc]"
                       >
                         源码 ↗
                       </a>
@@ -157,7 +155,7 @@ export function ProjectsSection({ subtitle, projects }: ProjectsSectionProps): R
                         href={project.liveUrl}
                         target="_blank"
                         rel="noreferrer"
-                        className="text-[#0e7490] underline decoration-[#06b6d4]/50 underline-offset-4 transition-colors hover:text-[#ec4899] dark:text-[#38e8ff] dark:hover:text-[#f472b6]"
+                        className="text-[#5b5bd6] underline decoration-[#5b5bd6]/35 underline-offset-4 transition-colors hover:text-[#11131a] dark:text-[#a5b4fc] dark:decoration-[#818cf8]/40 dark:hover:text-white"
                       >
                         预览 ↗
                       </a>

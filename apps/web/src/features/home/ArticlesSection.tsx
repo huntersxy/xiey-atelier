@@ -61,8 +61,8 @@ export function ArticlesSection({
                 }}
                 className={
                   selectedTag === 'ALL'
-                    ? 'geek-btn whitespace-nowrap border border-[#7c4dff] bg-[#7c4dff] px-3 py-1 font-mono text-xs font-semibold text-white shadow-[2px_2px_0_0_rgba(6,182,212,0.4)] dark:border-[#38e8ff] dark:bg-[#7c4dff] dark:text-white'
-                    : 'geek-btn whitespace-nowrap border border-[#7c4dff]/25 bg-white/90 px-3 py-1 font-mono text-xs text-slate-600 shadow-[2px_2px_0_0_rgba(124,77,255,0.12)] hover:border-[#7c4dff] hover:text-[#5b21b6] dark:border-[#a78bfa]/25 dark:bg-[#14162c]/90 dark:text-slate-300 dark:hover:border-[#38e8ff] dark:hover:text-[#38e8ff]'
+                    ? 'geek-btn whitespace-nowrap border border-[#11131a] bg-[#11131a] px-3 py-1 font-mono text-xs font-medium text-white dark:border-slate-200/20 dark:bg-[#eceef4] dark:text-[#0a0c12]'
+                    : 'geek-btn whitespace-nowrap border border-slate-900/10 bg-white/80 px-3 py-1 font-mono text-xs text-slate-600 hover:border-[#5b5bd6]/45 hover:text-[#11131a] dark:border-slate-400/16 dark:bg-[#141724]/80 dark:text-slate-400 dark:hover:border-[#818cf8]/45 dark:hover:text-[#eceef4]'
                 }
               >
                 全部
@@ -77,8 +77,8 @@ export function ArticlesSection({
                   }}
                   className={
                     selectedTag === tag
-                      ? 'geek-btn whitespace-nowrap border border-[#ec4899] bg-[#ec4899] px-3 py-1 font-mono text-xs font-semibold text-white shadow-[2px_2px_0_0_rgba(124,77,255,0.4)] dark:border-[#f472b6] dark:bg-[#ec4899] dark:text-white'
-                      : 'geek-btn whitespace-nowrap border border-[#7c4dff]/25 bg-white/90 px-3 py-1 font-mono text-xs text-slate-600 shadow-[2px_2px_0_0_rgba(124,77,255,0.12)] hover:border-[#ec4899] hover:text-[#be185d] dark:border-[#a78bfa]/25 dark:bg-[#14162c]/90 dark:text-slate-300 dark:hover:border-[#f472b6] dark:hover:text-[#f472b6]'
+                      ? 'geek-btn whitespace-nowrap border border-[#5b5bd6] bg-[#5b5bd6] px-3 py-1 font-mono text-xs font-medium text-white dark:border-[#818cf8] dark:bg-[#818cf8] dark:text-[#0a0c12]'
+                      : 'geek-btn whitespace-nowrap border border-slate-900/10 bg-white/80 px-3 py-1 font-mono text-xs text-slate-600 hover:border-[#5b5bd6]/45 hover:text-[#11131a] dark:border-slate-400/16 dark:bg-[#141724]/80 dark:text-slate-400 dark:hover:border-[#818cf8]/45 dark:hover:text-[#eceef4]'
                   }
                 >
                   {tag}
@@ -90,19 +90,19 @@ export function ArticlesSection({
 
         <div
           key={selectedTag}
-          className="geek-panel divide-y divide-[#7c4dff]/14 overflow-hidden dark:divide-[#a78bfa]/14"
+          className="geek-panel divide-y divide-slate-900/[0.07] overflow-hidden dark:divide-slate-400/[0.1]"
         >
           {visibleArticles.length === 0 ? (
             <div className="flex flex-col items-start justify-between gap-4 p-6 sm:flex-row sm:items-center">
               <div>
-                <p className="font-mono text-xs text-[#5b21b6] dark:text-[#c4b5fd]">暂无文章</p>
-                <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
+                <p className="font-mono text-xs text-[#5b5bd6] dark:text-[#818cf8]">暂无文章</p>
+                <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
                   当前还没有文章内容，可在后台管理面板中发布第一篇文章。
                 </p>
               </div>
               <Link
                 to="/admin"
-                className="geek-btn shrink-0 whitespace-nowrap border border-[#7c4dff] bg-white px-3.5 py-1.5 font-mono text-xs font-semibold text-[#5b21b6] shadow-[2px_2px_0_0_rgba(124,77,255,0.28)] hover:bg-[#7c4dff] hover:text-white dark:border-[#38e8ff] dark:bg-[#161933] dark:text-[#38e8ff] dark:hover:bg-[#38e8ff] dark:hover:text-[#090a16]"
+                className="geek-btn shrink-0 whitespace-nowrap border border-slate-900/12 bg-white px-3.5 py-1.5 font-mono text-xs font-medium text-[#11131a] hover:border-[#5b5bd6]/50 hover:text-[#5b5bd6] dark:border-slate-400/20 dark:bg-[#171b2a] dark:text-[#eceef4] dark:hover:border-[#818cf8]/50 dark:hover:text-[#a5b4fc]"
               >
                 前往后台发布 →
               </Link>
@@ -116,7 +116,7 @@ export function ArticlesSection({
                 }
                 className={`${
                   hasFiltered ? 'animate-item-pop ' : ''
-                }holo-sheen group relative transition-colors duration-200 hover:bg-[#f5f3ff]/75 dark:hover:bg-[#1c1f3d]/75`}
+                }holo-sheen group relative transition-colors duration-200 hover:bg-slate-900/[0.025] dark:hover:bg-white/[0.03]`}
               >
                 <Link
                   to="/articles/$slug"
@@ -125,45 +125,49 @@ export function ArticlesSection({
                 >
                   <div className="flex items-center justify-between gap-3 font-mono text-xs text-slate-500 md:flex-col md:items-start md:gap-1 xl:w-full xl:flex-row xl:items-center xl:justify-between dark:text-slate-400">
                     <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-                      <span className="font-semibold text-[#7c4dff] transition-colors group-hover:text-[#ec4899] dark:text-[#38e8ff] dark:group-hover:text-[#f472b6]">
+                      <span className="font-semibold text-[#5b5bd6] dark:text-[#818cf8]">
                         {String(idx + 1).padStart(2, '0')}
                       </span>
                       <time dateTime={article.publishedAt} className="tabular-nums">
                         {article.publishedAt}
                       </time>
-                      <span aria-hidden="true">·</span>
+                      <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">
+                        ·
+                      </span>
                       <span>{article.readingMinutes} 分钟阅读</span>
                     </div>
-                    <span className="hidden font-mono text-xs font-semibold text-[#7c4dff] transition-transform duration-200 group-hover:translate-x-1.5 group-hover:text-[#ec4899] xl:inline dark:text-[#38e8ff] dark:group-hover:text-[#f472b6]">
+                    <span className="hidden font-mono text-xs font-medium text-slate-400 transition-all duration-200 group-hover:translate-x-1 group-hover:text-[#5b5bd6] xl:inline dark:text-slate-500 dark:group-hover:text-[#a5b4fc]">
                       阅读 →
                     </span>
                   </div>
 
-                  <div className="space-y-2">
+                  <div className="space-y-1.5">
                     <div className="flex flex-wrap items-center gap-2 font-mono text-xs text-slate-500 dark:text-slate-400">
                       {article.featured ? (
                         <>
-                          <span className="font-semibold text-[#be185d] dark:text-[#f472b6]">
-                            ✦ 精选
+                          <span className="font-medium text-[#5b5bd6] dark:text-[#a5b4fc]">
+                            精选
                           </span>
-                          <span aria-hidden="true">·</span>
+                          <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">
+                            ·
+                          </span>
                         </>
                       ) : null}
                       <span>{article.category}</span>
-                      <span aria-hidden="true">·</span>
-                      <span className="text-slate-500 dark:text-slate-400">
-                        {article.tags.join(' / ')}
+                      <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">
+                        ·
                       </span>
+                      <span>{article.tags.join(' / ')}</span>
                     </div>
-                    <h3 className="font-display text-base font-bold text-[#1a1830] transition-all duration-200 group-hover:translate-x-1 group-hover:text-[#7c4dff] sm:text-lg dark:text-[#f8f9ff] dark:group-hover:text-[#38e8ff]">
+                    <h3 className="font-display text-base font-semibold text-[#11131a] transition-colors duration-200 group-hover:text-[#5b5bd6] sm:text-lg dark:text-[#f4f6fb] dark:group-hover:text-[#a5b4fc]">
                       {article.title}
                     </h3>
-                    <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+                    <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-400">
                       {article.excerpt}
                     </p>
                   </div>
 
-                  <span className="hidden font-mono text-xs font-semibold text-[#7c4dff] transition-transform duration-200 group-hover:translate-x-1.5 group-hover:text-[#ec4899] md:inline xl:hidden dark:text-[#38e8ff] dark:group-hover:text-[#f472b6]">
+                  <span className="hidden font-mono text-xs font-medium text-slate-400 transition-all duration-200 group-hover:translate-x-1 group-hover:text-[#5b5bd6] md:inline xl:hidden dark:text-slate-500 dark:group-hover:text-[#a5b4fc]">
                     阅读 →
                   </span>
                 </Link>
