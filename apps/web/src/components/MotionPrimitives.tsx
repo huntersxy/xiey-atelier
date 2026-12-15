@@ -138,10 +138,10 @@ export function HoloTiltFrame({ children, className = '' }: HoloTiltFrameProps):
       <div
         aria-hidden="true"
         style={{
-          opacity: tilt.active ? 0.55 : 0,
-          background: `radial-gradient(circle at ${String(tilt.glareX)}% ${String(tilt.glareY)}%, rgba(56,232,255,0.28), rgba(124,77,255,0.12) 40%, transparent 70%)`,
+          opacity: tilt.active ? 0.32 : 0,
+          background: `radial-gradient(circle at ${String(tilt.glareX)}% ${String(tilt.glareY)}%, rgba(56,232,255,0.16), rgba(124,77,255,0.07) 42%, transparent 72%)`,
         }}
-        className="pointer-events-none absolute inset-0 rounded-2xl transition-opacity duration-200"
+        className="pointer-events-none absolute inset-0 rounded-2xl transition-opacity duration-300"
       />
     </div>
   );
