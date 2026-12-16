@@ -25,10 +25,12 @@ export function Reveal({
 }: RevealProps): ReactElement {
   const ref = useRef<HTMLDivElement | null>(null);
   const [visible, setVisible] = useState(immediate);
+  const [settled, setSettled] = useState(immediate);
 
   useIsomorphicLayoutEffect(() => {
     if (immediate) {
       setVisible(true);
+      setSettled(true);
       return;
     }
 
@@ -42,6 +44,7 @@ export function Reveal({
       node.getBoundingClientRect().top <= window.innerHeight + 80
     ) {
       setVisible(true);
+      setSettled(true);
       return;
     }
 
@@ -66,12 +69,35 @@ export function Reveal({
     };
   }, [immediate]);
 
+  useEffect(() => {
+    if (!visible || settled) {
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      setSettled(true);
+    }, delayMs + 760);
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [visible, settled, delayMs]);
+
   return (
     <div
       ref={ref}
-      style={{ transitionDelay: `${String(delayMs)}ms` }}
-      className={`transition-[transform,opacity] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-        visible ? 'translate-y-0 scale-100 opacity-100' : 'translate-y-4 scale-[0.992] opacity-0'
+      style={!settled && delayMs > 0 ? { transitionDelay: `${String(delayMs)}ms` } : undefined}
+      onTransitionEnd={(event) => {
+        if (visible && event.target === event.currentTarget) {
+          setSettled(true);
+        }
+      }}
+      className={`${
+        settled
+          ? 'opacity-100'
+          : `transition-[transform,opacity] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+              visible
+                ? 'translate-y-0 scale-100 opacity-100'
+                : 'translate-y-4 scale-[0.992] opacity-0'
+            }`
       } ${className}`}
     >
       {children}

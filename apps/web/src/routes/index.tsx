@@ -81,19 +81,14 @@ function HomePage(): ReactElement {
       return;
     }
 
-    interface SnapLock {
-      readonly direction: 'down' | 'up';
-      readonly targetY: number;
-      readonly startedAt: number;
-      readonly until: number;
-    }
-
-    let lock: SnapLock | null = null;
-    let cooldownUntil = 0;
+    let snapActive = false;
+    let snapTargetY = 0;
+    let snapUntil = 0;
+    let boundaryGateUntil = 0;
+    let lastUpWheelAt = 0;
     let lastScrollY = window.scrollY;
     let lastDirection: 'down' | 'up' | null = null;
-    let touchStartY: number | null = null;
-    let touchStartScrollY = 0;
+    let gestureStartedBelowBoundary = false;
     let isTouching = false;
     let settleTimer: number | null = null;
 
@@ -110,17 +105,52 @@ function HomePage(): ReactElement {
       return Math.min(heroHeight, maxScrollY);
     };
 
-    const startSnap = (direction: 'down' | 'up', targetY: number): void => {
-      const now = Date.now();
-      lock = { direction, targetY, startedAt: now, until: now + 750 };
+    const smoothScrollTo = (targetY: number): void => {
+      snapActive = true;
+      snapTargetY = targetY;
+      snapUntil = Date.now() + 700;
       window.scrollTo({
         top: targetY,
         behavior: prefersReducedMotion() ? 'auto' : 'smooth',
       });
     };
 
+    const scheduleSettle = (): void => {
+      if (settleTimer !== null) {
+        window.clearTimeout(settleTimer);
+      }
+      settleTimer = window.setTimeout(() => {
+        settleTimer = null;
+        if (isTouching || snapActive || document.body.style.overflow === 'hidden') {
+          return;
+        }
+        const boundary = getSnapBoundary();
+        const currentY = window.scrollY;
+        if (boundary < 80 || currentY <= 10 || currentY >= boundary - 10) {
+          return;
+        }
+        if (lastDirection === 'down') {
+          // Only after user stops scrolling down, finish clearing partially visible Hero
+          smoothScrollTo(boundary);
+        } else if (lastDirection === 'up') {
+          if (gestureStartedBelowBoundary) {
+            gestureStartedBelowBoundary = false;
+            boundaryGateUntil = Date.now() + 260;
+            smoothScrollTo(boundary);
+          } else {
+            smoothScrollTo(0);
+          }
+        }
+      }, 160);
+    };
+
     const handleWheel = (event: WheelEvent): void => {
-      if (event.ctrlKey || event.metaKey || Math.abs(event.deltaY) < 2) {
+      if (
+        event.ctrlKey ||
+        event.metaKey ||
+        Math.abs(event.deltaY) < 1 ||
+        document.body.style.overflow === 'hidden'
+      ) {
         return;
       }
       if (event.target instanceof Element && event.target.closest('[role="dialog"]') !== null) {
@@ -132,108 +162,120 @@ function HomePage(): ReactElement {
         return;
       }
 
+      // Downward scrolling: never hijack or block; let native speed flow freely.
+      if (event.deltaY > 0) {
+        snapActive = false;
+        boundaryGateUntil = 0;
+        return;
+      }
+
       const now = Date.now();
       const y = window.scrollY;
+      const prevUpGap = now - lastUpWheelAt;
+      lastUpWheelAt = now;
 
-      if (lock !== null) {
-        if (Math.abs(y - lock.targetY) <= 4 || now > lock.until) {
-          const endedLock = lock;
-          lock = null;
-          cooldownUntil = now + 220;
-          if (
-            now - endedLock.startedAt < 420 &&
-            Math.sign(event.deltaY) === (endedLock.direction === 'down' ? 1 : -1)
-          ) {
-            event.preventDefault();
-            return;
-          }
+      if (snapActive) {
+        if (Math.abs(y - snapTargetY) <= 4 || now > snapUntil) {
+          snapActive = false;
         } else {
+          if (snapTargetY > 0 && prevUpGap < 180) {
+            boundaryGateUntil = now + 240;
+          }
           event.preventDefault();
           return;
         }
       }
 
-      if (event.deltaY > 0) {
-        if (y < boundary - 4) {
-          event.preventDefault();
-          if (now >= cooldownUntil) {
-            startSnap('down', boundary);
-          }
-        }
-      } else if (y > 4 && (y < boundary - 4 || y + event.deltaY < boundary)) {
+      // Scrolling up from below Articles across the boundary -> first catch & park at Articles.
+      if (y > boundary + 4 && y + event.deltaY <= boundary + 4) {
         event.preventDefault();
-        if (now >= cooldownUntil) {
-          startSnap('up', 0);
+        boundaryGateUntil = now + 260;
+        smoothScrollTo(boundary);
+        return;
+      }
+
+      // Already parked at Articles boundary:
+      if (Math.abs(y - boundary) <= 12) {
+        if (now < boundaryGateUntil) {
+          if (prevUpGap < 180) {
+            boundaryGateUntil = now + 220;
+          }
+          event.preventDefault();
+          return;
+        }
+        // Second deliberate upward scroll -> return straight to Hero top.
+        event.preventDefault();
+        smoothScrollTo(0);
+        return;
+      }
+
+      // Inside Hero while scrolling up: respect active boundary gate, otherwise return to top.
+      if (y > 4 && y < boundary - 12) {
+        event.preventDefault();
+        if (now < boundaryGateUntil) {
+          if (prevUpGap < 180) {
+            boundaryGateUntil = now + 220;
+          }
+          smoothScrollTo(boundary);
+        } else {
+          smoothScrollTo(0);
         }
       }
     };
 
-    const handleTouchStart = (event: TouchEvent): void => {
+    const handleTouchStart = (): void => {
       isTouching = true;
-      touchStartY = event.touches[0]?.clientY ?? null;
-      touchStartScrollY = window.scrollY;
+      snapActive = false;
+      const boundary = getSnapBoundary();
+      gestureStartedBelowBoundary = window.scrollY > boundary + 12;
+      if (settleTimer !== null) {
+        window.clearTimeout(settleTimer);
+        settleTimer = null;
+      }
     };
 
-    const handleTouchEnd = (event: TouchEvent): void => {
+    const handleTouchEnd = (): void => {
       isTouching = false;
-      const boundary = getSnapBoundary();
-      if (boundary < 80) {
-        return;
-      }
-      const y = window.scrollY;
-      if (y <= 6 || y >= boundary - 6) {
-        return;
-      }
-      const endY = event.changedTouches[0]?.clientY;
-      const fingerDelta = touchStartY !== null && endY !== undefined ? touchStartY - endY : 0;
-      const scrollDelta = y - touchStartScrollY;
-      if (fingerDelta > 16 || scrollDelta > 12) {
-        startSnap('down', boundary);
-      } else if (fingerDelta < -16 || scrollDelta < -12) {
-        startSnap('up', 0);
-      }
+      scheduleSettle();
     };
 
     const handleScroll = (): void => {
+      if (document.body.style.overflow === 'hidden') {
+        return;
+      }
       const y = window.scrollY;
       const delta = y - lastScrollY;
       lastScrollY = y;
+
       if (delta > 0) {
         lastDirection = 'down';
+        gestureStartedBelowBoundary = false;
       } else if (delta < 0) {
         lastDirection = 'up';
       }
 
-      if (lock !== null) {
-        if (Math.abs(y - lock.targetY) <= 4) {
-          lock = null;
-          cooldownUntil = Date.now() + 200;
+      if (snapActive) {
+        if (Math.abs(y - snapTargetY) <= 4 || Date.now() > snapUntil) {
+          snapActive = false;
         }
         return;
       }
 
-      if (isTouching || Date.now() < cooldownUntil) {
+      if (isTouching) {
         return;
       }
 
-      if (settleTimer !== null) {
+      const boundary = getSnapBoundary();
+      if (delta < 0 && y > boundary + 12) {
+        gestureStartedBelowBoundary = true;
+      }
+
+      if (boundary >= 80 && y > 10 && y < boundary - 10) {
+        scheduleSettle();
+      } else if (settleTimer !== null) {
         window.clearTimeout(settleTimer);
-      }
-      settleTimer = window.setTimeout(() => {
         settleTimer = null;
-        if (isTouching || lock !== null || Date.now() < cooldownUntil) {
-          return;
-        }
-        const boundary = getSnapBoundary();
-        const currentY = window.scrollY;
-        if (boundary >= 80 && currentY > 6 && currentY < boundary - 6) {
-          if (lastDirection === 'down') {
-            startSnap('down', boundary);
-          } else {
-            startSnap('up', 0);
-          }
-        }
-      }, 120);
+      }
     };
 
     window.addEventListener('wheel', handleWheel, { passive: false });
@@ -275,7 +317,7 @@ function HomePage(): ReactElement {
         return;
       }
       const gap = Math.floor(galleryNode.offsetHeight - articlesNode.offsetHeight - 28);
-      setCompensationHeight(gap > 0 ? gap : 0);
+      setCompensationHeight(gap > 0 ? Math.min(gap, 520) : 0);
     };
 
     updateHeightGap();
