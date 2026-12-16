@@ -54,20 +54,31 @@ const groups = [
 ] as const;
 
 interface ProfileImageFieldConfig {
-  readonly key: 'logoUrl' | 'heroImageUrl' | 'notebookImageUrl' | 'friendsImageUrl';
+  readonly key: 'logoUrl' | 'avatarUrl' | 'heroImageUrl' | 'notebookImageUrl' | 'friendsImageUrl';
   readonly label: string;
   readonly hint: string;
   readonly placeholder: string;
   readonly defaultValue: string;
   readonly defaultAspect: AspectPreset;
   readonly defaultMaxEdge: number;
+  readonly circularPreview?: boolean;
 }
 
 const imageFields: readonly ProfileImageFieldConfig[] = [
   {
+    key: 'avatarUrl',
+    label: '站长头像（首页圆形头像）',
+    hint: '显示在首页封面向下叠压的圆形头像位（推荐 1:1），留空时自动显示作者名首字。',
+    placeholder: '/art/avatar.webp 或 https://...',
+    defaultValue: '',
+    defaultAspect: '1:1',
+    defaultMaxEdge: 512,
+    circularPreview: true,
+  },
+  {
     key: 'logoUrl',
     label: '站点 Logo / Favicon',
-    hint: '显示在顶栏左上角与浏览器标签图标，留空时自动显示站点首字母。',
+    hint: '显示在桌面端顶栏左上角与浏览器标签图标，留空时自动显示站点首字母。',
     placeholder: '/art/logo.png 或 https://...',
     defaultValue: '',
     defaultAspect: '1:1',
@@ -75,12 +86,12 @@ const imageFields: readonly ProfileImageFieldConfig[] = [
   },
   {
     key: 'heroImageUrl',
-    label: '首页主视觉图片',
-    hint: '显示在首页顶部右侧插画框（推荐 4:3），留空则隐藏该图片区域。',
+    label: '首页顶部通栏封面图',
+    hint: '全幅平铺在首页顶部背景（推荐 16:9），留空则切换为无封面清透版式。',
     placeholder: DEFAULT_HERO_IMAGE_URL,
     defaultValue: DEFAULT_HERO_IMAGE_URL,
-    defaultAspect: '4:3',
-    defaultMaxEdge: 1600,
+    defaultAspect: '16:9',
+    defaultMaxEdge: 1920,
   },
   {
     key: 'notebookImageUrl',
@@ -227,7 +238,11 @@ export function ProfileTab({ token, profile, onUpdated, onNotify }: ProfileTabPr
               className="flex flex-col justify-between gap-2.5 border border-slate-200 bg-slate-50/60 p-3.5 dark:border-slate-800 dark:bg-slate-900/60"
             >
               <div className="flex items-start gap-3">
-                <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden border border-slate-300 bg-white dark:border-slate-700 dark:bg-[#dce2ec]">
+                <div
+                  className={`flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden border border-slate-300 bg-white dark:border-slate-700 dark:bg-[#dce2ec] ${
+                    field.circularPreview === true ? 'rounded-full' : ''
+                  }`}
+                >
                   {currentValue.trim() !== '' ? (
                     <img
                       src={resolveMediaUrl(currentValue)}
@@ -235,10 +250,12 @@ export function ProfileTab({ token, profile, onUpdated, onNotify }: ProfileTabPr
                       className="h-full w-full object-cover"
                     />
                   ) : (
-                    <span className="font-mono text-[10px] text-slate-400 dark:text-slate-600">
-                      {field.key === 'logoUrl'
-                        ? (Array.from(form.siteName)[0]?.toUpperCase() ?? 'LOGO')
-                        : 'NONE'}
+                    <span className="font-mono text-xs font-semibold text-slate-400 dark:text-slate-600">
+                      {field.key === 'avatarUrl'
+                        ? (Array.from(form.authorName.trim())[0]?.toUpperCase() ?? '站')
+                        : field.key === 'logoUrl'
+                          ? (Array.from(form.siteName.trim())[0]?.toUpperCase() ?? 'LOGO')
+                          : 'NONE'}
                     </span>
                   )}
                 </div>

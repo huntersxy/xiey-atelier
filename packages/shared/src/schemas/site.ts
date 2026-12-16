@@ -67,6 +67,7 @@ export const displaySchema = z.object({
   siteUrl: safeSiteUrlSchema.default(''),
   headerNote: z.string().trim().max(40).default('PERSONAL SITE'),
   logoUrl: safeImageUrlSchema.default(''),
+  avatarUrl: safeImageUrlSchema.default(''),
   heroImageUrl: safeImageUrlSchema.default(DEFAULT_HERO_IMAGE_URL),
   notebookImageUrl: safeImageUrlSchema.default(DEFAULT_NOTEBOOK_IMAGE_URL),
   friendsImageUrl: safeImageUrlSchema.default(DEFAULT_FRIENDS_IMAGE_URL),

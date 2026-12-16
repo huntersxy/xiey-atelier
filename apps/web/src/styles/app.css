@@ -1060,22 +1060,8 @@ html[data-theme-transition='1']::view-transition-new(root) {
   animation: divider-glint 20s ease-in-out infinite;
 }
 
-@keyframes hero-kenburns {
-  0%,
-  100% {
-    transform: scale(1) translate3d(0, 0, 0);
-  }
-  50% {
-    transform: scale(1.038) translate3d(0, -4px, 0);
-  }
-}
-
 .animate-pulse-gentle {
   animation: pulse-gentle 4.8s ease-in-out infinite;
-}
-
-.animate-hero-kenburns {
-  animation: hero-kenburns 34s ease-in-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {

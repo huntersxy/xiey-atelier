@@ -52,7 +52,31 @@ export function AppShell({ children }: AppShellProps): ReactElement {
     };
   }, [pathname, profile]);
 
+  const [isOverHero, setIsOverHero] = useState(true);
+
+  const isHome = pathname === '/';
   const isArticlePage = pathname.startsWith('/articles/');
+  const isFullBleedHome = isHome && profile?.display.heroImageUrl.trim() !== '';
+
+  useEffect(() => {
+    if (!isFullBleedHome) {
+      setIsOverHero(false);
+      return;
+    }
+
+    const updateHeroState = (): void => {
+      const threshold = window.innerWidth >= 1024 ? 420 : window.innerWidth >= 640 ? 330 : 230;
+      setIsOverHero(window.scrollY < threshold);
+    };
+
+    updateHeroState();
+    window.addEventListener('scroll', updateHeroState, { passive: true });
+    window.addEventListener('resize', updateHeroState, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', updateHeroState);
+      window.removeEventListener('resize', updateHeroState);
+    };
+  }, [isFullBleedHome]);
 
   useEffect(() => {
     if (pathname !== '/') {
@@ -92,6 +116,25 @@ export function AppShell({ children }: AppShellProps): ReactElement {
     };
   }, [pathname, isArticlePage]);
 
+  const overCover = isFullBleedHome && isOverHero;
+
+  const capsuleSurface = overCover
+    ? 'border border-white/25 bg-slate-950/24 text-white shadow-[0_8px_24px_-10px_rgba(0,0,0,0.42)] backdrop-blur-md'
+    : 'border border-slate-900/[0.11] bg-slate-900/[0.06] text-[#11131a] shadow-[0_8px_24px_-12px_rgba(15,23,42,0.16)] backdrop-blur-xl dark:border-white/[0.14] dark:bg-white/[0.08] dark:text-[#f4f6fb] dark:shadow-[0_10px_28px_-12px_rgba(0,0,0,0.68)]';
+
+  const capsuleHover = overCover
+    ? 'hover:border-white/45 hover:bg-slate-950/38'
+    : 'hover:border-[#5b5bd6]/40 hover:bg-slate-900/[0.1] dark:hover:border-[#818cf8]/45 dark:hover:bg-white/[0.13]';
+
+  const navItemClass = (isActive: boolean): string =>
+    overCover
+      ? isActive
+        ? 'bg-white/22 text-white'
+        : 'text-white/85 hover:bg-white/12 hover:text-white'
+      : isActive
+        ? 'bg-[#5b5bd6]/14 text-[#5b5bd6] dark:bg-[#818cf8]/22 dark:text-[#c7d2fe]'
+        : 'text-slate-700 hover:bg-slate-900/[0.06] hover:text-[#11131a] dark:text-slate-300 dark:hover:bg-white/[0.08] dark:hover:text-white';
+
   return (
     <ProfileContext.Provider value={{ profile, update }}>
       {!isArticlePage && (
@@ -109,33 +152,38 @@ export function AppShell({ children }: AppShellProps): ReactElement {
 
       <AetherBackdrop />
 
-      <div className="relative flex min-h-screen flex-col overflow-x-clip wrap-anywhere">
-        <header className="vt-header sticky top-0 z-30 border-b border-slate-900/[0.08] bg-white/80 backdrop-blur-xl dark:border-slate-400/[0.12] dark:bg-[#0c0e16]/82">
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 -bottom-px h-px overflow-hidden"
-          >
-            <div className="animate-rim-glint-slow h-full w-1/4 bg-gradient-to-r from-transparent via-[#5b5bd6]/55 to-transparent dark:via-[#818cf8]/60" />
-          </div>
-          <div
-            aria-hidden="true"
-            className={`pointer-events-none absolute inset-x-0 bottom-0 h-[1.5px] overflow-hidden transition-opacity duration-200 ${
-              isRouteLoading ? 'opacity-100 delay-100' : 'opacity-0 delay-0'
-            }`}
-          >
-            <div
-              className={`h-full w-1/2 bg-gradient-to-r from-transparent via-[#5b5bd6] to-transparent dark:via-[#818cf8] ${
-                isRouteLoading ? 'animate-route-progress' : ''
-              }`}
-            />
-          </div>
+      <div
+        aria-hidden="true"
+        className={`pointer-events-none fixed inset-x-0 top-0 z-40 h-[2px] overflow-hidden transition-opacity duration-200 ${
+          isRouteLoading ? 'opacity-100 delay-100' : 'opacity-0 delay-0'
+        }`}
+      >
+        <div
+          className={`h-full w-1/2 bg-gradient-to-r from-transparent via-[#5b5bd6] to-transparent dark:via-[#818cf8] ${
+            isRouteLoading ? 'animate-route-progress' : ''
+          }`}
+        />
+      </div>
 
-          <div className="mx-auto flex w-full max-w-[1720px] items-center justify-between gap-3 px-4 py-2.5 sm:px-8 sm:py-3.5 lg:px-10 2xl:px-14">
+      <div className="relative flex min-h-screen flex-col overflow-x-clip wrap-anywhere">
+        <header
+          className={`vt-header pointer-events-none z-30 w-full ${
+            isFullBleedHome ? 'fixed inset-x-0 top-0' : 'sticky top-0'
+          }`}
+        >
+          <div className="mx-auto flex w-full max-w-[1720px] items-center justify-between gap-2 px-3 pt-3 sm:px-8 sm:pt-4 lg:px-10 2xl:px-14">
+            {/* Brand Capsule (Desktop only) */}
             <Link
               to="/"
-              className="group flex min-w-0 shrink items-center gap-2.5 text-[#11131a] transition-colors dark:text-[#eceef4]"
+              className={`pointer-events-auto group hidden h-10 min-w-0 shrink items-center gap-2 rounded-full pl-1.5 pr-3.5 transition-all duration-200 md:flex ${capsuleSurface} ${capsuleHover}`}
             >
-              <span className="relative flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-slate-900/12 bg-white font-mono text-xs font-semibold text-[#11131a] shadow-xs transition-colors group-hover:border-[#5b5bd6]/50 group-hover:text-[#5b5bd6] dark:border-slate-400/20 dark:bg-[#141724] dark:text-[#eceef4] dark:group-hover:border-[#818cf8]/50 dark:group-hover:text-[#a5b4fc]">
+              <span
+                className={`relative flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full font-mono text-xs font-semibold transition-colors ${
+                  overCover
+                    ? 'border border-white/25 bg-white/15 text-white'
+                    : 'border border-slate-900/10 bg-slate-900/[0.06] text-[#11131a] dark:border-white/15 dark:bg-white/10 dark:text-[#f4f6fb]'
+                }`}
+              >
                 {display?.logoUrl !== undefined && display.logoUrl.length > 0 ? (
                   <img
                     src={resolveMediaUrl(display.logoUrl)}
@@ -147,12 +195,16 @@ export function AppShell({ children }: AppShellProps): ReactElement {
                   Array.from(siteName)[0]?.toUpperCase()
                 )}
               </span>
-              <span className="font-display truncate whitespace-nowrap text-[15px] font-semibold tracking-tight text-[#11131a] transition-colors group-hover:text-[#5b5bd6] dark:text-[#eceef4] dark:group-hover:text-[#a5b4fc]">
+              <span className="font-display truncate whitespace-nowrap text-sm font-semibold tracking-tight">
                 {siteName}
               </span>
             </Link>
 
-            <nav aria-label="首页板块导航" className="hidden items-center gap-2 md:flex lg:gap-4">
+            {/* Navigation Capsule */}
+            <nav
+              aria-label="首页板块导航"
+              className={`pointer-events-auto flex h-9 min-w-0 items-center gap-0.5 rounded-full p-1 transition-all duration-200 md:h-10 ${capsuleSurface}`}
+            >
               {SECTION_ANCHORS.map((item) => {
                 const isActive = activeSections.includes(item.hash);
                 return (
@@ -160,34 +212,29 @@ export function AppShell({ children }: AppShellProps): ReactElement {
                     key={item.hash}
                     to="/"
                     hash={item.hash}
-                    className={`group/nav relative flex shrink-0 items-center gap-1.5 whitespace-nowrap px-2.5 py-1.5 text-sm font-medium transition-colors ${
-                      isActive
-                        ? 'text-[#11131a] dark:text-white'
-                        : 'text-slate-600 hover:text-[#11131a] dark:text-slate-400 dark:hover:text-[#eceef4]'
-                    }`}
+                    className={`flex h-full shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-xs font-medium transition-colors duration-200 sm:px-3.5 md:text-sm ${navItemClass(isActive)}`}
                   >
                     <span
-                      className={`font-mono text-[10px] ${
-                        isActive
-                          ? 'text-[#5b5bd6] dark:text-[#818cf8]'
-                          : 'text-slate-400 transition-colors group-hover/nav:text-[#5b5bd6] dark:text-slate-500 dark:group-hover/nav:text-[#818cf8]'
+                      className={`hidden font-mono text-[10px] md:inline ${
+                        overCover
+                          ? isActive
+                            ? 'text-white'
+                            : 'text-white/60'
+                          : isActive
+                            ? 'text-[#5b5bd6] dark:text-[#a5b4fc]'
+                            : 'text-slate-400 dark:text-slate-500'
                       }`}
                     >
                       {item.index}
                     </span>
                     <span>{item.label}</span>
-                    <span
-                      aria-hidden="true"
-                      className={`pointer-events-none absolute inset-x-2.5 bottom-0 h-[1.5px] origin-left bg-[#5b5bd6] transition-transform duration-200 dark:bg-[#818cf8] ${
-                        isActive ? 'scale-x-100' : 'scale-x-0 group-hover/nav:scale-x-100'
-                      }`}
-                    />
                   </Link>
                 );
               })}
             </nav>
 
-            <div className="flex shrink-0 items-center gap-2">
+            {/* Right Action Capsules */}
+            <div className="pointer-events-auto flex shrink-0 items-center gap-1.5 sm:gap-2">
               <button
                 type="button"
                 onClick={(event) => {
@@ -195,7 +242,7 @@ export function AppShell({ children }: AppShellProps): ReactElement {
                 }}
                 aria-label={theme === 'dark' ? '切换为日间模式' : '切换为夜间模式'}
                 title={theme === 'dark' ? '切换为日间模式' : '切换为夜间模式'}
-                className="geek-btn group/theme flex h-9 w-9 shrink-0 items-center justify-center border border-slate-900/10 bg-white/80 text-slate-600 shadow-xs hover:border-[#5b5bd6]/40 hover:text-[#11131a] dark:border-slate-400/16 dark:bg-[#141724]/85 dark:text-slate-300 dark:hover:border-[#818cf8]/45 dark:hover:text-white"
+                className={`group/theme flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-all duration-200 hover:-translate-y-0.5 md:h-10 md:w-10 ${capsuleSurface} ${capsuleHover}`}
               >
                 {theme === 'dark' ? (
                   <svg
@@ -228,44 +275,21 @@ export function AppShell({ children }: AppShellProps): ReactElement {
               </button>
               <Link
                 to="/admin"
-                className="geek-btn flex h-9 shrink-0 items-center whitespace-nowrap border border-[#11131a] bg-[#11131a] px-3.5 font-mono text-xs font-medium text-white shadow-xs hover:border-[#5b5bd6] hover:bg-[#5b5bd6] dark:border-slate-200/15 dark:bg-[#eceef4] dark:text-[#0a0c12] dark:hover:border-[#818cf8] dark:hover:bg-[#818cf8] dark:hover:text-white"
+                className={`flex h-9 shrink-0 items-center whitespace-nowrap rounded-full px-3 font-mono text-xs font-medium transition-all duration-200 hover:-translate-y-0.5 md:h-10 md:px-4 ${capsuleSurface} ${capsuleHover}`}
               >
                 <span>后台</span>
               </Link>
             </div>
           </div>
-
-          <nav
-            aria-label="移动端首页板块导航"
-            className="grid grid-cols-4 border-t border-slate-900/[0.06] px-2 md:hidden dark:border-slate-400/[0.08]"
-          >
-            {SECTION_ANCHORS.map((item) => {
-              const isActive = activeSections.includes(item.hash);
-              return (
-                <Link
-                  key={item.hash}
-                  to="/"
-                  hash={item.hash}
-                  className={`relative flex min-w-0 items-center justify-center whitespace-nowrap py-2 text-xs font-medium transition-colors ${
-                    isActive
-                      ? 'text-[#11131a] dark:text-white'
-                      : 'text-slate-600 hover:text-[#11131a] dark:text-slate-400 dark:hover:text-[#eceef4]'
-                  }`}
-                >
-                  <span>{item.label}</span>
-                  <span
-                    aria-hidden="true"
-                    className={`pointer-events-none absolute inset-x-4 bottom-0 h-[1.5px] origin-left bg-[#5b5bd6] transition-transform duration-200 dark:bg-[#818cf8] ${
-                      isActive ? 'scale-x-100' : 'scale-x-0'
-                    }`}
-                  />
-                </Link>
-              );
-            })}
-          </nav>
         </header>
 
-        <main className="vt-main mx-auto w-full max-w-[1720px] flex-1 px-5 py-10 sm:px-8 sm:py-12 lg:px-10 2xl:px-14">
+        <main
+          className={
+            isHome
+              ? 'vt-main w-full flex-1 pb-12 sm:pb-14'
+              : 'vt-main mx-auto w-full max-w-[1720px] flex-1 px-5 pt-6 pb-10 sm:px-8 sm:pt-8 sm:pb-12 lg:px-10 2xl:px-14'
+          }
+        >
           {children}
         </main>
 
