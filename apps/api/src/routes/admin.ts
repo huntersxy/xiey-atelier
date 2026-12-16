@@ -78,6 +78,17 @@ export function createAdminRoute(
     return { token: decrypted, updatedAt: record.updatedAt };
   };
 
+  const SESSION_PURGE_INTERVAL_MS = 5 * 60 * 1000;
+
+  let lastSessionPurgeAtMs = 0;
+
+  const maybePurgeExpiredSessions = (nowMs: number, nowIso: string): void => {
+    if (nowMs - lastSessionPurgeAtMs >= SESSION_PURGE_INTERVAL_MS) {
+      lastSessionPurgeAtMs = nowMs;
+      repository.purgeExpiredSessions(nowIso);
+    }
+  };
+
   const requireAdmin = async (
     c: Context<{ Variables: RequestIdVariables }>,
     next: () => Promise<void>,
@@ -86,8 +97,9 @@ export function createAdminRoute(
     if (token === undefined) {
       return c.json(apiErrorBody(c, 'UNAUTHORIZED', 'Missing admin authorization token.'), 401);
     }
-    const nowIso = new Date().toISOString();
-    repository.purgeExpiredSessions(nowIso);
+    const nowMs = Date.now();
+    const nowIso = new Date(nowMs).toISOString();
+    maybePurgeExpiredSessions(nowMs, nowIso);
     const session = repository.findSession(token);
     if (session === undefined || session.expiresAt <= nowIso) {
       return c.json(apiErrorBody(c, 'UNAUTHORIZED', 'Invalid or expired admin session.'), 401);
@@ -103,10 +115,12 @@ export function createAdminRoute(
         return c.json(apiErrorBody(c, 'UNAUTHORIZED', 'Invalid admin password.'), 401);
       }
 
-      const now = new Date();
-      repository.purgeExpiredSessions(now.toISOString());
+      const nowMs = Date.now();
+      const nowIso = new Date(nowMs).toISOString();
+      lastSessionPurgeAtMs = nowMs;
+      repository.purgeExpiredSessions(nowIso);
       const token = generateSessionToken();
-      const expiresAt = new Date(now.getTime() + SESSION_TTL_MS).toISOString();
+      const expiresAt = new Date(nowMs + SESSION_TTL_MS).toISOString();
       repository.createSession(token, expiresAt);
 
       const body: AdminLoginResponse = { token, expiresAt };
@@ -118,8 +132,9 @@ export function createAdminRoute(
         const body: AdminSession = { authenticated: false };
         return c.json(body, 200);
       }
-      const nowIso = new Date().toISOString();
-      repository.purgeExpiredSessions(nowIso);
+      const nowMs = Date.now();
+      const nowIso = new Date(nowMs).toISOString();
+      maybePurgeExpiredSessions(nowMs, nowIso);
       const session = repository.findSession(token);
       if (session === undefined || session.expiresAt <= nowIso) {
         const body: AdminSession = { authenticated: false };

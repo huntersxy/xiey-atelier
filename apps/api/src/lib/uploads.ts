@@ -30,13 +30,13 @@ export class UploadValidationError extends Error {
 }
 
 export interface StoredImageFile {
-  readonly bytes: Uint8Array;
+  readonly bytes: Uint8Array<ArrayBuffer>;
   readonly contentType: string;
 }
 
 export interface UploadStorage {
   saveImage(bytes: Uint8Array): UploadedImageResponse;
-  readImage(filename: string): StoredImageFile | undefined;
+  readImage(filename: string): Promise<StoredImageFile | undefined> | StoredImageFile | undefined;
 }
 
 export function detectImageFormat(bytes: Uint8Array): DetectedImageFormat | undefined {

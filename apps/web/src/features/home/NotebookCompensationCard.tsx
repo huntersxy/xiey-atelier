@@ -3,6 +3,7 @@ import { Link } from '@tanstack/react-router';
 import { type ReactElement, useMemo } from 'react';
 import { CornerMarks } from '@/components/PencilDecor';
 import { resolveMediaUrl } from '@/lib/api';
+import { GALLERY_CATEGORY_LABELS } from '@/lib/galleryCategories';
 
 interface DigestItem {
   readonly key: string;
@@ -83,11 +84,18 @@ function buildDigestItems(feed: HomeFeed): readonly DigestItem[] {
 
   const latestGallery = feed.gallery[0];
   if (latestGallery !== undefined) {
+    const galleryHeading =
+      latestGallery.title.trim() !== ''
+        ? latestGallery.title.trim()
+        : GALLERY_CATEGORY_LABELS[latestGallery.category];
+    const galleryDetailParts = [galleryHeading, latestGallery.location.trim()].filter(
+      (part) => part !== '',
+    );
     items.push({
       key: `gallery-${latestGallery.id}`,
       tag: '画廊',
       label: '最新影像',
-      detail: `${latestGallery.title} · ${latestGallery.location}（${latestGallery.takenAt}）`,
+      detail: `${galleryDetailParts.join(' · ')}（${latestGallery.takenAt}）`,
     });
   }
 
@@ -113,12 +121,12 @@ function buildDigestItems(feed: HomeFeed): readonly DigestItem[] {
       detail: `${String(categories.size)} 个分类 · 累计 ${String(totalMinutes)} 分钟阅读 · ${String(featuredCount)} 篇精选`,
     });
   } else if (feed.gallery.length > 0) {
-    const locations = new Set(feed.gallery.map((item) => item.location));
+    const categories = new Set(feed.gallery.map((item) => item.category));
     items.push({
       key: 'gallery-stats',
       tag: '归档',
       label: '画廊统计',
-      detail: `共 ${String(feed.gallery.length)} 件作品 · 覆盖 ${String(locations.size)} 处地点`,
+      detail: `共 ${String(feed.gallery.length)} 件作品 · ${String(categories.size)} 个分类`,
     });
   }
 

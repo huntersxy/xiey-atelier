@@ -109,7 +109,7 @@ export function AppShell({ children }: AppShellProps): ReactElement {
 
       <AetherBackdrop />
 
-      <div className="relative flex min-h-screen flex-col wrap-anywhere">
+      <div className="relative flex min-h-screen flex-col overflow-x-clip wrap-anywhere">
         <header className="vt-header sticky top-0 z-30 border-b border-slate-900/[0.08] bg-white/80 backdrop-blur-xl dark:border-slate-400/[0.12] dark:bg-[#0c0e16]/82">
           <div
             aria-hidden="true"
@@ -130,10 +130,10 @@ export function AppShell({ children }: AppShellProps): ReactElement {
             />
           </div>
 
-          <div className="mx-auto flex w-full max-w-[1720px] items-center justify-between gap-4 px-5 py-3.5 sm:px-8 lg:px-10 2xl:px-14">
+          <div className="mx-auto flex w-full max-w-[1720px] items-center justify-between gap-3 px-4 py-2.5 sm:px-8 sm:py-3.5 lg:px-10 2xl:px-14">
             <Link
               to="/"
-              className="group flex min-w-0 shrink-0 items-center gap-2.5 text-[#11131a] transition-colors dark:text-[#eceef4]"
+              className="group flex min-w-0 shrink items-center gap-2.5 text-[#11131a] transition-colors dark:text-[#eceef4]"
             >
               <span className="relative flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-slate-900/12 bg-white font-mono text-xs font-semibold text-[#11131a] shadow-xs transition-colors group-hover:border-[#5b5bd6]/50 group-hover:text-[#5b5bd6] dark:border-slate-400/20 dark:bg-[#141724] dark:text-[#eceef4] dark:group-hover:border-[#818cf8]/50 dark:group-hover:text-[#a5b4fc]">
                 {display?.logoUrl !== undefined && display.logoUrl.length > 0 ? (
@@ -152,7 +152,7 @@ export function AppShell({ children }: AppShellProps): ReactElement {
               </span>
             </Link>
 
-            <nav aria-label="首页板块导航" className="flex items-center gap-1 sm:gap-2 md:gap-4">
+            <nav aria-label="首页板块导航" className="hidden items-center gap-2 md:flex lg:gap-4">
               {SECTION_ANCHORS.map((item) => {
                 const isActive = activeSections.includes(item.hash);
                 return (
@@ -160,14 +160,14 @@ export function AppShell({ children }: AppShellProps): ReactElement {
                     key={item.hash}
                     to="/"
                     hash={item.hash}
-                    className={`group/nav relative flex shrink-0 items-center gap-1.5 whitespace-nowrap px-2.5 py-1.5 text-xs font-medium transition-colors sm:text-sm ${
+                    className={`group/nav relative flex shrink-0 items-center gap-1.5 whitespace-nowrap px-2.5 py-1.5 text-sm font-medium transition-colors ${
                       isActive
                         ? 'text-[#11131a] dark:text-white'
                         : 'text-slate-600 hover:text-[#11131a] dark:text-slate-400 dark:hover:text-[#eceef4]'
                     }`}
                   >
                     <span
-                      className={`hidden font-mono text-[10px] md:inline ${
+                      className={`font-mono text-[10px] ${
                         isActive
                           ? 'text-[#5b5bd6] dark:text-[#818cf8]'
                           : 'text-slate-400 transition-colors group-hover/nav:text-[#5b5bd6] dark:text-slate-500 dark:group-hover/nav:text-[#818cf8]'
@@ -234,6 +234,35 @@ export function AppShell({ children }: AppShellProps): ReactElement {
               </Link>
             </div>
           </div>
+
+          <nav
+            aria-label="移动端首页板块导航"
+            className="grid grid-cols-4 border-t border-slate-900/[0.06] px-2 md:hidden dark:border-slate-400/[0.08]"
+          >
+            {SECTION_ANCHORS.map((item) => {
+              const isActive = activeSections.includes(item.hash);
+              return (
+                <Link
+                  key={item.hash}
+                  to="/"
+                  hash={item.hash}
+                  className={`relative flex min-w-0 items-center justify-center whitespace-nowrap py-2 text-xs font-medium transition-colors ${
+                    isActive
+                      ? 'text-[#11131a] dark:text-white'
+                      : 'text-slate-600 hover:text-[#11131a] dark:text-slate-400 dark:hover:text-[#eceef4]'
+                  }`}
+                >
+                  <span>{item.label}</span>
+                  <span
+                    aria-hidden="true"
+                    className={`pointer-events-none absolute inset-x-4 bottom-0 h-[1.5px] origin-left bg-[#5b5bd6] transition-transform duration-200 dark:bg-[#818cf8] ${
+                      isActive ? 'scale-x-100' : 'scale-x-0'
+                    }`}
+                  />
+                </Link>
+              );
+            })}
+          </nav>
         </header>
 
         <main className="vt-main mx-auto w-full max-w-[1720px] flex-1 px-5 py-10 sm:px-8 sm:py-12 lg:px-10 2xl:px-14">

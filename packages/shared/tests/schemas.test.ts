@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import {
   articleDetailSchema,
+  galleryItemInputSchema,
   galleryQuerySchema,
   healthResponseSchema,
   homeFeedSchema,
@@ -95,6 +96,32 @@ describe('@xiey/shared schemas', () => {
   it('rejects invalid gallery category and project status', () => {
     expect(galleryQuerySchema.safeParse({ category: 'unknown' }).success).toBe(false);
     expect(projectsQuerySchema.safeParse({ status: 'paused' }).success).toBe(false);
+  });
+
+  it('accepts image-only gallery items with empty optional fields and new categories', () => {
+    const minimal = galleryItemInputSchema.safeParse({
+      title: '',
+      caption: '',
+      location: '',
+      takenAt: '2026-12-15',
+      category: 'game',
+      aspect: 'landscape',
+      imageUrl: '/api/v1/uploads/img-test.webp',
+      cameraNote: '',
+    });
+    expect(minimal.success).toBe(true);
+
+    const defaulted = galleryItemInputSchema.safeParse({
+      takenAt: '2026-12-15',
+      imageUrl: '/api/v1/uploads/img-ai.webp',
+    });
+    expect(defaulted.success).toBe(true);
+    if (defaulted.success) {
+      expect(defaulted.data.category).toBe('other');
+      expect(defaulted.data.title).toBe('');
+      expect(defaulted.data.location).toBe('');
+      expect(defaulted.data.cameraNote).toBe('');
+    }
   });
 
   it('rejects negative uptime in health response', () => {

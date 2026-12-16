@@ -753,4 +753,118 @@ describe('@xiey/api HTTP contract with SQLite & Admin', () => {
     expect(badLimitRes.status).toBe(400);
     expect(apiErrorSchema.safeParse(await badLimitRes.json()).success).toBe(true);
   });
+
+  it('serves ETag/304 conditional responses, invalidates caches on writes, compresses JSON, and preserves article prev/next navigation', async () => {
+    const repository = createSqliteRepository(':memory:');
+    const app = createApp({
+      corsOrigin: 'http://localhost:5173',
+      nodeEnv: 'test',
+      adminPassword: 'test-password',
+      repository,
+    });
+    const token = await loginAsAdmin(app);
+    const authHeaders = {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+    };
+
+    const firstHome = await app.request('/api/v1/home');
+    expect(firstHome.status).toBe(200);
+    const homeEtag1 = firstHome.headers.get('etag');
+    expect(homeEtag1).toBeTruthy();
+    expect(firstHome.headers.get('cache-control')).toBe('public, max-age=0, must-revalidate');
+
+    const cachedHome = await app.request('/api/v1/home', {
+      headers: { 'If-None-Match': homeEtag1 ?? '' },
+    });
+    expect(cachedHome.status).toBe(304);
+
+    // Gzip compression on public JSON responses
+    const gzipHome = await app.request('/api/v1/home', {
+      headers: { 'Accept-Encoding': 'gzip' },
+    });
+    expect(gzipHome.status).toBe(200);
+    expect(gzipHome.headers.get('content-encoding')).toBe('gzip');
+
+    // Create two articles and verify cache invalidation + prev/next order
+    const art1Res = await app.request('/api/v1/admin/articles', {
+      method: 'POST',
+      headers: authHeaders,
+      body: JSON.stringify({
+        slug: 'older-post',
+        title: 'Older Post',
+        excerpt: 'First post',
+        category: '工程',
+        tags: ['perf'],
+        publishedAt: '2026-12-10',
+        readingMinutes: 3,
+        featured: false,
+        sections: [{ id: 's1', heading: 'Intro', paragraphs: ['Hello older'] }],
+      }),
+    });
+    expect(art1Res.status).toBe(201);
+
+    const art2Res = await app.request('/api/v1/admin/articles', {
+      method: 'POST',
+      headers: authHeaders,
+      body: JSON.stringify({
+        slug: 'newer-post',
+        title: 'Newer Post',
+        excerpt: 'Second post',
+        category: '工程',
+        tags: ['perf'],
+        publishedAt: '2026-12-12',
+        readingMinutes: 4,
+        featured: true,
+        sections: [{ id: 's1', heading: 'Intro', paragraphs: ['Hello newer'] }],
+      }),
+    });
+    expect(art2Res.status).toBe(201);
+
+    // Old ETag must now be invalidated and return fresh 200 with updated articles
+    const refreshedHome = await app.request('/api/v1/home', {
+      headers: { 'If-None-Match': homeEtag1 ?? '' },
+    });
+    expect(refreshedHome.status).toBe(200);
+    const homeEtag2 = refreshedHome.headers.get('etag');
+    expect(homeEtag2).toBeTruthy();
+    expect(homeEtag2).not.toBe(homeEtag1);
+    const homeBody = homeFeedSchema.parse(await refreshedHome.json());
+    expect(homeBody.articles.map((a) => a.slug)).toEqual(['newer-post', 'older-post']);
+
+    // Indexed slug lookup preserves prev/next navigation
+    const olderDetailRes = await app.request('/api/v1/articles/older-post');
+    expect(olderDetailRes.status).toBe(200);
+    const olderDetail = (await olderDetailRes.json()) as {
+      prev: { slug: string } | null;
+      next: { slug: string } | null;
+    };
+    expect(olderDetail.prev?.slug).toBe('newer-post');
+    expect(olderDetail.next).toBeNull();
+
+    // Upload ETag / 304 and compression skip on binary images
+    const pngBytes = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x01]);
+    const form = new FormData();
+    form.append('file', new File([pngBytes], 'perf.png', { type: 'image/png' }));
+    const uploadRes = await app.request('/api/v1/admin/uploads/image', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+      body: form,
+    });
+    expect(uploadRes.status).toBe(201);
+    const uploaded = uploadedImageResponseSchema.parse(await uploadRes.json());
+
+    const imgRes = await app.request(uploaded.url, {
+      headers: { 'Accept-Encoding': 'gzip' },
+    });
+    expect(imgRes.status).toBe(200);
+    expect(imgRes.headers.get('content-encoding')).toBeNull();
+    const imgEtag = imgRes.headers.get('etag');
+    expect(imgEtag).toBeTruthy();
+
+    const img304Res = await app.request(uploaded.url, {
+      headers: { 'If-None-Match': imgEtag ?? '' },
+    });
+    expect(img304Res.status).toBe(304);
+  });
 });

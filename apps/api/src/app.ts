@@ -1,11 +1,13 @@
 import { type ApiError } from '@xiey/shared';
 import { Hono } from 'hono';
+import { compress } from 'hono/compress';
 import { cors } from 'hono/cors';
 import { logger } from 'hono/logger';
 import { requestId, type RequestIdVariables } from 'hono/request-id';
 import { secureHeaders } from 'hono/secure-headers';
 import type { SiteRepository } from './db/repository.ts';
 import type { FetchLike } from './lib/github.ts';
+import { createVersionedCacheMiddleware } from './lib/httpCache.ts';
 import { createMemoryUploadStorage, type UploadStorage } from './lib/uploads.ts';
 import { createAdminRoute } from './routes/admin.ts';
 import { createArticlesRoute } from './routes/articles.ts';
@@ -59,9 +61,34 @@ export function createApp(config: AppConfig) {
     cors({
       origin: parseCorsOrigins(config.corsOrigin),
       allowMethods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-      allowHeaders: ['Content-Type', 'Authorization'],
+      allowHeaders: ['Content-Type', 'Authorization', 'If-None-Match'],
+      exposeHeaders: ['ETag'],
     }),
   );
+
+  // Compress text/JSON/XML responses while skipping already-compressed binary uploads
+  const compressMiddleware = compress();
+  baseApp.use('/rss.xml', compressMiddleware);
+  baseApp.use('/api/v1/health', compressMiddleware);
+  baseApp.use('/api/v1/home', compressMiddleware);
+  baseApp.use('/api/v1/home/*', compressMiddleware);
+  baseApp.use('/api/v1/articles', compressMiddleware);
+  baseApp.use('/api/v1/articles/*', compressMiddleware);
+  baseApp.use('/api/v1/gallery', compressMiddleware);
+  baseApp.use('/api/v1/projects', compressMiddleware);
+  baseApp.use('/api/v1/friends', compressMiddleware);
+  baseApp.use('/api/v1/rss.xml', compressMiddleware);
+  baseApp.use('/api/v1/admin/*', compressMiddleware);
+
+  // Fast conditional-GET ETag / 304 Not Modified caching on public read endpoints
+  const versionedCache = createVersionedCacheMiddleware(config.repository);
+  baseApp.use('/api/v1/home', versionedCache);
+  baseApp.use('/api/v1/home/*', versionedCache);
+  baseApp.use('/api/v1/articles', versionedCache);
+  baseApp.use('/api/v1/articles/*', versionedCache);
+  baseApp.use('/api/v1/gallery', versionedCache);
+  baseApp.use('/api/v1/projects', versionedCache);
+  baseApp.use('/api/v1/friends', versionedCache);
 
   baseApp.notFound((c) => {
     const body: ApiError = {

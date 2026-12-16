@@ -39,6 +39,9 @@ export interface RssFeedSnapshot {
 }
 
 export interface SiteRepository {
+  getDataVersion(): number;
+  getLastUpdatedAt(): string;
+
   getProfile(): SiteProfile;
   updateProfile(input: SiteProfile): SiteProfile;
   getRssFeedSnapshot(): RssFeedSnapshot;

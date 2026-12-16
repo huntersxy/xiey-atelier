@@ -127,7 +127,16 @@ export const articlesQuerySchema = z.object({
 });
 export type ArticlesQuery = z.infer<typeof articlesQuerySchema>;
 
-export const galleryCategorySchema = z.enum(['landscape', 'street', 'minimal', 'studio']);
+export const galleryCategorySchema = z.enum([
+  'ai',
+  'game',
+  'illustration',
+  'landscape',
+  'street',
+  'minimal',
+  'studio',
+  'other',
+]);
 export type GalleryCategory = z.infer<typeof galleryCategorySchema>;
 
 export const galleryAspectSchema = z.enum(['landscape', 'portrait', 'square']);
@@ -135,14 +144,14 @@ export type GalleryAspect = z.infer<typeof galleryAspectSchema>;
 
 export const galleryItemSchema = z.object({
   id: z.string().min(1),
-  title: z.string().min(1).max(80),
-  caption: z.string().min(1).max(200),
-  location: z.string().min(1).max(80),
+  title: z.string().trim().max(80).default(''),
+  caption: z.string().trim().max(200).default(''),
+  location: z.string().trim().max(80).default(''),
   takenAt: z.iso.date(),
-  category: galleryCategorySchema,
-  aspect: galleryAspectSchema,
+  category: galleryCategorySchema.default('other'),
+  aspect: galleryAspectSchema.default('landscape'),
   imageUrl: z.string().min(1),
-  cameraNote: z.string().min(1).max(80),
+  cameraNote: z.string().trim().max(80).default(''),
 });
 export type GalleryItem = z.infer<typeof galleryItemSchema>;
 

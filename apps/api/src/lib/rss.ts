@@ -259,11 +259,19 @@ function renderArticleHtml(article: ArticleRecord, siteBaseUrl: string): string 
 function renderGalleryHtml(item: GalleryItem, siteBaseUrl: string): string {
   const parts: string[] = [];
   const safeImageUrl = resolveSafeAbsoluteUrl(item.imageUrl, siteBaseUrl);
+  const alt = item.title.trim() !== '' ? item.title.trim() : '画廊影像';
   if (safeImageUrl !== null) {
-    parts.push(`<p><img src="${escapeXml(safeImageUrl)}" alt="${escapeXml(item.title)}" /></p>`);
+    parts.push(`<p><img src="${escapeXml(safeImageUrl)}" alt="${escapeXml(alt)}" /></p>`);
   }
-  parts.push(`<p>${escapeXml(item.caption)}</p>`);
-  parts.push(`<p>${escapeXml(`${item.location} · ${item.cameraNote} · ${item.takenAt}`)}</p>`);
+  if (item.caption.trim() !== '') {
+    parts.push(`<p>${escapeXml(item.caption.trim())}</p>`);
+  }
+  const metaParts = [item.location.trim(), item.cameraNote.trim(), item.takenAt].filter(
+    (part) => part !== '',
+  );
+  if (metaParts.length > 0) {
+    parts.push(`<p>${escapeXml(metaParts.join(' · '))}</p>`);
+  }
   return parts.join('\n');
 }
 
@@ -351,8 +359,21 @@ export function buildRssFeedXml(options: BuildRssFeedOptions): string {
       }
       const pubDate = parseTimestamp(item.takenAt);
       const updatedAtMs = Math.max(pubDate.getTime(), parseTimestamp(record.updatedAt).getTime());
+      const galleryTitle =
+        item.title.trim() !== '' ? item.title.trim() : `${item.category} · ${item.takenAt}`;
+      const metaSummary = [item.location.trim(), item.cameraNote.trim()]
+        .filter((part) => part !== '')
+        .join(' · ');
+      const description =
+        item.caption.trim() !== ''
+          ? metaSummary !== ''
+            ? `${item.caption.trim()} (${metaSummary})`
+            : item.caption.trim()
+          : metaSummary !== ''
+            ? metaSummary
+            : galleryTitle;
       entries.push({
-        title: `[画廊] ${item.title}`,
+        title: `[画廊] ${galleryTitle}`,
         link: `${siteBaseUrl}/#gallery`,
         guid: `urn:xiey:gallery:${item.id}`,
         guidIsPermaLink: false,
@@ -360,7 +381,7 @@ export function buildRssFeedXml(options: BuildRssFeedOptions): string {
         updatedAtMs,
         author: authorValue,
         categories: uniqueCategories(['画廊', item.category]),
-        description: `${item.caption} (${item.location} · ${item.cameraNote})`,
+        description,
         contentHtml: renderGalleryHtml(item, siteBaseUrl),
       });
     }

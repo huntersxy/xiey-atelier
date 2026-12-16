@@ -8,6 +8,8 @@ import {
   type ArticleRecord,
   articleSectionSchema,
   type ArticleSummary,
+  DEFAULT_SITE_NAME,
+  displaySchema,
   type FriendLink,
   type FriendLinkInput,
   galleryAspectSchema,
@@ -19,8 +21,6 @@ import {
   type ProjectItemInput,
   type ProjectStatus,
   projectStatusSchema,
-  DEFAULT_SITE_NAME,
-  displaySchema,
   type SiteProfile,
 } from '@xiey/shared';
 import { z } from 'zod';
@@ -34,6 +34,8 @@ import {
 
 const stringArraySchema = z.array(z.string());
 const sectionsArraySchema = z.array(articleSectionSchema);
+
+const MAX_CACHED_ARTICLE_DETAILS = 64;
 
 const DEFAULT_PROFILE: SiteProfile = {
   display: displaySchema.parse({}),
@@ -59,7 +61,7 @@ interface ProfileRowWithMeta extends ProfileRow {
   readonly updated_at: string;
 }
 
-interface ArticleRow {
+interface ArticleSummaryRow {
   readonly id: string;
   readonly slug: string;
   readonly title: string;
@@ -69,12 +71,21 @@ interface ArticleRow {
   readonly published_at: string;
   readonly reading_minutes: number;
   readonly featured: number;
+}
+
+interface ArticleRow extends ArticleSummaryRow {
   readonly sections_json: string;
 }
 
 interface ArticleRowWithMeta extends ArticleRow {
   readonly created_at: string;
   readonly updated_at: string;
+}
+
+interface ArticleNavRow {
+  readonly slug: string;
+  readonly title: string;
+  readonly published_at: string;
 }
 
 interface GalleryRow {
@@ -132,7 +143,7 @@ interface SecretRow {
   readonly updated_at: string;
 }
 
-function toArticleRecord(row: ArticleRow): ArticleRecord {
+function toArticleSummaryFromRow(row: ArticleSummaryRow): ArticleSummary {
   return {
     id: row.id,
     slug: row.slug,
@@ -143,29 +154,21 @@ function toArticleRecord(row: ArticleRow): ArticleRecord {
     publishedAt: row.published_at,
     readingMinutes: row.reading_minutes,
     featured: row.featured === 1,
+  };
+}
+
+function toArticleRecord(row: ArticleRow): ArticleRecord {
+  return {
+    ...toArticleSummaryFromRow(row),
     sections: sectionsArraySchema.parse(JSON.parse(row.sections_json)),
   };
 }
 
-function toArticleSummary(record: ArticleRecord): ArticleSummary {
+function toArticleNavItemFromRow(row: ArticleNavRow): ArticleNavItem {
   return {
-    id: record.id,
-    slug: record.slug,
-    title: record.title,
-    excerpt: record.excerpt,
-    category: record.category,
-    tags: record.tags,
-    publishedAt: record.publishedAt,
-    readingMinutes: record.readingMinutes,
-    featured: record.featured,
-  };
-}
-
-function toArticleNavItem(record: ArticleRecord): ArticleNavItem {
-  return {
-    slug: record.slug,
-    title: record.title,
-    publishedAt: record.publishedAt,
+    slug: row.slug,
+    title: row.title,
+    publishedAt: row.published_at,
   };
 }
 
@@ -217,9 +220,16 @@ function isUniqueConstraintError(error: unknown): boolean {
   return error instanceof Error && error.message.toLowerCase().includes('unique');
 }
 
-function initSchema(db: Database): void {
+function initSchema(db: Database, isMemoryDb: boolean): void {
   db.run('PRAGMA journal_mode = WAL;');
+  db.run('PRAGMA synchronous = NORMAL;');
   db.run('PRAGMA foreign_keys = ON;');
+  db.run('PRAGMA temp_store = MEMORY;');
+  db.run('PRAGMA busy_timeout = 5000;');
+  db.run('PRAGMA cache_size = -16000;');
+  if (!isMemoryDb) {
+    db.run('PRAGMA mmap_size = 67108864;');
+  }
 
   db.run(`
     CREATE TABLE IF NOT EXISTS site_profile (
@@ -314,6 +324,25 @@ function initSchema(db: Database): void {
     );
   `);
 
+  // Covering & sort indexes to eliminate full table scans and temp B-tree sorts
+  db.run(
+    'CREATE INDEX IF NOT EXISTS idx_articles_published_created ON articles(published_at DESC, created_at DESC);',
+  );
+  db.run(
+    'CREATE INDEX IF NOT EXISTS idx_gallery_taken_created ON gallery_items(taken_at DESC, created_at DESC);',
+  );
+  db.run(
+    'CREATE INDEX IF NOT EXISTS idx_gallery_category_taken_created ON gallery_items(category, taken_at DESC, created_at DESC);',
+  );
+  db.run(
+    'CREATE INDEX IF NOT EXISTS idx_projects_year_created ON projects(year DESC, created_at DESC);',
+  );
+  db.run(
+    'CREATE INDEX IF NOT EXISTS idx_projects_status_year_created ON projects(status, year DESC, created_at DESC);',
+  );
+  db.run('CREATE INDEX IF NOT EXISTS idx_friends_created ON friend_links(created_at DESC);');
+  db.run('CREATE INDEX IF NOT EXISTS idx_admin_sessions_expires ON admin_sessions(expires_at);');
+
   if (
     !db.query("SELECT 1 FROM pragma_table_info('site_profile') WHERE name = 'display_json'").get()
   ) {
@@ -337,50 +366,276 @@ function initSchema(db: Database): void {
 }
 
 export function createSqliteRepository(dbPath: string): SiteRepository {
-  if (dbPath !== ':memory:') {
+  const isMemoryDb = dbPath === ':memory:';
+  if (!isMemoryDb) {
     mkdirSync(dirname(dbPath), { recursive: true });
   }
 
   const db = new Database(dbPath, { create: true });
-  initSchema(db);
+  initSchema(db, isMemoryDb);
+
+  // Pre-prepared statements (compiled once per repository instance)
+  const stmtGetProfile = db.prepare<ProfileRow, []>(
+    'SELECT display_json, site_name, author_name, role, tagline, location, email FROM site_profile WHERE id = 1',
+  );
+  const stmtGetProfileWithMeta = db.prepare<ProfileRowWithMeta, []>(
+    'SELECT display_json, site_name, author_name, role, tagline, location, email, updated_at FROM site_profile WHERE id = 1',
+  );
+  const stmtUpdateProfile = db.prepare(
+    `
+    INSERT INTO site_profile (
+      id, display_json, site_name, author_name, role, tagline, location, email, updated_at
+    ) VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT(id) DO UPDATE SET
+      display_json = excluded.display_json, site_name = excluded.site_name,
+      author_name = excluded.author_name,
+      role = excluded.role,
+      tagline = excluded.tagline,
+      location = excluded.location,
+      email = excluded.email,
+      updated_at = excluded.updated_at
+    `,
+  );
+
+  const stmtListArticleSummaries = db.prepare<ArticleSummaryRow, []>(
+    'SELECT id, slug, title, excerpt, category, tags_json, published_at, reading_minutes, featured FROM articles ORDER BY published_at DESC, created_at DESC',
+  );
+  const stmtListArticleRecords = db.prepare<ArticleRow, []>(
+    'SELECT id, slug, title, excerpt, category, tags_json, published_at, reading_minutes, featured, sections_json FROM articles ORDER BY published_at DESC, created_at DESC',
+  );
+  const stmtListArticleRecordsWithMeta = db.prepare<ArticleRowWithMeta, []>(
+    'SELECT id, slug, title, excerpt, category, tags_json, published_at, reading_minutes, featured, sections_json, created_at, updated_at FROM articles ORDER BY published_at DESC, created_at DESC',
+  );
+  const stmtGetArticleBySlug = db.prepare<ArticleRow, [string]>(
+    'SELECT id, slug, title, excerpt, category, tags_json, published_at, reading_minutes, featured, sections_json FROM articles WHERE slug = ?',
+  );
+  const stmtListArticleNav = db.prepare<ArticleNavRow, []>(
+    'SELECT slug, title, published_at FROM articles ORDER BY published_at DESC, created_at DESC',
+  );
+  const stmtInsertArticle = db.prepare(
+    `
+    INSERT INTO articles (
+      id, slug, title, excerpt, category, tags_json, published_at,
+      reading_minutes, featured, sections_json, created_at, updated_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `,
+  );
+  const stmtUpdateArticle = db.prepare(
+    `
+    UPDATE articles SET
+      slug = ?,
+      title = ?,
+      excerpt = ?,
+      category = ?,
+      tags_json = ?,
+      published_at = ?,
+      reading_minutes = ?,
+      featured = ?,
+      sections_json = ?,
+      updated_at = ?
+    WHERE id = ?
+    `,
+  );
+  const stmtDeleteArticle = db.prepare('DELETE FROM articles WHERE id = ?');
+
+  const stmtListGalleryAll = db.prepare<GalleryRow, []>(
+    'SELECT id, title, caption, location, taken_at, category, aspect, image_url, camera_note FROM gallery_items ORDER BY taken_at DESC, created_at DESC',
+  );
+  const stmtListGalleryWithMeta = db.prepare<GalleryRowWithMeta, []>(
+    'SELECT id, title, caption, location, taken_at, category, aspect, image_url, camera_note, created_at, updated_at FROM gallery_items ORDER BY taken_at DESC, created_at DESC',
+  );
+  const stmtInsertGallery = db.prepare(
+    `
+    INSERT INTO gallery_items (
+      id, title, caption, location, taken_at, category, aspect, image_url, camera_note, created_at, updated_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `,
+  );
+  const stmtUpdateGallery = db.prepare(
+    `
+    UPDATE gallery_items SET
+      title = ?,
+      caption = ?,
+      location = ?,
+      taken_at = ?,
+      category = ?,
+      aspect = ?,
+      image_url = ?,
+      camera_note = ?,
+      updated_at = ?
+    WHERE id = ?
+    `,
+  );
+  const stmtDeleteGallery = db.prepare('DELETE FROM gallery_items WHERE id = ?');
+
+  const stmtListProjectsAll = db.prepare<ProjectRow, []>(
+    'SELECT id, name, tagline, description, year, status, tech_stack_json, highlights_json, repo_url, live_url FROM projects ORDER BY year DESC, created_at DESC',
+  );
+  const stmtListProjectsWithMeta = db.prepare<ProjectRowWithMeta, []>(
+    'SELECT id, name, tagline, description, year, status, tech_stack_json, highlights_json, repo_url, live_url, created_at, updated_at FROM projects ORDER BY updated_at DESC, year DESC, created_at DESC',
+  );
+  const stmtInsertProject = db.prepare(
+    `
+    INSERT INTO projects (
+      id, name, tagline, description, year, status, tech_stack_json, highlights_json, repo_url, live_url, created_at, updated_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `,
+  );
+  const stmtUpdateProject = db.prepare(
+    `
+    UPDATE projects SET
+      name = ?,
+      tagline = ?,
+      description = ?,
+      year = ?,
+      status = ?,
+      tech_stack_json = ?,
+      highlights_json = ?,
+      repo_url = ?,
+      live_url = ?,
+      updated_at = ?
+    WHERE id = ?
+    `,
+  );
+  const stmtDeleteProject = db.prepare('DELETE FROM projects WHERE id = ?');
+
+  const stmtListFriends = db.prepare<FriendRow, []>(
+    'SELECT id, name, handle, bio, url, initials, tags_json FROM friend_links ORDER BY created_at DESC',
+  );
+  const stmtInsertFriend = db.prepare(
+    `
+    INSERT INTO friend_links (
+      id, name, handle, bio, url, initials, tags_json, created_at, updated_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `,
+  );
+  const stmtUpdateFriend = db.prepare(
+    `
+    UPDATE friend_links SET
+      name = ?,
+      handle = ?,
+      bio = ?,
+      url = ?,
+      initials = ?,
+      tags_json = ?,
+      updated_at = ?
+    WHERE id = ?
+    `,
+  );
+  const stmtDeleteFriend = db.prepare('DELETE FROM friend_links WHERE id = ?');
+
+  const stmtInsertSession = db.prepare(
+    'INSERT INTO admin_sessions (token, expires_at, created_at) VALUES (?, ?, ?)',
+  );
+  const stmtFindSession = db.prepare<SessionRow, [string]>(
+    'SELECT token, expires_at FROM admin_sessions WHERE token = ?',
+  );
+  const stmtDeleteSession = db.prepare('DELETE FROM admin_sessions WHERE token = ?');
+  const stmtPurgeExpiredSessions = db.prepare('DELETE FROM admin_sessions WHERE expires_at <= ?');
+
+  const stmtGetSecret = db.prepare<SecretRow, [string]>(
+    'SELECT value, updated_at FROM admin_secrets WHERE key = ?',
+  );
+  const stmtSetSecret = db.prepare(
+    `
+    INSERT INTO admin_secrets (key, value, updated_at)
+    VALUES (?, ?, ?)
+    ON CONFLICT(key) DO UPDATE SET
+      value = excluded.value,
+      updated_at = excluded.updated_at
+    `,
+  );
+  const stmtDeleteSecret = db.prepare('DELETE FROM admin_secrets WHERE key = ?');
+
+  // Instance-scoped in-memory read cache with synchronous write-through invalidation
+  let dataVersion = 1;
+  let lastUpdatedAt = new Date().toISOString();
+  let cachedProfile: SiteProfile | null = null;
+  let cachedArticleSummaries: ArticleSummary[] | null = null;
+  let cachedArticleNav: ArticleNavItem[] | null = null;
+  const cachedArticleDetails = new Map<string, ArticleDetail | null>();
+  let cachedGallery: GalleryItem[] | null = null;
+  let cachedProjects: ProjectItem[] | null = null;
+  let cachedFriends: FriendLink[] | null = null;
+  let cachedRssSnapshot: RssFeedSnapshot | null = null;
+
+  function bumpVersion(nowIso?: string): void {
+    dataVersion += 1;
+    lastUpdatedAt = nowIso ?? new Date().toISOString();
+    cachedRssSnapshot = null;
+  }
+
+  function invalidateArticles(nowIso?: string): void {
+    cachedArticleSummaries = null;
+    cachedArticleNav = null;
+    cachedArticleDetails.clear();
+    bumpVersion(nowIso);
+  }
+
+  function loadAllArticleSummaries(): ArticleSummary[] {
+    cachedArticleSummaries ??= stmtListArticleSummaries.all().map(toArticleSummaryFromRow);
+    return cachedArticleSummaries;
+  }
+
+  function loadAllGallery(): GalleryItem[] {
+    cachedGallery ??= stmtListGalleryAll.all().map(toGalleryItem);
+    return cachedGallery;
+  }
+
+  function loadAllProjects(): ProjectItem[] {
+    cachedProjects ??= stmtListProjectsAll.all().map(toProjectItem);
+    return cachedProjects;
+  }
+
+  function loadArticleNav(): ArticleNavItem[] {
+    cachedArticleNav ??= stmtListArticleNav.all().map(toArticleNavItemFromRow);
+    return cachedArticleNav;
+  }
+
+  function cacheArticleDetail(slug: string, detail: ArticleDetail | null): void {
+    if (cachedArticleDetails.has(slug)) {
+      cachedArticleDetails.delete(slug);
+    } else if (cachedArticleDetails.size >= MAX_CACHED_ARTICLE_DETAILS) {
+      const oldestKey = cachedArticleDetails.keys().next().value;
+      if (oldestKey !== undefined) {
+        cachedArticleDetails.delete(oldestKey);
+      }
+    }
+    cachedArticleDetails.set(slug, detail);
+  }
 
   return {
+    getDataVersion(): number {
+      return dataVersion;
+    },
+
+    getLastUpdatedAt(): string {
+      return lastUpdatedAt;
+    },
+
     getProfile(): SiteProfile {
-      const row = db
-        .query<ProfileRow, []>(
-          'SELECT display_json, site_name, author_name, role, tagline, location, email FROM site_profile WHERE id = 1',
-        )
-        .get();
-      if (row === null) {
-        return DEFAULT_PROFILE;
+      if (cachedProfile !== null) {
+        return cachedProfile;
       }
-      return {
-        display: displaySchema.parse(JSON.parse(row.display_json)),
-        siteName: row.site_name,
-        authorName: row.author_name,
-        role: row.role,
-        tagline: row.tagline,
-        location: row.location,
-        email: row.email,
-      };
+      const row = stmtGetProfile.get();
+      cachedProfile =
+        row === null
+          ? DEFAULT_PROFILE
+          : {
+              display: displaySchema.parse(JSON.parse(row.display_json)),
+              siteName: row.site_name,
+              authorName: row.author_name,
+              role: row.role,
+              tagline: row.tagline,
+              location: row.location,
+              email: row.email,
+            };
+      return cachedProfile;
     },
 
     updateProfile(input: SiteProfile): SiteProfile {
-      db.query(
-        `
-        INSERT INTO site_profile (
-          id, display_json, site_name, author_name, role, tagline, location, email, updated_at
-        ) VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?)
-        ON CONFLICT(id) DO UPDATE SET
-          display_json = excluded.display_json, site_name = excluded.site_name,
-          author_name = excluded.author_name,
-          role = excluded.role,
-          tagline = excluded.tagline,
-          location = excluded.location,
-          email = excluded.email,
-          updated_at = excluded.updated_at
-        `,
-      ).run(
+      const now = new Date().toISOString();
+      stmtUpdateProfile.run(
         JSON.stringify(input.display),
         input.siteName,
         input.authorName,
@@ -388,17 +643,18 @@ export function createSqliteRepository(dbPath: string): SiteRepository {
         input.tagline,
         input.location,
         input.email,
-        new Date().toISOString(),
+        now,
       );
+      cachedProfile = input;
+      bumpVersion(now);
       return input;
     },
 
     getRssFeedSnapshot(): RssFeedSnapshot {
-      const profileRow = db
-        .query<ProfileRowWithMeta, []>(
-          'SELECT display_json, site_name, author_name, role, tagline, location, email, updated_at FROM site_profile WHERE id = 1',
-        )
-        .get();
+      if (cachedRssSnapshot !== null) {
+        return cachedRssSnapshot;
+      }
+      const profileRow = stmtGetProfileWithMeta.get();
       const profile: SiteProfile =
         profileRow === null
           ? DEFAULT_PROFILE
@@ -413,25 +669,11 @@ export function createSqliteRepository(dbPath: string): SiteRepository {
             };
       const profileUpdatedAt = profileRow?.updated_at ?? new Date(0).toISOString();
 
-      const articleRows = db
-        .query<ArticleRowWithMeta, []>(
-          'SELECT id, slug, title, excerpt, category, tags_json, published_at, reading_minutes, featured, sections_json, created_at, updated_at FROM articles ORDER BY published_at DESC, created_at DESC',
-        )
-        .all();
+      const articleRows = stmtListArticleRecordsWithMeta.all();
+      const galleryRows = stmtListGalleryWithMeta.all();
+      const projectRows = stmtListProjectsWithMeta.all();
 
-      const galleryRows = db
-        .query<GalleryRowWithMeta, []>(
-          'SELECT id, title, caption, location, taken_at, category, aspect, image_url, camera_note, created_at, updated_at FROM gallery_items ORDER BY taken_at DESC, created_at DESC',
-        )
-        .all();
-
-      const projectRows = db
-        .query<ProjectRowWithMeta, []>(
-          'SELECT id, name, tagline, description, year, status, tech_stack_json, highlights_json, repo_url, live_url, created_at, updated_at FROM projects ORDER BY updated_at DESC, year DESC, created_at DESC',
-        )
-        .all();
-
-      return {
+      cachedRssSnapshot = {
         profile,
         profileUpdatedAt,
         articles: articleRows.map((row) => ({
@@ -450,67 +692,67 @@ export function createSqliteRepository(dbPath: string): SiteRepository {
           updatedAt: row.updated_at,
         })),
       };
+      return cachedRssSnapshot;
     },
 
     listArticles(tag?: string): ArticleSummary[] {
-      const rows = db
-        .query<ArticleRow, []>(
-          'SELECT id, slug, title, excerpt, category, tags_json, published_at, reading_minutes, featured, sections_json FROM articles ORDER BY published_at DESC, created_at DESC',
-        )
-        .all();
-      const records = rows.map(toArticleRecord);
-      const filtered =
-        tag === undefined ? records : records.filter((item) => item.tags.includes(tag));
-      return filtered.map(toArticleSummary);
+      const summaries = loadAllArticleSummaries();
+      if (tag === undefined) {
+        return summaries.slice();
+      }
+      return summaries.filter((item) => item.tags.includes(tag));
     },
 
     listArticleRecords(): ArticleRecord[] {
-      const rows = db
-        .query<ArticleRow, []>(
-          'SELECT id, slug, title, excerpt, category, tags_json, published_at, reading_minutes, featured, sections_json FROM articles ORDER BY published_at DESC, created_at DESC',
-        )
-        .all();
-      return rows.map(toArticleRecord);
+      return stmtListArticleRecords.all().map(toArticleRecord);
     },
 
     getArticleBySlug(slug: string): ArticleDetail | undefined {
-      const rows = db
-        .query<ArticleRow, []>(
-          'SELECT id, slug, title, excerpt, category, tags_json, published_at, reading_minutes, featured, sections_json FROM articles ORDER BY published_at DESC, created_at DESC',
-        )
-        .all();
-      const records = rows.map(toArticleRecord);
-      const idx = records.findIndex((item) => item.slug === slug);
-      if (idx === -1) {
-        return undefined;
+      if (cachedArticleDetails.has(slug)) {
+        const hit = cachedArticleDetails.get(slug);
+        if (hit !== undefined) {
+          // Promote in LRU order
+          cachedArticleDetails.delete(slug);
+          cachedArticleDetails.set(slug, hit);
+          return hit ?? undefined;
+        }
       }
-      const current = records[idx];
-      if (current === undefined) {
-        return undefined;
-      }
-      const prevRecord = idx > 0 ? records[idx - 1] : undefined;
-      const nextRecord = idx < records.length - 1 ? records[idx + 1] : undefined;
 
-      return {
-        ...toArticleSummary(current),
-        sections: current.sections,
-        prev: prevRecord !== undefined ? toArticleNavItem(prevRecord) : null,
-        next: nextRecord !== undefined ? toArticleNavItem(nextRecord) : null,
+      const row = stmtGetArticleBySlug.get(slug);
+      if (row === null) {
+        cacheArticleDetail(slug, null);
+        return undefined;
+      }
+
+      const record = toArticleRecord(row);
+      const navList = loadArticleNav();
+      const idx = navList.findIndex((item) => item.slug === slug);
+      const prevNav = idx > 0 ? navList[idx - 1] : undefined;
+      const nextNav = idx !== -1 && idx < navList.length - 1 ? navList[idx + 1] : undefined;
+
+      const detail: ArticleDetail = {
+        id: record.id,
+        slug: record.slug,
+        title: record.title,
+        excerpt: record.excerpt,
+        category: record.category,
+        tags: record.tags,
+        publishedAt: record.publishedAt,
+        readingMinutes: record.readingMinutes,
+        featured: record.featured,
+        sections: record.sections,
+        prev: prevNav ?? null,
+        next: nextNav ?? null,
       };
+      cacheArticleDetail(slug, detail);
+      return detail;
     },
 
     createArticle(input: ArticleInput): ArticleRecord {
       const id = `art-${crypto.randomUUID().slice(0, 8)}`;
       const now = new Date().toISOString();
       try {
-        db.query(
-          `
-          INSERT INTO articles (
-            id, slug, title, excerpt, category, tags_json, published_at,
-            reading_minutes, featured, sections_json, created_at, updated_at
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-          `,
-        ).run(
+        stmtInsertArticle.run(
           id,
           input.slug,
           input.title,
@@ -531,42 +773,26 @@ export function createSqliteRepository(dbPath: string): SiteRepository {
         throw error;
       }
 
+      invalidateArticles(now);
       return { id, ...input };
     },
 
     updateArticle(id: string, input: ArticleInput): ArticleRecord | undefined {
       const now = new Date().toISOString();
       try {
-        const result = db
-          .query(
-            `
-            UPDATE articles SET
-              slug = ?,
-              title = ?,
-              excerpt = ?,
-              category = ?,
-              tags_json = ?,
-              published_at = ?,
-              reading_minutes = ?,
-              featured = ?,
-              sections_json = ?,
-              updated_at = ?
-            WHERE id = ?
-            `,
-          )
-          .run(
-            input.slug,
-            input.title,
-            input.excerpt,
-            input.category,
-            JSON.stringify(input.tags),
-            input.publishedAt,
-            input.readingMinutes,
-            input.featured ? 1 : 0,
-            JSON.stringify(input.sections),
-            now,
-            id,
-          );
+        const result = stmtUpdateArticle.run(
+          input.slug,
+          input.title,
+          input.excerpt,
+          input.category,
+          JSON.stringify(input.tags),
+          input.publishedAt,
+          input.readingMinutes,
+          input.featured ? 1 : 0,
+          JSON.stringify(input.sections),
+          now,
+          id,
+        );
         if (result.changes === 0) {
           return undefined;
         }
@@ -577,40 +803,31 @@ export function createSqliteRepository(dbPath: string): SiteRepository {
         throw error;
       }
 
+      invalidateArticles(now);
       return { id, ...input };
     },
 
     deleteArticle(id: string): boolean {
-      const result = db.query('DELETE FROM articles WHERE id = ?').run(id);
-      return result.changes > 0;
+      const result = stmtDeleteArticle.run(id);
+      if (result.changes > 0) {
+        invalidateArticles();
+        return true;
+      }
+      return false;
     },
 
     listGallery(category?: GalleryCategory): GalleryItem[] {
-      const rows =
-        category === undefined
-          ? db
-              .query<GalleryRow, []>(
-                'SELECT id, title, caption, location, taken_at, category, aspect, image_url, camera_note FROM gallery_items ORDER BY taken_at DESC, created_at DESC',
-              )
-              .all()
-          : db
-              .query<GalleryRow, [string]>(
-                'SELECT id, title, caption, location, taken_at, category, aspect, image_url, camera_note FROM gallery_items WHERE category = ? ORDER BY taken_at DESC, created_at DESC',
-              )
-              .all(category);
-      return rows.map(toGalleryItem);
+      const items = loadAllGallery();
+      if (category === undefined) {
+        return items.slice();
+      }
+      return items.filter((item) => item.category === category);
     },
 
     createGalleryItem(input: GalleryItemInput): GalleryItem {
       const id = `gal-${crypto.randomUUID().slice(0, 8)}`;
       const now = new Date().toISOString();
-      db.query(
-        `
-        INSERT INTO gallery_items (
-          id, title, caption, location, taken_at, category, aspect, image_url, camera_note, created_at, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-        `,
-      ).run(
+      stmtInsertGallery.run(
         id,
         input.title,
         input.caption,
@@ -623,72 +840,55 @@ export function createSqliteRepository(dbPath: string): SiteRepository {
         now,
         now,
       );
+      cachedGallery = null;
+      bumpVersion(now);
       return { id, ...input };
     },
 
     updateGalleryItem(id: string, input: GalleryItemInput): GalleryItem | undefined {
-      const result = db
-        .query(
-          `
-          UPDATE gallery_items SET
-            title = ?,
-            caption = ?,
-            location = ?,
-            taken_at = ?,
-            category = ?,
-            aspect = ?,
-            image_url = ?,
-            camera_note = ?,
-            updated_at = ?
-          WHERE id = ?
-          `,
-        )
-        .run(
-          input.title,
-          input.caption,
-          input.location,
-          input.takenAt,
-          input.category,
-          input.aspect,
-          input.imageUrl,
-          input.cameraNote,
-          new Date().toISOString(),
-          id,
-        );
-      return result.changes > 0 ? { id, ...input } : undefined;
+      const now = new Date().toISOString();
+      const result = stmtUpdateGallery.run(
+        input.title,
+        input.caption,
+        input.location,
+        input.takenAt,
+        input.category,
+        input.aspect,
+        input.imageUrl,
+        input.cameraNote,
+        now,
+        id,
+      );
+      if (result.changes > 0) {
+        cachedGallery = null;
+        bumpVersion(now);
+        return { id, ...input };
+      }
+      return undefined;
     },
 
     deleteGalleryItem(id: string): boolean {
-      const result = db.query('DELETE FROM gallery_items WHERE id = ?').run(id);
-      return result.changes > 0;
+      const result = stmtDeleteGallery.run(id);
+      if (result.changes > 0) {
+        cachedGallery = null;
+        bumpVersion();
+        return true;
+      }
+      return false;
     },
 
     listProjects(status?: ProjectStatus): ProjectItem[] {
-      const rows =
-        status === undefined
-          ? db
-              .query<ProjectRow, []>(
-                'SELECT id, name, tagline, description, year, status, tech_stack_json, highlights_json, repo_url, live_url FROM projects ORDER BY year DESC, created_at DESC',
-              )
-              .all()
-          : db
-              .query<ProjectRow, [string]>(
-                'SELECT id, name, tagline, description, year, status, tech_stack_json, highlights_json, repo_url, live_url FROM projects WHERE status = ? ORDER BY year DESC, created_at DESC',
-              )
-              .all(status);
-      return rows.map(toProjectItem);
+      const items = loadAllProjects();
+      if (status === undefined) {
+        return items.slice();
+      }
+      return items.filter((item) => item.status === status);
     },
 
     createProject(input: ProjectItemInput): ProjectItem {
       const id = `prj-${crypto.randomUUID().slice(0, 8)}`;
       const now = new Date().toISOString();
-      db.query(
-        `
-        INSERT INTO projects (
-          id, name, tagline, description, year, status, tech_stack_json, highlights_json, repo_url, live_url, created_at, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-        `,
-      ).run(
+      stmtInsertProject.run(
         id,
         input.name,
         input.tagline,
@@ -702,67 +902,53 @@ export function createSqliteRepository(dbPath: string): SiteRepository {
         now,
         now,
       );
+      cachedProjects = null;
+      bumpVersion(now);
       return { id, ...input };
     },
 
     updateProject(id: string, input: ProjectItemInput): ProjectItem | undefined {
-      const result = db
-        .query(
-          `
-          UPDATE projects SET
-            name = ?,
-            tagline = ?,
-            description = ?,
-            year = ?,
-            status = ?,
-            tech_stack_json = ?,
-            highlights_json = ?,
-            repo_url = ?,
-            live_url = ?,
-            updated_at = ?
-          WHERE id = ?
-          `,
-        )
-        .run(
-          input.name,
-          input.tagline,
-          input.description,
-          input.year,
-          input.status,
-          JSON.stringify(input.techStack),
-          JSON.stringify(input.highlights),
-          input.repoUrl ?? null,
-          input.liveUrl ?? null,
-          new Date().toISOString(),
-          id,
-        );
-      return result.changes > 0 ? { id, ...input } : undefined;
+      const now = new Date().toISOString();
+      const result = stmtUpdateProject.run(
+        input.name,
+        input.tagline,
+        input.description,
+        input.year,
+        input.status,
+        JSON.stringify(input.techStack),
+        JSON.stringify(input.highlights),
+        input.repoUrl ?? null,
+        input.liveUrl ?? null,
+        now,
+        id,
+      );
+      if (result.changes > 0) {
+        cachedProjects = null;
+        bumpVersion(now);
+        return { id, ...input };
+      }
+      return undefined;
     },
 
     deleteProject(id: string): boolean {
-      const result = db.query('DELETE FROM projects WHERE id = ?').run(id);
-      return result.changes > 0;
+      const result = stmtDeleteProject.run(id);
+      if (result.changes > 0) {
+        cachedProjects = null;
+        bumpVersion();
+        return true;
+      }
+      return false;
     },
 
     listFriends(): FriendLink[] {
-      const rows = db
-        .query<FriendRow, []>(
-          'SELECT id, name, handle, bio, url, initials, tags_json FROM friend_links ORDER BY created_at DESC',
-        )
-        .all();
-      return rows.map(toFriendLink);
+      cachedFriends ??= stmtListFriends.all().map(toFriendLink);
+      return cachedFriends.slice();
     },
 
     createFriend(input: FriendLinkInput): FriendLink {
       const id = `frd-${crypto.randomUUID().slice(0, 8)}`;
       const now = new Date().toISOString();
-      db.query(
-        `
-        INSERT INTO friend_links (
-          id, name, handle, bio, url, initials, tags_json, created_at, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-        `,
-      ).run(
+      stmtInsertFriend.run(
         id,
         input.name,
         input.handle,
@@ -773,54 +959,47 @@ export function createSqliteRepository(dbPath: string): SiteRepository {
         now,
         now,
       );
+      cachedFriends = null;
+      bumpVersion(now);
       return { id, ...input };
     },
 
     updateFriend(id: string, input: FriendLinkInput): FriendLink | undefined {
-      const result = db
-        .query(
-          `
-          UPDATE friend_links SET
-            name = ?,
-            handle = ?,
-            bio = ?,
-            url = ?,
-            initials = ?,
-            tags_json = ?,
-            updated_at = ?
-          WHERE id = ?
-          `,
-        )
-        .run(
-          input.name,
-          input.handle,
-          input.bio,
-          input.url,
-          input.initials,
-          JSON.stringify(input.tags),
-          new Date().toISOString(),
-          id,
-        );
-      return result.changes > 0 ? { id, ...input } : undefined;
+      const now = new Date().toISOString();
+      const result = stmtUpdateFriend.run(
+        input.name,
+        input.handle,
+        input.bio,
+        input.url,
+        input.initials,
+        JSON.stringify(input.tags),
+        now,
+        id,
+      );
+      if (result.changes > 0) {
+        cachedFriends = null;
+        bumpVersion(now);
+        return { id, ...input };
+      }
+      return undefined;
     },
 
     deleteFriend(id: string): boolean {
-      const result = db.query('DELETE FROM friend_links WHERE id = ?').run(id);
-      return result.changes > 0;
+      const result = stmtDeleteFriend.run(id);
+      if (result.changes > 0) {
+        cachedFriends = null;
+        bumpVersion();
+        return true;
+      }
+      return false;
     },
 
     createSession(token: string, expiresAt: string): void {
-      db.query('INSERT INTO admin_sessions (token, expires_at, created_at) VALUES (?, ?, ?)').run(
-        token,
-        expiresAt,
-        new Date().toISOString(),
-      );
+      stmtInsertSession.run(token, expiresAt, new Date().toISOString());
     },
 
     findSession(token: string): AdminSessionRecord | undefined {
-      const row = db
-        .query<SessionRow, [string]>('SELECT token, expires_at FROM admin_sessions WHERE token = ?')
-        .get(token);
+      const row = stmtFindSession.get(token);
       if (row === null) {
         return undefined;
       }
@@ -828,17 +1007,15 @@ export function createSqliteRepository(dbPath: string): SiteRepository {
     },
 
     deleteSession(token: string): void {
-      db.query('DELETE FROM admin_sessions WHERE token = ?').run(token);
+      stmtDeleteSession.run(token);
     },
 
     purgeExpiredSessions(nowIso: string): void {
-      db.query('DELETE FROM admin_sessions WHERE expires_at <= ?').run(nowIso);
+      stmtPurgeExpiredSessions.run(nowIso);
     },
 
     getSecret(key: string): AdminSecretRecord | undefined {
-      const row = db
-        .query<SecretRow, [string]>('SELECT value, updated_at FROM admin_secrets WHERE key = ?')
-        .get(key);
+      const row = stmtGetSecret.get(key);
       if (row === null) {
         return undefined;
       }
@@ -847,20 +1024,12 @@ export function createSqliteRepository(dbPath: string): SiteRepository {
 
     setSecret(key: string, value: string): { readonly updatedAt: string } {
       const updatedAt = new Date().toISOString();
-      db.query(
-        `
-        INSERT INTO admin_secrets (key, value, updated_at)
-        VALUES (?, ?, ?)
-        ON CONFLICT(key) DO UPDATE SET
-          value = excluded.value,
-          updated_at = excluded.updated_at
-        `,
-      ).run(key, value, updatedAt);
+      stmtSetSecret.run(key, value, updatedAt);
       return { updatedAt };
     },
 
     deleteSecret(key: string): boolean {
-      const result = db.query('DELETE FROM admin_secrets WHERE key = ?').run(key);
+      const result = stmtDeleteSecret.run(key);
       return result.changes > 0;
     },
   };
