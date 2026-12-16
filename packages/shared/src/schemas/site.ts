@@ -69,6 +69,7 @@ export const displaySchema = z.object({
   logoUrl: safeImageUrlSchema.default(''),
   avatarUrl: safeImageUrlSchema.default(''),
   heroImageUrl: safeImageUrlSchema.default(DEFAULT_HERO_IMAGE_URL),
+  heroImageOffsetY: z.number().min(0).max(100).default(50),
   notebookImageUrl: safeImageUrlSchema.default(DEFAULT_NOTEBOOK_IMAGE_URL),
   friendsImageUrl: safeImageUrlSchema.default(DEFAULT_FRIENDS_IMAGE_URL),
   footerNote: z.string().trim().max(120).default('记录生活，分享所见。'),

@@ -28,15 +28,231 @@ function HomePending(): ReactElement {
 function HomePage(): ReactElement {
   const { update } = useContext(ProfileContext);
   const state = Route.useLoaderData();
+  const heroSectionRef = useRef<HTMLElement | null>(null);
+  const heroIntroRef = useRef<HTMLDivElement | null>(null);
   const articlesPrimaryRef = useRef<HTMLDivElement | null>(null);
   const gallerySectionRef = useRef<HTMLElement | null>(null);
   const [compensationHeight, setCompensationHeight] = useState(0);
+  const [maxCoverHeight, setMaxCoverHeight] = useState<number | null>(null);
+
+  const hasHeroCoverReady =
+    state.status === 'ready' && state.feed.profile.display.heroImageUrl.trim() !== '';
 
   useEffect(() => {
     if (state.status === 'ready') {
       update(state.feed.profile);
     }
   }, [state, update]);
+
+  useEffect(() => {
+    if (!hasHeroCoverReady) {
+      setMaxCoverHeight(null);
+      return;
+    }
+
+    const introNode = heroIntroRef.current;
+    if (introNode === null) {
+      return;
+    }
+
+    const updateHeroBudget = (): void => {
+      const viewportHeight = window.innerHeight;
+      const overlapPx = window.innerWidth >= 640 ? 80 : 56;
+      const introHeight = Math.round(introNode.getBoundingClientRect().height);
+      const belowCover = Math.max(0, introHeight - overlapPx);
+      const nextMax = Math.max(180, viewportHeight - belowCover);
+      setMaxCoverHeight((prev) => (prev === nextMax ? prev : nextMax));
+    };
+
+    updateHeroBudget();
+
+    const observer =
+      typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(updateHeroBudget);
+    observer?.observe(introNode);
+    window.addEventListener('resize', updateHeroBudget, { passive: true });
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', updateHeroBudget);
+    };
+  }, [hasHeroCoverReady]);
+
+  useEffect(() => {
+    if (!hasHeroCoverReady) {
+      return;
+    }
+
+    interface SnapLock {
+      readonly direction: 'down' | 'up';
+      readonly targetY: number;
+      readonly startedAt: number;
+      readonly until: number;
+    }
+
+    let lock: SnapLock | null = null;
+    let cooldownUntil = 0;
+    let lastScrollY = window.scrollY;
+    let lastDirection: 'down' | 'up' | null = null;
+    let touchStartY: number | null = null;
+    let touchStartScrollY = 0;
+    let isTouching = false;
+    let settleTimer: number | null = null;
+
+    const prefersReducedMotion = (): boolean =>
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    const getSnapBoundary = (): number => {
+      const heroEl = heroSectionRef.current;
+      if (heroEl === null) {
+        return 0;
+      }
+      const heroHeight = Math.round(heroEl.getBoundingClientRect().height);
+      const maxScrollY = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+      return Math.min(heroHeight, maxScrollY);
+    };
+
+    const startSnap = (direction: 'down' | 'up', targetY: number): void => {
+      const now = Date.now();
+      lock = { direction, targetY, startedAt: now, until: now + 750 };
+      window.scrollTo({
+        top: targetY,
+        behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+      });
+    };
+
+    const handleWheel = (event: WheelEvent): void => {
+      if (event.ctrlKey || event.metaKey || Math.abs(event.deltaY) < 2) {
+        return;
+      }
+      if (event.target instanceof Element && event.target.closest('[role="dialog"]') !== null) {
+        return;
+      }
+
+      const boundary = getSnapBoundary();
+      if (boundary < 80) {
+        return;
+      }
+
+      const now = Date.now();
+      const y = window.scrollY;
+
+      if (lock !== null) {
+        if (Math.abs(y - lock.targetY) <= 4 || now > lock.until) {
+          const endedLock = lock;
+          lock = null;
+          cooldownUntil = now + 220;
+          if (
+            now - endedLock.startedAt < 420 &&
+            Math.sign(event.deltaY) === (endedLock.direction === 'down' ? 1 : -1)
+          ) {
+            event.preventDefault();
+            return;
+          }
+        } else {
+          event.preventDefault();
+          return;
+        }
+      }
+
+      if (event.deltaY > 0) {
+        if (y < boundary - 4) {
+          event.preventDefault();
+          if (now >= cooldownUntil) {
+            startSnap('down', boundary);
+          }
+        }
+      } else if (y > 4 && (y < boundary - 4 || y + event.deltaY < boundary)) {
+        event.preventDefault();
+        if (now >= cooldownUntil) {
+          startSnap('up', 0);
+        }
+      }
+    };
+
+    const handleTouchStart = (event: TouchEvent): void => {
+      isTouching = true;
+      touchStartY = event.touches[0]?.clientY ?? null;
+      touchStartScrollY = window.scrollY;
+    };
+
+    const handleTouchEnd = (event: TouchEvent): void => {
+      isTouching = false;
+      const boundary = getSnapBoundary();
+      if (boundary < 80) {
+        return;
+      }
+      const y = window.scrollY;
+      if (y <= 6 || y >= boundary - 6) {
+        return;
+      }
+      const endY = event.changedTouches[0]?.clientY;
+      const fingerDelta = touchStartY !== null && endY !== undefined ? touchStartY - endY : 0;
+      const scrollDelta = y - touchStartScrollY;
+      if (fingerDelta > 16 || scrollDelta > 12) {
+        startSnap('down', boundary);
+      } else if (fingerDelta < -16 || scrollDelta < -12) {
+        startSnap('up', 0);
+      }
+    };
+
+    const handleScroll = (): void => {
+      const y = window.scrollY;
+      const delta = y - lastScrollY;
+      lastScrollY = y;
+      if (delta > 0) {
+        lastDirection = 'down';
+      } else if (delta < 0) {
+        lastDirection = 'up';
+      }
+
+      if (lock !== null) {
+        if (Math.abs(y - lock.targetY) <= 4) {
+          lock = null;
+          cooldownUntil = Date.now() + 200;
+        }
+        return;
+      }
+
+      if (isTouching || Date.now() < cooldownUntil) {
+        return;
+      }
+
+      if (settleTimer !== null) {
+        window.clearTimeout(settleTimer);
+      }
+      settleTimer = window.setTimeout(() => {
+        settleTimer = null;
+        if (isTouching || lock !== null || Date.now() < cooldownUntil) {
+          return;
+        }
+        const boundary = getSnapBoundary();
+        const currentY = window.scrollY;
+        if (boundary >= 80 && currentY > 6 && currentY < boundary - 6) {
+          if (lastDirection === 'down') {
+            startSnap('down', boundary);
+          } else {
+            startSnap('up', 0);
+          }
+        }
+      }, 120);
+    };
+
+    window.addEventListener('wheel', handleWheel, { passive: false });
+    window.addEventListener('touchstart', handleTouchStart, { passive: true });
+    window.addEventListener('touchend', handleTouchEnd, { passive: true });
+    window.addEventListener('touchcancel', handleTouchEnd, { passive: true });
+    window.addEventListener('scroll', handleScroll, { passive: true });
+
+    return () => {
+      if (settleTimer !== null) {
+        window.clearTimeout(settleTimer);
+      }
+      window.removeEventListener('wheel', handleWheel);
+      window.removeEventListener('touchstart', handleTouchStart);
+      window.removeEventListener('touchend', handleTouchEnd);
+      window.removeEventListener('touchcancel', handleTouchEnd);
+      window.removeEventListener('scroll', handleScroll);
+    };
+  }, [hasHeroCoverReady]);
 
   useEffect(() => {
     if (state.status !== 'ready') {
@@ -127,19 +343,24 @@ function HomePage(): ReactElement {
 
   return (
     <div className="w-full">
-      <section aria-label="站点首页导语" className="relative w-full">
+      <section ref={heroSectionRef} aria-label="站点首页导语" className="relative w-full">
         {hasHeroCover ? (
           <div className="w-full">
-            {/* Aspect-Consistent Full-Bleed Atmospheric Cover */}
+            {/* Full-Width Edge-Pinned Atmospheric Cover */}
             <HeroCoverStage
               src={resolveMediaUrl(feed.profile.display.heroImageUrl)}
               alt={feed.profile.siteName}
               headerNote={feed.profile.display.headerNote}
               location={feed.profile.location}
+              offsetY={feed.profile.display.heroImageOffsetY}
+              maxCoverHeight={maxCoverHeight}
             />
 
             {/* Overlapping Fuwari x Shiro Personal Horizon */}
-            <div className="relative z-10 mx-auto -mt-14 w-full max-w-[1720px] px-5 sm:-mt-20 sm:px-8 lg:px-10 2xl:px-14">
+            <div
+              ref={heroIntroRef}
+              className="relative z-10 mx-auto -mt-14 w-full max-w-[1720px] px-5 pb-6 sm:-mt-20 sm:px-8 sm:pb-8 lg:px-10 2xl:px-14"
+            >
               <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between lg:gap-10">
                 {/* Left: Overlapping Portrait Avatar + Airy Shiro Intro */}
                 <div className="flex min-w-0 flex-col gap-5 sm:flex-row sm:items-end sm:gap-6">
@@ -457,7 +678,11 @@ function HomePage(): ReactElement {
         )}
       </section>
 
-      <div className="mx-auto mt-14 w-full max-w-[1720px] space-y-14 px-5 sm:mt-16 sm:space-y-16 sm:px-8 lg:px-10 2xl:px-14">
+      <div
+        className={`mx-auto w-full max-w-[1720px] space-y-14 px-5 sm:space-y-16 sm:px-8 lg:px-10 2xl:px-14 ${
+          hasHeroCover ? 'pt-14 sm:pt-16' : 'mt-14 sm:mt-16'
+        }`}
+      >
         <div className="hidden xl:block">
           <PencilDivider code="01 ARTICLES · 02 GALLERY" />
         </div>

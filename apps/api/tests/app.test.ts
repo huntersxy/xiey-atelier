@@ -271,6 +271,7 @@ describe('@xiey/api HTTP contract with SQLite & Admin', () => {
         display: {
           logoUrl: 'https://cdn.example.com/logo.png',
           heroImageUrl: '/gallery/mist-ridge.jpg',
+          heroImageOffsetY: 32,
           notebookImageUrl: '',
           friendsImageUrl: 'https://cdn.example.com/cat.png',
         },
@@ -287,6 +288,7 @@ describe('@xiey/api HTTP contract with SQLite & Admin', () => {
     const feed = homeFeedSchema.parse(await homeRes.json());
     expect(feed.profile.display.logoUrl).toBe('https://cdn.example.com/logo.png');
     expect(feed.profile.display.heroImageUrl).toBe('/gallery/mist-ridge.jpg');
+    expect(feed.profile.display.heroImageOffsetY).toBe(32);
     expect(feed.profile.display.notebookImageUrl).toBe('');
     expect(feed.profile.display.friendsImageUrl).toBe('https://cdn.example.com/cat.png');
   });

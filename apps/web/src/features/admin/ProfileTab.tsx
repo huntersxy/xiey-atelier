@@ -87,7 +87,7 @@ const imageFields: readonly ProfileImageFieldConfig[] = [
   {
     key: 'heroImageUrl',
     label: '首页顶部通栏封面图',
-    hint: '全幅平铺在首页顶部背景（推荐 16:9），留空则切换为无封面清透版式。',
+    hint: '撑满屏幕宽度并固定左右边缘、居中缩放对齐；图片过高时可通过下方滑块调整纵向偏移，留空则切换为无封面清透版式。',
     placeholder: DEFAULT_HERO_IMAGE_URL,
     defaultValue: DEFAULT_HERO_IMAGE_URL,
     defaultAspect: '16:9',
@@ -343,6 +343,72 @@ export function ProfileTab({ token, profile, onUpdated, onNotify }: ProfileTabPr
                   />
                 </label>
               </div>
+              {field.key === 'heroImageUrl' && currentValue.trim() !== '' ? (
+                <div className="space-y-2 border-t border-slate-200/80 pt-2.5 dark:border-slate-800">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                      过高图片纵向偏移
+                    </span>
+                    <div className="flex items-center gap-1.5">
+                      {(
+                        [
+                          { label: '顶 0%', value: 0 },
+                          { label: '中 50%', value: 50 },
+                          { label: '底 100%', value: 100 },
+                        ] as const
+                      ).map((preset) => (
+                        <button
+                          key={preset.value}
+                          type="button"
+                          onClick={() => {
+                            setForm((prev) => ({
+                              ...prev,
+                              display: { ...prev.display, heroImageOffsetY: preset.value },
+                            }));
+                          }}
+                          className={`border px-1.5 py-0.5 font-mono text-[10px] transition-colors ${
+                            form.display.heroImageOffsetY === preset.value
+                              ? 'border-[#5b5bd6] bg-[#5b5bd6]/10 text-[#5b5bd6] dark:border-[#818cf8] dark:bg-[#818cf8]/15 dark:text-[#c7d2fe]'
+                              : 'border-slate-300 bg-white text-slate-600 hover:border-slate-900 hover:text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:border-slate-400 dark:hover:text-white'
+                          }`}
+                        >
+                          {preset.label}
+                        </button>
+                      ))}
+                      <span className="ml-1 min-w-[34px] text-right font-mono text-[11px] font-semibold tabular-nums text-[#5b5bd6] dark:text-[#a5b4fc]">
+                        {String(form.display.heroImageOffsetY)}%
+                      </span>
+                    </div>
+                  </div>
+                  <div className="h-24 w-full overflow-hidden border border-slate-300 bg-[#0e121e] dark:border-slate-700">
+                    <img
+                      src={resolveMediaUrl(currentValue)}
+                      alt="头图纵向偏移预览"
+                      referrerPolicy="no-referrer"
+                      style={{
+                        objectPosition: `50% ${String(form.display.heroImageOffsetY)}%`,
+                      }}
+                      className="h-full w-full object-cover"
+                    />
+                  </div>
+                  <input
+                    type="range"
+                    min={0}
+                    max={100}
+                    step={1}
+                    aria-label="过高图片纵向偏移百分比"
+                    value={form.display.heroImageOffsetY}
+                    onChange={(e) => {
+                      const next = Number(e.target.value);
+                      setForm((prev) => ({
+                        ...prev,
+                        display: { ...prev.display, heroImageOffsetY: next },
+                      }));
+                    }}
+                    className="h-1.5 w-full cursor-pointer accent-[#5b5bd6] dark:accent-[#818cf8]"
+                  />
+                </div>
+              ) : null}
             </div>
           );
         })}
