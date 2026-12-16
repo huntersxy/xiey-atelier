@@ -65,7 +65,12 @@ export function AppShell({ children }: AppShellProps): ReactElement {
     }
 
     const updateHeroState = (): void => {
-      const threshold = window.innerWidth >= 1024 ? 420 : window.innerWidth >= 640 ? 330 : 230;
+      const heroEl = document.getElementById('hero-cover');
+      if (heroEl !== null) {
+        setIsOverHero(heroEl.getBoundingClientRect().bottom > 64);
+        return;
+      }
+      const threshold = window.innerWidth >= 1024 ? 420 : window.innerWidth >= 640 ? 330 : 210;
       setIsOverHero(window.scrollY < threshold);
     };
 

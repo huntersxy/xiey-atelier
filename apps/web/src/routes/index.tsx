@@ -1,6 +1,7 @@
 import { ProfileContext } from '@/lib/profile';
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { useContext, type ReactElement, useEffect, useRef, useState } from 'react';
+import { HeroCoverStage } from '@/components/HeroCoverStage';
 import { Reveal } from '@/components/MotionPrimitives';
 import { CornerMarks, PencilDivider } from '@/components/PencilDecor';
 import { ArticlesSection } from '@/features/home/ArticlesSection';
@@ -129,34 +130,13 @@ function HomePage(): ReactElement {
       <section aria-label="站点首页导语" className="relative w-full">
         {hasHeroCover ? (
           <div className="w-full">
-            {/* Fuwari Full-Bleed Edge-to-Edge Atmospheric Cover (no box/frame) */}
-            <div className="relative h-[320px] w-full overflow-hidden bg-[#0e121e] sm:h-[430px] lg:h-[510px] xl:h-[560px]">
-              <img
-                src={resolveMediaUrl(feed.profile.display.heroImageUrl)}
-                alt={feed.profile.siteName}
-                referrerPolicy="no-referrer"
-                className="h-full w-full object-cover object-top"
-              />
-              {/* Soft top legibility veil behind floating navbar */}
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-slate-950/32 via-slate-950/10 to-transparent dark:from-[#0a0c12]/48"
-              />
-              {/* Soft atmospheric bottom feather melting seamlessly into page canvas */}
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-x-0 bottom-0 h-36 bg-gradient-to-t from-[#f7f8fb] via-[#f7f8fb]/35 to-transparent sm:h-44 dark:from-[#0a0c12] dark:via-[#0a0c12]/45"
-              />
-
-              {/* Subtle Fuwari-style bottom-right ambient credit / coordinate */}
-              <div className="pointer-events-none absolute inset-x-0 bottom-14 sm:bottom-20">
-                <div className="mx-auto flex w-full max-w-[1720px] justify-end px-5 sm:px-8 lg:px-10 2xl:px-14">
-                  <span className="font-mono text-[11px] tracking-wide text-white/85 drop-shadow-[0_1px_8px_rgba(0,0,0,0.6)]">
-                    {feed.profile.display.headerNote || 'Personal Space'} · {feed.profile.location}
-                  </span>
-                </div>
-              </div>
-            </div>
+            {/* Aspect-Consistent Full-Bleed Atmospheric Cover */}
+            <HeroCoverStage
+              src={resolveMediaUrl(feed.profile.display.heroImageUrl)}
+              alt={feed.profile.siteName}
+              headerNote={feed.profile.display.headerNote}
+              location={feed.profile.location}
+            />
 
             {/* Overlapping Fuwari x Shiro Personal Horizon */}
             <div className="relative z-10 mx-auto -mt-14 w-full max-w-[1720px] px-5 sm:-mt-20 sm:px-8 lg:px-10 2xl:px-14">
